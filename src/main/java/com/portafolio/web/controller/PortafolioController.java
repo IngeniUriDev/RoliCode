@@ -31,15 +31,16 @@ public class PortafolioController {
         this.portafolioService = portafolioService;
     }
 
-    // Endpoint 1: Perfil del desarrollador -> GET /api/portafolio/perfil
+    // Endpoint 1: Perfil y propuesta de valor de RoliCode -> GET /api/portafolio/perfil
     @GetMapping("/perfil")
     public Map<String, String> obtenerPerfil() {
         return Map.of(
                 "nombre", "Uriel",
-                "rol",
-                "Somos una empresa desarrolladores comprometidos con mejorar siempre, nos especializamos en desarrollo de aplicaciones web, mobiles y de escritorio",
+                "empresa", "RoliCode",
                 "estado", "Disponible",
-                "empresa", "RoliCode");
+                "rol", "Desarrollo de Software a Medida: Aplicaciones Web, Móviles y de Escritorio",
+                "biografia", "Somos un equipo comprometido con la mejora continua. Diseñamos e implementamos plataformas seguras en la nube y en red local: Landing Pages corporativas, Tiendas en Línea (E-Commerce), Sistemas de Inventario / Punto de Venta (POS), Control de Asistencia Biométrico (LFT 2027) y APIs REST escalables.",
+                "tecnologias", "Java 21, Spring Boot, Next.js, TypeScript, Prisma ORM, SQLite, PostgreSQL, Supabase, Tailwind CSS, HTML5, CSS3, JavaScript, Docker, APIs REST, Biométricos ZKTeco");
     }
 
     // Endpoint 2: Catálogo de servicios -> GET /api/portafolio/servicios

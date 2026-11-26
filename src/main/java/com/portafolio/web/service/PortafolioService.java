@@ -42,7 +42,9 @@ public class PortafolioService {
                 new Servicio(2L, "onlineStore", "Tienda en Línea (E-Commerce)",
                         "Catálogo de productos interactivo con carrito de compras"),
                 new Servicio(3L, "webApi", "Desarrollo e Integración de APIs",
-                        "Extracción y conexión de información mediante APIs REST con Spring Boot"));
+                        "Extracción y conexión de información mediante APIs REST con Spring Boot y Next.js"),
+                new Servicio(4L, "checadorLft2027", "Control de Asistencia Biométrico (LFT 2027)",
+                        "Registro electrónico de jornada laboral con reloj de huella ZKTeco (100% local u online), cálculo de jornada gradual 46h-40h, horas extra e informes listos para inspección STPS"));
     }
 
     // Prepara la lista de Proyectos Demo usando tu molde ProyectoDemo.java (Los 3
@@ -95,6 +97,8 @@ public class PortafolioService {
             total = 7500.0; // Tienda en Línea ($7,500 MXN)
         } else if ("posSystem".equals(tipoProyecto)) {
             total = 9500.0; // Sistema de Inventario y Punto de Venta ($9,500 MXN)
+        } else if ("checadorLft2027".equals(tipoProyecto)) {
+            total = 11500.0; // Sistema Checador Biométrico LFT 2027 ($11,500 MXN)
         }
 
         // Sumamos las pantallas o módulos extra

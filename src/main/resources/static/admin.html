@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Consola Privada de Administración | RoliCode</title>
+    <title>Consola Privada</title>
     <link rel="stylesheet" href="/styles.css?v=9">
 </head>
+
 <body>
 
     <header class="navbar-animada">
@@ -26,12 +28,14 @@
         <div id="caja-login-admin" class="form-card" style="max-width: 500px; margin: 2rem auto;">
             <h3 style="margin-bottom: 0.5rem; color: var(--accent);">Autenticación SHA-256</h3>
             <p style="color: var(--muted); margin-bottom: 1.2rem; font-size: 0.9rem;">
-                Ruta privada de administración. Después de 3 intentos fallidos, el servidor bloqueará el acceso durante 15 minutos.
+                Ruta privada de administración. Después de 3 intentos fallidos, el servidor bloqueará el acceso durante
+                15 minutos.
             </p>
             <form onsubmit="autenticarAdmin(event)">
                 <div style="margin-bottom: 1rem;">
                     <label>Contraseña de Administrador</label>
-                    <input type="password" id="input-clave-admin" placeholder="Ingresa tu contraseña secreta..." required>
+                    <input type="password" id="input-clave-admin" placeholder="Ingresa tu contraseña secreta..."
+                        required>
                 </div>
                 <button type="submit" class="btn-submit" style="width: 100%;">Ingresar al Dashboard</button>
             </form>
@@ -40,10 +44,13 @@
 
         <!-- PANTALLA 2: DASHBOARD INTERNO (SE MUESTRA AL VALIDAR EL HASH SHA-256) -->
         <div id="contenedor-privado-admin" class="hidden">
-            <div class="form-card" style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-color: var(--accent-green);">
+            <div class="form-card"
+                style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-color: var(--accent-green);">
                 <div>
-                    <strong style="color: var(--accent-green); font-size: 1.1rem;">Sesión de Administrador Activa — RoliCode</strong>
-                    <p style="color: var(--muted); font-size: 0.85rem;">Conectado a Supabase (Hash SHA-256 verificado).</p>
+                    <strong style="color: var(--accent-green); font-size: 1.1rem;">Sesión de Administrador Activa —
+                        RoliCode</strong>
+                    <p style="color: var(--muted); font-size: 0.85rem;">Conectado a Supabase (Hash SHA-256 verificado).
+                    </p>
                 </div>
                 <div style="display: flex; gap: 0.6rem;">
                     <button class="btn-sm btn-in" onclick="autenticarAdmin()">Actualizar Bandeja</button>
@@ -111,4 +118,5 @@
         }
     </script>
 </body>
+
 </html>

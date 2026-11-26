@@ -1,68 +1,116 @@
-// Función para cambiar entre la pestaña de Portafolio y la pestaña de Demos
+// Efecto de desaparición hacia el usuario al dar clic en imagenDev1.png y apertura de crecimiento.html
+function entrarACrecimiento(imagen) {
+    if (!imagen) return;
+    imagen.classList.add('portal-zoom-out');
+    setTimeout(() => {
+        window.location.href = './crecimiento.html';
+    }, 520);
+}
+
+// Corrección bfcache: Si el usuario presiona "Atrás" en el navegador, restauramos imagenDev1.png al instante
+window.addEventListener('pageshow', () => {
+    document.querySelectorAll('.portal-zoom-out').forEach(el => {
+        el.classList.remove('portal-zoom-out');
+    });
+});
+
+// Lista oficial de las 5 pestañas principales de RoliCode
+const PESTANAS_ROLICODE = ['servicios', 'productos', 'demos', 'nosotros', 'contacto'];
+
+// Función para cambiar entre las 5 pestañas: Servicios, Productos, Demos, Nosotros y Contacto
 function mostrarPestana(nombrePestana, boton) {
-    document.getElementById('vista-inicio').classList.toggle('hidden', nombrePestana !== 'inicio');
-    document.getElementById('vista-demos').classList.toggle('hidden', nombrePestana !== 'demos');
+    PESTANAS_ROLICODE.forEach(p => {
+        const seccion = document.getElementById('vista-' + p);
+        if (seccion) {
+            seccion.classList.toggle('hidden', p !== nombrePestana);
+        }
+    });
+
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    boton.classList.add('active');
+    if (boton) {
+        boton.classList.add('active');
+    }
 
     if (nombrePestana === 'demos') {
         cerrarDemoInventario();
         cerrarDemoCotizador();
         cerrarDemoDivisas();
     }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// Al abrir la página, el Navegador carga los datos del Portafolio y del Sistema de Inventario
+// Permite navegar a una pestaña desde botones internos (ej. "Probar Demo" o "Cotizar Proyecto")
+function irAPestana(nombrePestana) {
+    const botones = document.querySelectorAll('header nav .tab-btn');
+    const indice = PESTANAS_ROLICODE.indexOf(nombrePestana);
+    mostrarPestana(nombrePestana, botones[indice] || null);
+}
+
+// Al abrir la página, intenta sincronizar datos dinámicos desde Spring Boot.
+// Si estás en Live Server (sin Backend Java encendido), conserva el contenido estático sin romperse (Graceful Fallback).
 async function cargarDatosDesdeSpringBoot() {
-    // Pedir Perfil (incluyendo biografia y tecnologias agregadas por Uriel) -> GET /api/portafolio/perfil
-    const resPerfil = await fetch('/api/portafolio/perfil');
-    const perfil = await resPerfil.json();
-    document.getElementById('nav-empresa').textContent = perfil.empresa;
-    const navEstado = document.getElementById('nav-estado');
-    if (navEstado) navEstado.textContent = perfil.estado;
-    document.getElementById('hero-nombre').textContent = 'Hola, somos ' + perfil.empresa;
-    document.getElementById('hero-rol').textContent = perfil.rol;
+    try {
+        const resPerfil = await fetch('/api/portafolio/perfil');
+        if (!resPerfil.ok) return;
+        const perfil = await resPerfil.json();
+        document.getElementById('nav-empresa').textContent = perfil.empresa;
+        const navEstado = document.getElementById('nav-estado');
+        if (navEstado) navEstado.textContent = perfil.estado;
+        document.getElementById('hero-nombre').textContent = 'Hola, somos ' + perfil.empresa;
+        document.getElementById('hero-rol').textContent = perfil.rol;
 
-    if (perfil.biografia) {
-        document.getElementById('hero-bio').textContent = perfil.biografia;
+        if (perfil.biografia) {
+            document.getElementById('hero-bio').textContent = perfil.biografia;
+        }
+        if (perfil.tecnologias) {
+            const badges = perfil.tecnologias
+                .split(',')
+                .map(t => `<span class="status-tag status-ready">${t.trim()}</span>`)
+                .join('');
+            document.getElementById('hero-tech').innerHTML = `
+                <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); margin-bottom: 0.45rem; font-weight: 700;">
+                    Lenguajes y Tecnologías
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                    ${badges}
+                </div>
+            `;
+        }
+
+        const resServicios = await fetch('/api/portafolio/servicios');
+        if (resServicios.ok) {
+            const servicios = await resServicios.json();
+            document.getElementById('contenedor-servicios').innerHTML = servicios.map(s => `
+                <div class="card" style="cursor: pointer;" onclick="alternarDetalleServicio(${s.id})">
+                    <span class="card-code">#${s.codigo}</span>
+                    <h3>${s.titulo} <span style="font-size:0.85rem; color:var(--accent);">▼</span></h3>
+                    <div id="detalle-servicio-${s.id}" class="hidden" style="margin-top: 0.6rem; border-top: 1px solid #334155; padding-top: 0.6rem;">
+                        <p>${s.descripcion}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        const resDemos = await fetch('/api/portafolio/demos');
+        if (resDemos.ok) {
+            const demos = await resDemos.json();
+            document.getElementById('contenedor-demos').innerHTML = demos.map(d => `
+                <div class="card" style="cursor: pointer;" onclick="seleccionarDemo(${d.id}, ${d.activo})">
+                    <h3>${d.nombre}</h3>
+                    <p>${d.descripcion}</p>
+                    <span class="status-tag ${d.activo ? 'status-ready' : 'status-wip'}">
+                        ${d.activo ? 'Haz clic para abrir el Demo' : 'Próximamente'}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        await cargarInventarioYVentas();
+    } catch (error) {
+        // Modo Diseño Estático (Live Server): el HTML base ya está visible y funcional
+        console.info('Modo vista previa estática activo (Backend Spring Boot no detectado en este puerto).');
     }
-    if (perfil.tecnologias) {
-        document.getElementById('hero-tech').innerHTML = perfil.tecnologias
-            .split(',')
-            .map(t => `<span class="status-tag status-ready" style="margin: 0.2rem;">${t.trim()}</span>`)
-            .join('');
-    }
-
-    // Pedir Servicios -> GET /api/portafolio/servicios
-    // La descripción empieza oculta (class="hidden") y se despliega al hacer clic en el contenedor
-    const resServicios = await fetch('/api/portafolio/servicios');
-    const servicios = await resServicios.json();
-    document.getElementById('contenedor-servicios').innerHTML = servicios.map(s => `
-        <div class="card" style="cursor: pointer;" onclick="alternarDetalleServicio(${s.id})">
-            <span class="card-code">#${s.codigo}</span>
-            <h3>${s.titulo} <span style="font-size:0.85rem; color:var(--accent);">▼</span></h3>
-            <div id="detalle-servicio-${s.id}" class="hidden" style="margin-top: 0.6rem; border-top: 1px solid #334155; padding-top: 0.6rem;">
-                <p>${s.descripcion}</p>
-            </div>
-        </div>
-    `).join('');
-
-    // Pedir Demos -> GET /api/portafolio/demos
-    // Al hacer clic en el contenedor de un Demo activo, se despliega ese Demo abajo
-    const resDemos = await fetch('/api/portafolio/demos');
-    const demos = await resDemos.json();
-    document.getElementById('contenedor-demos').innerHTML = demos.map(d => `
-        <div class="card" style="cursor: pointer;" onclick="seleccionarDemo(${d.id}, ${d.activo})">
-            <h3>${d.nombre}</h3>
-            <p>${d.descripcion}</p>
-            <span class="status-tag ${d.activo ? 'status-ready' : 'status-wip'}">
-                ${d.activo ? 'Haz clic para abrir el Demo' : 'Próximamente'}
-            </span>
-        </div>
-    `).join('');
-
-    // Preparar los datos del Inventario
-    await cargarInventarioYVentas();
 }
 
 // Despliega u oculta la información de un Servicio al hacer clic en su tarjeta

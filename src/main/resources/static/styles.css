@@ -1,12 +1,12 @@
 :root {
     --bg: #0f172a;
     --card: #1e293b;
-    --accent: #38bdf8;
+    --accent: #c4edff;
     --accent-green: #4ade80;
     --accent-amber: #facc15;
     --accent-red: #f87171;
     --text: #f8fafc;
-    --muted: #94a3b8;
+    --muted: #ffe100;
 }
 
 * {
@@ -20,6 +20,7 @@ body {
     background-color: var(--bg);
     color: var(--text);
     line-height: 1.6;
+    overflow-x: hidden;
 }
 
 header {
@@ -441,7 +442,11 @@ main {
     padding-bottom: 35vh;
 }
 
-.hero, .card, .form-card, .kpi-box, .table-wrap {
+.hero,
+.card,
+.form-card,
+.kpi-box,
+.table-wrap {
     background: rgba(30, 41, 59, 0.84);
     backdrop-filter: blur(6px);
 }
@@ -452,12 +457,10 @@ main {
     z-index: 0;
     pointer-events: none;
     overflow: hidden;
-    background: radial-gradient(
-        circle at 50% 34vh,
-        var(--halo-lunar) 0%,
-        rgba(15, 23, 42, 0.92) 45%,
-        #090d16 100%
-    );
+    background: radial-gradient(circle at 50% 34vh,
+            var(--halo-lunar) 0%,
+            rgba(15, 23, 42, 0.92) 45%,
+            #090d16 100%);
 }
 
 .luna-nocturna {
@@ -468,13 +471,11 @@ main {
     width: 34vh;
     height: 34vh;
     border-radius: 50%;
-    background: radial-gradient(
-        circle at 35% 35%,
-        #ffffff 0%,
-        var(--luna-brillo) 45%,
-        var(--luna-crater) 85%,
-        #94a3b8 100%
-    );
+    background: radial-gradient(circle at 35% 35%,
+            #ffffff 0%,
+            var(--luna-brillo) 45%,
+            var(--luna-crater) 85%,
+            #94a3b8 100%);
     box-shadow:
         0 0 40px rgba(248, 250, 252, 0.55),
         0 0 90px rgba(56, 189, 248, 0.35),
@@ -492,57 +493,202 @@ main {
     opacity: 0.55;
 }
 
-.w1 { z-index: 1; --c1: var(--ola-1-top); --c2: var(--ola-1-bot); }
-.w2 { z-index: 2; --c1: var(--ola-2-top); --c2: var(--ola-2-bot); }
-.w3 { z-index: 3; --c1: var(--ola-3-top); --c2: var(--ola-3-bot); }
-.w4 { z-index: 4; --c1: var(--ola-4-top); --c2: var(--ola-4-bot); }
+.w1 {
+    z-index: 1;
+    --c1: var(--ola-1-top);
+    --c2: var(--ola-1-bot);
+}
+
+.w2 {
+    z-index: 2;
+    --c1: var(--ola-2-top);
+    --c2: var(--ola-2-bot);
+}
+
+.w3 {
+    z-index: 3;
+    --c1: var(--ola-3-top);
+    --c2: var(--ola-3-bot);
+}
+
+.w4 {
+    z-index: 4;
+    --c1: var(--ola-4-top);
+    --c2: var(--ola-4-bot);
+}
 
 .wave i {
     --px: 8px;
     flex: 1;
     background: linear-gradient(var(--c1), var(--c2));
-    -webkit-mask-image: repeating-linear-gradient(
-        0deg, #000 0 calc(var(--px) - 2px), transparent 0 var(--px)
-    );
-    mask-image: repeating-linear-gradient(
-        0deg, #000 0 calc(var(--px) - 2px), transparent 0 var(--px)
-    );
+    -webkit-mask-image: repeating-linear-gradient(0deg, #000 0 calc(var(--px) - 2px), transparent 0 var(--px));
+    mask-image: repeating-linear-gradient(0deg, #000 0 calc(var(--px) - 2px), transparent 0 var(--px));
     transition: height 0.06s linear;
 }
 
-/* Diseño Flexbox para la Portada (Texto + imagenDev1.jpg) */
-.hero-flex {
+/* Portada Full-Bleed de lado a lado (100vw) con fondo1.jpg con opacidad independiente + imagenDev1.png sin fondo */
+.hero.hero-flex {
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    margin-top: -2.5rem;
+    margin-bottom: 2.5rem;
+    padding: 3.5rem 1.5rem;
+    border-radius: 0;
+    border: none;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+    background: rgba(15, 23, 42, 0.45);
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* Capa independiente para fondo1.jpg: controla SOLO su opacidad sin afectar el texto ni imagenDev1.png */
+.hero.hero-flex::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url('./images/fondo1.jpg') center / cover no-repeat;
+    opacity: 0.45;
+    /* Ajusta aquí la opacidad del fondo (de 0.1 a 1.0) */
+    z-index: 0;
+    pointer-events: none;
+}
+
+/* Contenedor interno alineado al ancho principal (1080px) */
+.hero-inner {
+    max-width: 1080px;
+    margin: 0 auto;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 2rem;
+    gap: 2.5rem;
     text-align: left;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    position: relative;
+    z-index: 2;
 }
 
 .hero-texto {
-    flex: 1.4;
-    min-width: 260px;
+    flex: 1.35;
+    min-width: 240px;
+    z-index: 2;
 }
 
 .hero-imagen-box {
-    flex: 1;
-    min-width: 240px;
+    flex: 0.9;
     display: flex;
-    justify-content: center;
+    justify-content: flex-end;
+    align-items: center;
+    z-index: 2;
 }
 
+/* imagenDev1.png sin fondo flotando limpiamente con sombra de silueta (drop-shadow) */
 .hero-img {
     width: 100%;
     max-width: 340px;
     height: auto;
-    border-radius: 14px;
-    border: 1.5px solid rgba(56, 189, 248, 0.45);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), 0 0 18px rgba(56, 189, 248, 0.2);
-    object-fit: cover;
-    transition: transform 0.3s ease;
+    border: none;
+    object-fit: contain;
+    filter: drop-shadow(0 20px 35px rgb(184, 209, 255));
+    transition: transform 0.4s ease, filter 0.4s ease;
 }
 
 .hero-img:hover {
-    transform: scale(1.03);
+    filter: drop-shadow(0 23px 38px rgba(56, 189, 248, 0.6));
+    transform: translateY(-6px) scale(1.03);
+}
+
+/* Efecto cinematográfico: la imagen crece hacia el usuario y se desvanece antes de abrir crecimiento.html */
+.hero-img.portal-zoom-out {
+    transform: scale(2.8) !important;
+    opacity: 0 !important;
+    filter: blur(6px) drop-shadow(0 0 40px rgba(56, 189, 248, 0.9)) !important;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.48s ease, filter 0.48s ease;
+    pointer-events: none;
+}
+
+@media (max-width: 768px) {
+    .hero-inner {
+        flex-wrap: wrap;
+        text-align: center;
+    }
+
+    .hero-imagen-box {
+        justify-content: center;
+        width: 100%;
+    }
+}
+
+/* =========================================================================
+   ICONOS VECTORIALES SVG DE REDES SOCIALES Y BOTÓN FLOTANTE DE WHATSAPP
+   ========================================================================= */
+.social-bar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.9rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+}
+
+.social-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid #334155;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+    text-decoration: none;
+    transition: transform 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.social-icon svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+}
+
+.social-icon:hover {
+    transform: translateY(-3px) scale(1.08);
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
+}
+
+.social-icon.wa:hover {
+    border-color: #25d366;
+    color: #25d366;
+    box-shadow: 0 0 14px rgba(37, 211, 102, 0.45);
+}
+
+.whatsapp-float {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 60;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #25d366;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(37, 211, 102, 0.45);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.whatsapp-float svg {
+    width: 30px;
+    height: 30px;
+    fill: currentColor;
+}
+
+.whatsapp-float:hover {
+    transform: scale(1.1);
+    box-shadow: 0 10px 30px rgba(37, 211, 102, 0.7);
 }

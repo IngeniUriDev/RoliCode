@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RoliCode</title>
-    <link rel="stylesheet" href="/styles.css?v=6">
+    <link rel="stylesheet" href="./styles.css?v=12">
 </head>
 
 <body>
@@ -47,80 +47,192 @@
             </div>
         </div>
         <nav>
-            <button class="tab-btn active" onclick="mostrarPestana('inicio', this)">Portafolio & Servicios</button>
+            <button class="tab-btn active" onclick="mostrarPestana('servicios', this)">Servicios</button>
+            <button class="tab-btn" onclick="mostrarPestana('productos', this)">Productos</button>
             <button class="tab-btn" onclick="mostrarPestana('demos', this)">Demos</button>
+            <button class="tab-btn" onclick="mostrarPestana('nosotros', this)">Nosotros</button>
+            <button class="tab-btn" onclick="mostrarPestana('contacto', this)">Contacto</button>
         </nav>
     </header>
 
     <main>
-        <!-- PESTAÑA 1: LANDING PAGE DE SERVICIOS Y CONTACTO -->
-        <section id="vista-inicio">
+        <!-- PESTAÑA 1: SERVICIOS (PORTADA PRINCIPAL + CATÁLOGO DE SERVICIOS) -->
+        <section id="vista-servicios">
             <div class="hero hero-flex">
-                <div class="hero-texto">
-                    <h1 id="hero-nombre">Cargando perfil...</h1>
-                    <p id="hero-rol">Conectando con el Backend en Spring Boot...</p>
-                    <p id="hero-bio" style="margin-top: 0.5rem; font-size: 0.98rem; color: var(--text);"></p>
-                    <div id="hero-tech" style="margin-top: 0.85rem;"></div>
-                </div>
-                <div class="hero-imagen-box">
-                    <img src="/images/imagenDev1.jpg" alt="Desarrollo de Software RoliCode" class="hero-img">
+                <div class="hero-inner">
+                    <div class="hero-texto">
+                        <h1 id="hero-nombre">Desarrollo de Software Aplicaciones Web, Móviles y de Escritorio</h1>
+                        <h2 id="hero-bio" style="margin-top: 0.5rem; font-size: 0.98rem; color: var(--text);">
+                            Somos un equipo comprometido con la mejora continua. Diseñamos e implementamos plataformas
+                            seguras en la nube: Landing Pages corporativas, Tiendas en Línea, Sistemas de
+                            Control de Inventario / Punto de Venta y APIs REST escalables.
+                        </h2>
+                        <div id="hero-tech" style="margin-top: 0.85rem;">
+                            <div
+                                style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); margin-bottom: 0.45rem; font-weight: 700;">
+                                Lenguajes y Tecnologías
+                            </div>
+                            <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                                <span class="status-tag status-ready">Java 21</span>
+                                <span class="status-tag status-ready">Spring Boot</span>
+                                <span class="status-tag status-ready">Next.js</span>
+                                <span class="status-tag status-ready">TypeScript</span>
+                                <span class="status-tag status-ready">Prisma ORM</span>
+                                <span class="status-tag status-ready">SQLite</span>
+                                <span class="status-tag status-ready">PostgreSQL</span>
+                                <span class="status-tag status-ready">Supabase</span>
+                                <span class="status-tag status-ready">Tailwind CSS</span>
+                                <span class="status-tag status-ready">HTML5</span>
+                                <span class="status-tag status-ready">CSS</span>
+                                <span class="status-tag status-ready">JavaScript</span>
+                                <span class="status-tag status-ready">Docker</span>
+                                <span class="status-tag status-ready">APIs REST</span>
+                                <span class="status-tag status-ready">Biométricos ZKTeco</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="hero-imagen-box" style="flex-direction: column; gap: 0.5rem;">
+                        <img src="./images/imagenDev1.png" alt="Desarrollo de Software RoliCode" class="hero-img"
+                            style="cursor: pointer;" title="Haz clic para ver cómo hacer crecer tu negocio"
+                            onclick="entrarACrecimiento(this)">
+                        <span style="font-size: 0.8rem; color: var(--accent); letter-spacing: 0.5px;">
+                            Haz clic en la imagen para impulsar tu negocio
+                        </span>
+                    </div>
                 </div>
             </div>
 
             <h2 class="section-title">Mis Servicios de Desarrollo <small
                     style="font-size:0.85rem; color:var(--muted); font-weight:normal;">(Haz clic en una tarjeta para
                     desplegar)</small></h2>
-            <div id="contenedor-servicios" class="grid"></div>
-
-            <!-- FORMULARIO DE COTIZACIÓN / CONTACTO -->
-            <h2 class="section-title">Solicitar Cotización (Prueba tu Base de Datos SQL)</h2>
-            <form id="form-contacto" class="form-card" onsubmit="enviarFormularioContacto(event)">
-                <div class="form-grid">
-                    <div>
-                        <label>Tu Nombre / Empresa</label>
-                        <input type="text" id="input-nombre" placeholder="Ej. Ana Gómez" required>
-                    </div>
-                    <div>
-                        <label>Correo Electrónico</label>
-                        <input type="email" id="input-email" placeholder="ana@empresa.com" required>
-                    </div>
-                    <div>
-                        <label>Servicio de Interés</label>
-                        <select id="input-servicio">
-                            <option value="landingpage">Landing Page Profesional</option>
-                            <option value="onlineStore">Tienda en Línea (E-Commerce)</option>
-                            <option value="webApi">Desarrollo e Integración de APIs</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label>Presupuesto Estimado ($ MXN - Mín. $100)</label>
-                        <input type="number" id="input-presupuesto" placeholder="Ej. 500" step="0.01" required>
+            <div id="contenedor-servicios" class="grid">
+                <div class="card" style="cursor: pointer;" onclick="alternarDetalleServicio(1)">
+                    <span class="card-code">#landingpage</span>
+                    <h3>Landing Page Profesional <span style="font-size:0.85rem; color:var(--accent);">▼</span></h3>
+                    <div id="detalle-servicio-1" class="hidden"
+                        style="margin-top: 0.6rem; border-top: 1px solid #334155; padding-top: 0.6rem;">
+                        <p>Página de muestra moderna optimizada para captar clientes y posicionar tu marca.</p>
                     </div>
                 </div>
-                <div>
-                    <label>Detalles del Proyecto</label>
-                    <textarea id="input-mensaje" rows="2" placeholder="Cuéntame qué necesitas construir..."
-                        required></textarea>
+                <div class="card" style="cursor: pointer;" onclick="alternarDetalleServicio(2)">
+                    <span class="card-code">#onlineStore</span>
+                    <h3>Tienda en Línea (E-Commerce) <span style="font-size:0.85rem; color:var(--accent);">▼</span></h3>
+                    <div id="detalle-servicio-2" class="hidden"
+                        style="margin-top: 0.6rem; border-top: 1px solid #334155; padding-top: 0.6rem;">
+                        <p>Catálogo de productos interactivo con gestión de pedidos y carrito de compras.</p>
+                    </div>
                 </div>
-                <div style="margin-top: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
-                    <input type="checkbox" id="check-privacidad" style="width: auto;" required>
-                    <label for="check-privacidad" style="margin: 0; font-size: 0.85rem;">
-                        He leído y acepto la <a href="javascript:void(0)" onclick="abrirModalLegal('privacidad')"
-                            style="color: var(--accent);">Política de Privacidad</a> y los <a href="javascript:void(0)"
-                            onclick="abrirModalLegal('terminos')" style="color: var(--accent);">Términos y
-                            Condiciones</a>.
-                    </label>
+                <div class="card" style="cursor: pointer;" onclick="alternarDetalleServicio(3)">
+                    <span class="card-code">#webApi</span>
+                    <h3>Desarrollo e Integración de APIs <span style="font-size:0.85rem; color:var(--accent);">▼</span>
+                    </h3>
+                    <div id="detalle-servicio-3" class="hidden"
+                        style="margin-top: 0.6rem; border-top: 1px solid #334155; padding-top: 0.6rem;">
+                        <p>Arquitectura Backend segura, conexión a bases de datos SQL y APIs REST con Spring Boot y Next.js.</p>
+                    </div>
                 </div>
-                <button type="submit" class="btn-submit">Enviar y Guardar</button>
-            </form>
+                <div class="card" style="cursor: pointer;" onclick="alternarDetalleServicio(4)">
+                    <span class="card-code">#checadorLft2027</span>
+                    <h3>Control de Asistencia Biométrico (LFT 2027) <span style="font-size:0.85rem; color:var(--accent);">▼</span>
+                    </h3>
+                    <div id="detalle-servicio-4" class="hidden"
+                        style="margin-top: 0.6rem; border-top: 1px solid #334155; padding-top: 0.6rem;">
+                        <p>Registro electrónico inmutable conectado a checadores físicos de huella ZKTeco (operación 100% local sin depender de internet), cálculo de jornada gradual 46h–40h, horas extra y reportes listos para inspección STPS.</p>
+                    </div>
+                </div>
+            </div>
         </section>
 
-        <!-- PESTAÑA 2: LABORATORIO DE PROYECTOS DEMO -->
+        <!-- PESTAÑA 2: PRODUCTOS COMERCIALES DE ROLICODE -->
+        <section id="vista-productos" class="hidden">
+            <h2 class="section-title">Productos y Soluciones Listas para tu Negocio</h2>
+            <p style="color: var(--muted); margin-bottom: 1.5rem;">
+                Paquetes tecnológicos diseñados para aumentar tus ventas, automatizar tus procesos y dar presencia
+                profesional a tu empresa.
+            </p>
+            <div class="grid">
+                <div class="card" style="padding: 0; overflow: hidden;">
+                    <img src="./images/inventary1.jpg" alt="Sistema de Inventario POS"
+                        style="width: 100%; height: 170px; object-fit: cover; border-bottom: 1px solid #334155;">
+                    <div style="padding: 1.35rem;">
+                        <span class="card-code">Producto Estrella • Base $9,500 MXN</span>
+                        <h3>Sistema de Inventario y Ventas (POS)</h3>
+                        <p>Control de piezas por modelo, entradas y salidas de almacén, alertas de pocas existencias y
+                            reporte de ganancias en tiempo real.</p>
+                        <button class="btn-sm btn-in" onclick="irAPestana('demos')">Probar Demo Interactivo</button>
+                    </div>
+                </div>
+                <div class="card" style="padding: 0; overflow: hidden;">
+                    <img src="./images/socialmed1.jpg" alt="Publicidad en Redes Sociales"
+                        style="width: 100%; height: 170px; object-fit: cover; border-bottom: 1px solid #334155;">
+                    <div style="padding: 1.35rem;">
+                        <span class="card-code">Crecimiento Digital • Base $2,500 MXN</span>
+                        <h3>Landing Page + Publicidad en Redes</h3>
+                        <p>Página de aterrizaje profesional optimizada para campañas en Facebook, Instagram y contacto
+                            directo hacia tu WhatsApp Business.</p>
+                        <a href="./crecimiento.html" class="btn-sm btn-in"
+                            style="text-decoration: none; display: inline-block;">Ver Estrategia Completa</a>
+                    </div>
+                </div>
+                <div class="card" style="padding: 0; overflow: hidden;">
+                    <img src="./images/estrategia1.jpg" alt="Sistema de Agenda de Citas"
+                        style="width: 100%; height: 170px; object-fit: cover; border-bottom: 1px solid #334155;">
+                    <div style="padding: 1.35rem;">
+                        <span class="card-code">Automatización • Base $5,500 MXN</span>
+                        <h3>Agenda de Citas y Reservas Online</h3>
+                        <p>Calendario web automatizado para consultorios, talleres y prestadores de servicios con
+                            confirmación directa por WhatsApp.</p>
+                        <button class="btn-sm btn-in" onclick="irAPestana('contacto')">Solicitar Propuesta</button>
+                    </div>
+                </div>
+                <div class="card" style="padding: 0; overflow: hidden;">
+                    <img src="./images/constructApp.jpg" alt="Desarrollo de Apps a Medida"
+                        style="width: 100%; height: 170px; object-fit: cover; border-bottom: 1px solid #334155;">
+                    <div style="padding: 1.35rem;">
+                        <span class="card-code">Desarrollo Enterprise • A Medida</span>
+                        <h3>Aplicaciones Web, Móviles y APIs</h3>
+                        <p>Desarrollo Full-Stack con Java 21, Spring Boot, Next.js, TypeScript, SQLite/PostgreSQL y
+                            seguridad auditada bajo estándares OWASP.</p>
+                        <button class="btn-sm btn-in" onclick="irAPestana('contacto')">Cotizar Proyecto</button>
+                    </div>
+                </div>
+                <div class="card" style="padding: 0; overflow: hidden;">
+                    <img src="./images/estrategia1.jpg" alt="Control de Asistencia Biométrico LFT 2027"
+                        style="width: 100%; height: 170px; object-fit: cover; border-bottom: 1px solid #334155;">
+                    <div style="padding: 1.35rem;">
+                        <span class="card-code">Cumplimiento LFT 2027 • Base $11,500 MXN</span>
+                        <h3>Checador Biométrico de Asistencia (STPS)</h3>
+                        <p>Sistema local + reloj físico de huella (ZKTeco) con bitácora inmutable SHA-256, cálculo de
+                            jornada de 46h a 40h, control de horas extra y exportación inmediata para inspección STPS.</p>
+                        <button class="btn-sm btn-in" onclick="irAPestana('contacto')">Cotizar Implementación</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PESTAÑA 3: LABORATORIO DE PROYECTOS DEMO -->
         <section id="vista-demos" class="hidden">
             <h2 class="section-title">Catálogo de Demos <small
                     style="font-size:0.85rem; color:var(--muted); font-weight:normal;">(Selecciona un contenedor para
                     abrir el Demo)</small></h2>
-            <div id="contenedor-demos" class="grid" style="margin-bottom: 2rem;"></div>
+            <div id="contenedor-demos" class="grid" style="margin-bottom: 2rem;">
+                <div class="card" style="cursor: pointer;" onclick="seleccionarDemo(1, true)">
+                    <h3>Sistema de Inventario y Ventas (POS)</h3>
+                    <p>Control completo de piezas por modelo, entradas de almacén, salidas y registro de ventas en SQL.
+                    </p>
+                    <span class="status-tag status-ready">Haz clic para abrir el Demo</span>
+                </div>
+                <div class="card" style="cursor: pointer;" onclick="seleccionarDemo(2, true)">
+                    <h3>Calculadora de Cotizaciones (MXN)</h3>
+                    <p>Simulador interactivo para calcular presupuestos de desarrollo web en Pesos Mexicanos.</p>
+                    <span class="status-tag status-ready">Haz clic para abrir el Demo</span>
+                </div>
+                <div class="card" style="cursor: pointer;" onclick="seleccionarDemo(3, true)">
+                    <h3>Conversor de Divisas (MXN / Global)</h3>
+                    <p>Calculadora empresarial de tipos de cambio con switch moderno de Java 21.</p>
+                    <span class="status-tag status-ready">Haz clic para abrir el Demo</span>
+                </div>
+            </div>
 
             <!-- DEMO EN VIVO #1: OCULTO POR DEFECTO (class="hidden"), SOLO SE DESPLIEGA AL HACER CLIC EN SU TARJETA -->
             <div id="panel-demo-inventario" class="hidden" style="border-top: 1px solid #334155; padding-top: 1.5rem;">
@@ -249,6 +361,7 @@
                                     <option value="landingpage">Landing Page Profesional (Base $2,500 MXN)</option>
                                     <option value="onlineStore">Tienda en Línea E-Commerce (Base $7,500 MXN)</option>
                                     <option value="posSystem">Sistema de Inventario / POS (Base $9,500 MXN)</option>
+                                    <option value="checadorLft2027">Checador Biométrico LFT 2027 (Base $11,500 MXN)</option>
                                 </select>
                             </div>
                             <div>
@@ -289,19 +402,23 @@
             <!-- DEMO EN VIVO #3: CONVERSOR DE DIVISAS EN JAVA 21 (OCULTO POR DEFECTO) -->
             <div id="panel-demo-divisas" class="hidden" style="border-top: 1px solid #334155; padding-top: 1.5rem;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                    <h2 class="section-title" style="margin: 0;">Demo Activo #3: Conversor de Divisas (MXN a Divisas Globales)</h2>
+                    <h2 class="section-title" style="margin: 0;">Demo Activo #3: Conversor de Divisas (MXN a Divisas
+                        Globales)</h2>
                     <button class="btn-sm btn-del" onclick="cerrarDemoDivisas()">Cerrar Demo</button>
                 </div>
 
                 <div class="form-card">
                     <p style="color: var(--muted); margin-bottom: 1.2rem;">
-                        Conversor financiero impulsado por expresiones <code>switch</code> de Java 21 en <code>PortafolioService</code>. Ingresa un monto en Pesos Mexicanos (MXN) y selecciona la divisa destino:
+                        Conversor financiero impulsado por expresiones <code>switch</code> de Java 21 en
+                        <code>PortafolioService</code>. Ingresa un monto en Pesos Mexicanos (MXN) y selecciona la divisa
+                        destino:
                     </p>
                     <form onsubmit="convertirDivisaEnJava(event)">
                         <div class="form-grid">
                             <div>
                                 <label>Monto en Pesos Mexicanos ($ MXN)</label>
-                                <input type="number" id="div-monto-mxn" value="5000" min="0" step="0.01" oninput="convertirDivisaEnJava(event)" required>
+                                <input type="number" id="div-monto-mxn" value="5000" min="0" step="0.01"
+                                    oninput="convertirDivisaEnJava(event)" required>
                             </div>
                             <div>
                                 <label>Moneda Destino</label>
@@ -314,15 +431,139 @@
                             </div>
                         </div>
 
-                        <div class="kpi-box" style="margin-top: 1.2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                        <div class="kpi-box"
+                            style="margin-top: 1.2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
                             <div>
                                 <div class="kpi-label">Equivalente Convertido por Java 21</div>
-                                <div id="resultado-divisa" class="kpi-value" style="color: var(--accent); font-size: 2rem;">$248.14 USD</div>
-                                <small id="detalle-tasa-divisa" style="color: var(--muted);">Tasa aplicada: 1 USD = $20.15 MXN</small>
+                                <div id="resultado-divisa" class="kpi-value"
+                                    style="color: var(--accent); font-size: 2rem;">$248.14 USD</div>
+                                <small id="detalle-tasa-divisa" style="color: var(--muted);">Tasa aplicada: 1 USD =
+                                    $20.15 MXN</small>
                             </div>
                             <button type="submit" class="btn-submit" style="margin: 0;">Convertir en Servidor</button>
                         </div>
                     </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- PESTAÑA 4: NOSOTROS (IDENTIDAD, MISIÓN Y METODOLOGÍA DE ROLICODE) -->
+        <section id="vista-nosotros" class="hidden">
+            <h2 class="section-title">Sobre RoliCode</h2>
+            <div class="grid" style="margin-bottom: 1.5rem;">
+                <div class="card" style="padding: 0; overflow: hidden;">
+                    <img src="./images/creative1.jpg" alt="Equipo Creativo RoliCode"
+                        style="width: 100%; height: 200px; object-fit: cover; border-bottom: 1px solid #334155;">
+                    <div style="padding: 1.4rem;">
+                        <span class="card-code">Nuestra Filosofía</span>
+                        <h3>Ingeniería Limpia y Mejora Continua</h3>
+                        <p>En RoliCode construimos software desde sus cimientos con arquitectura en capas (Controller,
+                            Service, Repository y Entity), garantizando sistemas rápidos, mantenibles y fáciles de
+                            escalar conforme crece tu empresa.</p>
+                    </div>
+                </div>
+                <div class="card" style="padding: 0; overflow: hidden;">
+                    <img src="./images/crecimiento2.jpg" alt="Crecimiento Empresarial con RoliCode"
+                        style="width: 100%; height: 200px; object-fit: cover; border-bottom: 1px solid #334155;">
+                    <div style="padding: 1.4rem;">
+                        <span class="card-code">Seguridad y Nube</span>
+                        <h3>Estándares Empresariales OWASP & Cloud</h3>
+                        <p>Cada proyecto se despliega con cifrado HTTPS, cabeceras de seguridad CSP y Anti-Clickjacking,
+                            protección criptográfica SHA-256 y bases de datos PostgreSQL en la nube con respaldo y Row
+                            Level Security (RLS).</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-box">
+                    <div class="kpi-label">Arquitectura Backend</div>
+                    <div class="kpi-value" style="font-size: 1.25rem;">Java 21 & Spring Boot</div>
+                </div>
+                <div class="kpi-box">
+                    <div class="kpi-label">Base de Datos Cloud</div>
+                    <div class="kpi-value" style="font-size: 1.25rem; color: var(--accent-green);">PostgreSQL & Supabase
+                    </div>
+                </div>
+                <div class="kpi-box">
+                    <div class="kpi-label">Seguridad Aplicativa</div>
+                    <div class="kpi-value" style="font-size: 1.25rem; color: var(--accent-amber);">Auditada OWASP ZAP
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PESTAÑA 5: CONTACTO (COTIZACIÓN DIRECTA EN SQL + WHATSAPP + UBICACIÓN) -->
+        <section id="vista-contacto" class="hidden">
+            <h2 class="section-title">Solicitar Cotización</h2>
+            <form id="form-contacto" class="form-card" onsubmit="enviarFormularioContacto(event)"
+                style="margin-bottom: 2rem;">
+                <div class="form-grid">
+                    <div>
+                        <label>Tu Nombre / Empresa</label>
+                        <input type="text" id="input-nombre" placeholder="Ej. Ana Gómez" required>
+                    </div>
+                    <div>
+                        <label>Correo Electrónico</label>
+                        <input type="email" id="input-email" placeholder="ana@empresa.com" required>
+                    </div>
+                    <div>
+                        <label>Servicio o Producto de Interés</label>
+                        <select id="input-servicio">
+                            <option value="landingpage">Landing Page Profesional</option>
+                            <option value="onlineStore">Tienda en Línea (E-Commerce)</option>
+                            <option value="posSystem">Sistema de Inventario y Punto de Venta (POS)</option>
+                            <option value="checadorLft2027">Control de Asistencia Biométrico (LFT 2027)</option>
+                            <option value="agendaCitas">Agenda de Citas y Reservas Online</option>
+                            <option value="redesSociales">Publicidad en Redes Sociales</option>
+                            <option value="webApi">Desarrollo e Integración de APIs</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Presupuesto Estimado ($ MXN)</label>
+                        <input type="number" id="input-presupuesto" placeholder="Ej. 3500" step="0.01" required>
+                    </div>
+                </div>
+                <div>
+                    <label>Detalles del Proyecto</label>
+                    <textarea id="input-mensaje" rows="3"
+                        placeholder="Cuéntanos qué necesitas construir o automatizar en tu negocio..."
+                        required></textarea>
+                </div>
+                <div style="margin-top: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
+                    <input type="checkbox" id="check-privacidad" style="width: auto;" required>
+                    <label for="check-privacidad" style="margin: 0; font-size: 0.85rem;">
+                        He leído y acepto la <a href="javascript:void(0)" onclick="abrirModalLegal('privacidad')"
+                            style="color: var(--accent);">Política de Privacidad</a> y los <a href="javascript:void(0)"
+                            onclick="abrirModalLegal('terminos')" style="color: var(--accent);">Términos y
+                            Condiciones</a>.
+                    </label>
+                </div>
+                <button type="submit" class="btn-submit">Enviar Solicitud</button>
+            </form>
+
+            <div class="grid">
+                <div class="card">
+                    <span class="card-code">Atención Inmediata</span>
+                    <h3>Contacto Directo por WhatsApp</h3>
+                    <p>¿Prefieres platicar directamente sobre tu idea o agendar una videollamada? Escríbenos por
+                        WhatsApp.</p>
+                    <a href="https://wa.me/5215665920794?text=Hola%20RoliCode%2C%20me%20gustaria%20cotizar%20un%20proyecto%20para%20mi%20negocio."
+                        target="_blank" rel="noopener noreferrer" class="btn-submit"
+                        style="display: inline-block; text-decoration: none; background: #25d366; color: #052e16;">
+                        Escribir por WhatsApp
+                    </a>
+                </div>
+                <div class="card" style="padding: 0; overflow: hidden;">
+                    <img src="./images/ubicacion1.jpg" alt="Cobertura RoliCode"
+                        style="width: 100%; height: 140px; object-fit: cover; border-bottom: 1px solid #334155;">
+                    <div style="padding: 1.2rem;">
+                        <span class="card-code">Cobertura Remota y Presencial</span>
+                        <h3>Servicio en México</h3>
+                        <p style="margin-bottom: 0;">Desarrollo remoto con entregas semanales y soporte continuo en
+                            horario de Lunes a Sábado.</p>
+                        <p>Nuestras oficinas se ubican en Santiago Tianguistenco, Estado de México.</p>
+                    </div>
                 </div>
             </div>
         </section>
@@ -337,9 +578,34 @@
         </section>
     </main>
 
-    <!-- PIE DE PÁGINA DE CUMPLIMIENTO LEGAL Y LICENCIAS -->
+    <!-- PIE DE PÁGINA CON REDES SOCIALES (SVG LIBRE DE REGALÍAS) Y CUMPLIMIENTO LEGAL -->
     <footer
-        style="position: relative; z-index: 15; text-align: center; padding: 1.5rem; border-top: 1px solid #334155; background: rgba(15, 23, 42, 0.9); font-size: 0.85rem; color: var(--muted);">
+        style="position: relative; z-index: 15; text-align: center; padding: 1.8rem 1.5rem; border-top: 1px solid #334155; background: rgba(15, 23, 42, 0.92); font-size: 0.85rem; color: var(--muted);">
+        <!-- Barra de Iconos de Redes Sociales y WhatsApp -->
+        <div class="social-bar" aria-label="Redes sociales de RoliCode">
+            <!-- WhatsApp -->
+            <a href="https://wa.me/5215665920794?text=Hola%20RoliCode%2C%20quiero%20informacion%20sobre%20sus%20servicios."
+               target="_blank" rel="noopener noreferrer" class="social-icon wa" title="WhatsApp">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.16 1.6 5.98L0 24l6.24-1.64a11.9 11.9 0 0 0 5.82 1.48h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.2-1.24-6.2-3.51-8.4ZM12.07 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.7.97.99-3.61-.24-.37a9.89 9.89 0 0 1-1.52-5.24c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.45 9.84-9.92 9.84Zm5.43-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.48-1.75-1.65-2.05-.17-.3-.02-.46.13-.6.13-.13.3-.35.44-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.1 4.5.71.3 1.27.49 1.7.62.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z"/></svg>
+            </a>
+            <!-- Facebook -->
+            <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" class="social-icon" title="Facebook RoliCode">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.675 0H1.325C.593 0 0 .593 0 1.325v21.351C0 23.407.593 24 1.325 24H12.82v-9.294H9.692V11.08h3.128V8.413c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12V24h6.116c.73 0 1.323-.593 1.323-1.325V1.325C24 .593 23.407 0 22.675 0Z"/></svg>
+            </a>
+            <!-- Instagram -->
+            <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="social-icon" title="Instagram RoliCode">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069ZM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0Zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324ZM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881Z"/></svg>
+            </a>
+            <!-- LinkedIn -->
+            <a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" class="social-icon" title="LinkedIn RoliCode">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 0H5C2.239 0 0 2.239 0 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5V5c0-2.761-2.238-5-5-5ZM8 19H5V8h3v11ZM6.5 6.732c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764ZM20 19h-3v-5.604c0-3.368-4-3.113-4 0V19h-3V8h3v1.765c1.396-2.586 7-2.777 7 2.476V19Z"/></svg>
+            </a>
+            <!-- GitHub -->
+            <a href="https://github.com/IngeniUriDev" target="_blank" rel="noopener noreferrer" class="social-icon" title="GitHub IngeniUriDev">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12Z"/></svg>
+            </a>
+        </div>
+
         <div style="display: flex; justify-content: center; gap: 1.2rem; flex-wrap: wrap; margin-bottom: 0.6rem;">
             <a href="javascript:void(0)" onclick="abrirModalLegal('privacidad')"
                 style="color: var(--accent); text-decoration: none;">Política de Privacidad</a>
@@ -354,6 +620,12 @@
         <div>© 2026 <strong>RoliCode</strong> (Uriel) • Todos los activos gráficos (SVG/CSS) y fuentes del sistema son
             100% libres para uso comercial.</div>
     </footer>
+
+    <!-- BOTÓN FLOTANTE DE WHATSAPP SIEMPRE VISIBLE -->
+    <a href="https://wa.me/5215665920794?text=Hola%20RoliCode%2C%20vengo%20de%20tu%20sitio%20web%20y%20quiero%20cotizar%20un%20proyecto."
+       target="_blank" rel="noopener noreferrer" class="whatsapp-float" title="Contactar por WhatsApp" aria-label="Contactar por WhatsApp">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.16 1.6 5.98L0 24l6.24-1.64a11.9 11.9 0 0 0 5.82 1.48h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.2-1.24-6.2-3.51-8.4ZM12.07 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.7.97.99-3.61-.24-.37a9.89 9.89 0 0 1-1.52-5.24c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.45 9.84-9.92 9.84Zm5.43-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.48-1.75-1.65-2.05-.17-.3-.02-.46.13-.6.13-.13.3-.35.44-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.1 4.5.71.3 1.27.49 1.7.62.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z"/></svg>
+    </a>
 
     <!-- BANNER DE CONSENTIMIENTO DE COOKIES -->
     <div id="banner-cookies" class="hidden"
@@ -371,7 +643,7 @@
         </div>
     </div>
 
-    <script src="/app.js?v=10"></script>
+    <script src="./app.js?v=10"></script>
 </body>
 
 </html>
