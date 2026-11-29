@@ -456,7 +456,7 @@ function abrirModalLegal(seccion) {
         titulo.textContent = 'Términos y Condiciones de Uso y Servicios';
         contenido.innerHTML = `
             <p><strong>1. Uso del Portafolio y Laboratorio de Demos:</strong> Los proyectos en la pestaña "Laboratorio de Demos" (como el Sistema de Inventario y POS) son entornos demostrativos interactivos propiedad de RoliCode.</p>
-            <p style="margin-top:0.5rem;"><strong>2. Cotizaciones y Presupuestos:</strong> El envío de una solicitud de cotización no constituye un contrato automático; toda prestación de servicios de desarrollo se formaliza mediante propuesta técnica y acuerdo firmado entre el cliente y RoliCode (presupuesto mínimo de referencia: $100 USD).</p>
+            <p style="margin-top:0.5rem;"><strong>2. Cotizaciones y Presupuestos:</strong> El envío de una solicitud de cotización no constituye un contrato automático; toda prestación de servicios de desarrollo se formaliza mediante propuesta técnica y acuerdo firmado entre el cliente y RoliCode.</p>
             <p style="margin-top:0.5rem;"><strong>3. Propiedad Intelectual:</strong> El código fuente, arquitectura y logotipo de RoliCode están protegidos por las leyes aplicables de propiedad intelectual.</p>
         `;
     } else if (seccion === 'licencias') {
@@ -503,6 +503,84 @@ async function ejecutarBajaDeCorreo(evento) {
     }
 }
 
+// =========================================================================
+// FONDO INTERACTIVO DE PUNTOS MAGNÉTICOS ESTILO ANTIGRAVITY (Canvas 2D)
+// =========================================================================
+function inicializarPuntosMagneticos() {
+    const canvas = document.getElementById('bg-dots');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    let width = 0;
+    let height = 0;
+    let dots = [];
+    const spacing = 34; // Separación en píxeles entre cada punto de la cuadrícula
+    const maxDist = 160; // Radio de influencia magnética del cursor
+    const mouse = { x: -1000, y: -1000 };
+
+    function construirCuadricula() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        width = canvas.width = Math.max(rect.width, window.innerWidth);
+        height = canvas.height = Math.max(rect.height, 360);
+        dots = [];
+        for (let x = spacing / 2; x < width; x += spacing) {
+            for (let y = spacing / 2; y < height; y += spacing) {
+                dots.push({ baseX: x, baseY: y, x: x, y: y });
+            }
+        }
+    }
+
+    window.addEventListener('mousemove', e => {
+        const rect = canvas.getBoundingClientRect();
+        mouse.x = e.clientX - rect.left;
+        mouse.y = e.clientY - rect.top;
+    });
+
+    window.addEventListener('mouseleave', () => {
+        mouse.x = -1000;
+        mouse.y = -1000;
+    });
+
+    window.addEventListener('resize', construirCuadricula);
+    construirCuadricula();
+
+    function animarPuntos() {
+        ctx.clearRect(0, 0, width, height);
+
+        dots.forEach(dot => {
+            const dx = mouse.x - dot.baseX;
+            const dy = mouse.y - dot.baseY;
+            const dist = Math.hypot(dx, dy);
+
+            let radio = 1.8;
+            let color = 'rgba(4, 24, 57, 0.45)'; // Azul Google suave en reposo
+
+            if (dist < maxDist) {
+                const force = (maxDist - dist) / maxDist;
+                // Atracción magnética suave hacia el cursor
+                dot.x += ((dot.baseX + dx * force * 0.35) - dot.x) * 0.2;
+                dot.y += ((dot.baseY + dy * force * 0.35) - dot.y) * 0.2;
+                radio = 1.8 + force * 1.8; // Crecen ligeramente al acercarse al mouse
+                color = `rgba(56, 189, 248, ${0.5 + force * 0.5})`; // Brillo cian intenso cerca del cursor
+            } else {
+                // Retorno elástico a su posición original
+                dot.x += (dot.baseX - dot.x) * 0.1;
+                dot.y += (dot.baseY - dot.y) * 0.1;
+            }
+
+            ctx.beginPath();
+            ctx.arc(dot.x, dot.y, radio, 0, Math.PI * 2);
+            ctx.fillStyle = color;
+            ctx.fill();
+        });
+
+        requestAnimationFrame(animarPuntos);
+    }
+
+    animarPuntos();
+}
+
+inicializarPuntosMagneticos();
 inicializarBannerCookies();
 inicializarOlasLunares();
 cargarDatosDesdeSpringBoot();

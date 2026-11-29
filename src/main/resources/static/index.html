@@ -59,6 +59,8 @@
         <!-- PESTAÑA 1: SERVICIOS (PORTADA PRINCIPAL + CATÁLOGO DE SERVICIOS) -->
         <section id="vista-servicios">
             <div class="hero hero-flex">
+                <!-- Fondo interactivo estilo Antigravity: cuadrícula de puntos magnéticos que siguen al mouse -->
+                <canvas id="bg-dots" aria-hidden="true"></canvas>
                 <div class="hero-inner">
                     <div class="hero-texto">
                         <h1 id="hero-nombre">Desarrollo de Software Aplicaciones Web, Móviles y de Escritorio</h1>
@@ -128,16 +130,20 @@
                     </h3>
                     <div id="detalle-servicio-3" class="hidden"
                         style="margin-top: 0.6rem; border-top: 1px solid #334155; padding-top: 0.6rem;">
-                        <p>Arquitectura Backend segura, conexión a bases de datos SQL y APIs REST con Spring Boot y Next.js.</p>
+                        <p>Arquitectura Backend segura, conexión a bases de datos SQL y APIs REST con Spring Boot y
+                            Next.js.</p>
                     </div>
                 </div>
                 <div class="card" style="cursor: pointer;" onclick="alternarDetalleServicio(4)">
                     <span class="card-code">#checadorLft2027</span>
-                    <h3>Control de Asistencia Biométrico (LFT 2027) <span style="font-size:0.85rem; color:var(--accent);">▼</span>
+                    <h3>Control de Asistencia Biométrico (LFT 2027) <span
+                            style="font-size:0.85rem; color:var(--accent);">▼</span>
                     </h3>
                     <div id="detalle-servicio-4" class="hidden"
                         style="margin-top: 0.6rem; border-top: 1px solid #334155; padding-top: 0.6rem;">
-                        <p>Registro electrónico inmutable conectado a checadores físicos de huella ZKTeco (operación 100% local sin depender de internet), cálculo de jornada gradual 46h–40h, horas extra y reportes listos para inspección STPS.</p>
+                        <p>Registro electrónico inmutable conectado a checadores físicos de huella ZKTeco (operación
+                            100% local sin depender de internet), cálculo de jornada gradual 46h–40h, horas extra y
+                            reportes listos para inspección STPS.</p>
                     </div>
                 </div>
             </div>
@@ -203,7 +209,8 @@
                         <span class="card-code">Cumplimiento LFT 2027 • Base $11,500 MXN</span>
                         <h3>Checador Biométrico de Asistencia (STPS)</h3>
                         <p>Sistema local + reloj físico de huella (ZKTeco) con bitácora inmutable SHA-256, cálculo de
-                            jornada de 46h a 40h, control de horas extra y exportación inmediata para inspección STPS.</p>
+                            jornada de 46h a 40h, control de horas extra y exportación inmediata para inspección STPS.
+                        </p>
                         <button class="btn-sm btn-in" onclick="irAPestana('contacto')">Cotizar Implementación</button>
                     </div>
                 </div>
@@ -361,7 +368,8 @@
                                     <option value="landingpage">Landing Page Profesional (Base $2,500 MXN)</option>
                                     <option value="onlineStore">Tienda en Línea E-Commerce (Base $7,500 MXN)</option>
                                     <option value="posSystem">Sistema de Inventario / POS (Base $9,500 MXN)</option>
-                                    <option value="checadorLft2027">Checador Biométrico LFT 2027 (Base $11,500 MXN)</option>
+                                    <option value="checadorLft2027">Checador Biométrico LFT 2027 (Base $11,500 MXN)
+                                    </option>
                                 </select>
                             </div>
                             <div>
@@ -377,12 +385,6 @@
                                 <input type="checkbox" id="cot-bd" style="width: auto;"
                                     onchange="calcularPresupuestoEnJava(event)">
                                 Incluir Base de Datos SQL / Cloud (+$2,000 MXN)
-                            </label>
-                            <label
-                                style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--text);">
-                                <input type="checkbox" id="cot-urgente" style="width: auto;"
-                                    onchange="calcularPresupuestoEnJava(event)">
-                                Entrega Urgente Prioritaria (+20%)
                             </label>
                         </div>
 
@@ -585,24 +587,43 @@
         <div class="social-bar" aria-label="Redes sociales de RoliCode">
             <!-- WhatsApp -->
             <a href="https://wa.me/5215665920794?text=Hola%20RoliCode%2C%20quiero%20informacion%20sobre%20sus%20servicios."
-               target="_blank" rel="noopener noreferrer" class="social-icon wa" title="WhatsApp">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.16 1.6 5.98L0 24l6.24-1.64a11.9 11.9 0 0 0 5.82 1.48h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.2-1.24-6.2-3.51-8.4ZM12.07 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.7.97.99-3.61-.24-.37a9.89 9.89 0 0 1-1.52-5.24c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.45 9.84-9.92 9.84Zm5.43-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.48-1.75-1.65-2.05-.17-.3-.02-.46.13-.6.13-.13.3-.35.44-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.1 4.5.71.3 1.27.49 1.7.62.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z"/></svg>
+                target="_blank" rel="noopener noreferrer" class="social-icon wa" title="WhatsApp">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                        d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.16 1.6 5.98L0 24l6.24-1.64a11.9 11.9 0 0 0 5.82 1.48h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.2-1.24-6.2-3.51-8.4ZM12.07 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.7.97.99-3.61-.24-.37a9.89 9.89 0 0 1-1.52-5.24c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.45 9.84-9.92 9.84Zm5.43-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.48-1.75-1.65-2.05-.17-.3-.02-.46.13-.6.13-.13.3-.35.44-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.1 4.5.71.3 1.27.49 1.7.62.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z" />
+                </svg>
             </a>
             <!-- Facebook -->
-            <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" class="social-icon" title="Facebook RoliCode">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.675 0H1.325C.593 0 0 .593 0 1.325v21.351C0 23.407.593 24 1.325 24H12.82v-9.294H9.692V11.08h3.128V8.413c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12V24h6.116c.73 0 1.323-.593 1.323-1.325V1.325C24 .593 23.407 0 22.675 0Z"/></svg>
+            <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" class="social-icon"
+                title="Facebook RoliCode">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                        d="M22.675 0H1.325C.593 0 0 .593 0 1.325v21.351C0 23.407.593 24 1.325 24H12.82v-9.294H9.692V11.08h3.128V8.413c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12V24h6.116c.73 0 1.323-.593 1.323-1.325V1.325C24 .593 23.407 0 22.675 0Z" />
+                </svg>
             </a>
             <!-- Instagram -->
-            <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="social-icon" title="Instagram RoliCode">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069ZM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0Zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324ZM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881Z"/></svg>
+            <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="social-icon"
+                title="Instagram RoliCode">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                        d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069ZM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0Zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324ZM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881Z" />
+                </svg>
             </a>
             <!-- LinkedIn -->
-            <a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" class="social-icon" title="LinkedIn RoliCode">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 0H5C2.239 0 0 2.239 0 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5V5c0-2.761-2.238-5-5-5ZM8 19H5V8h3v11ZM6.5 6.732c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764ZM20 19h-3v-5.604c0-3.368-4-3.113-4 0V19h-3V8h3v1.765c1.396-2.586 7-2.777 7 2.476V19Z"/></svg>
+            <a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" class="social-icon"
+                title="LinkedIn RoliCode">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                        d="M19 0H5C2.239 0 0 2.239 0 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5V5c0-2.761-2.238-5-5-5ZM8 19H5V8h3v11ZM6.5 6.732c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764ZM20 19h-3v-5.604c0-3.368-4-3.113-4 0V19h-3V8h3v1.765c1.396-2.586 7-2.777 7 2.476V19Z" />
+                </svg>
             </a>
             <!-- GitHub -->
-            <a href="https://github.com/IngeniUriDev" target="_blank" rel="noopener noreferrer" class="social-icon" title="GitHub IngeniUriDev">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12Z"/></svg>
+            <a href="https://github.com/IngeniUriDev" target="_blank" rel="noopener noreferrer" class="social-icon"
+                title="GitHub IngeniUriDev">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                        d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12Z" />
+                </svg>
             </a>
         </div>
 
@@ -623,8 +644,12 @@
 
     <!-- BOTÓN FLOTANTE DE WHATSAPP SIEMPRE VISIBLE -->
     <a href="https://wa.me/5215665920794?text=Hola%20RoliCode%2C%20vengo%20de%20tu%20sitio%20web%20y%20quiero%20cotizar%20un%20proyecto."
-       target="_blank" rel="noopener noreferrer" class="whatsapp-float" title="Contactar por WhatsApp" aria-label="Contactar por WhatsApp">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.16 1.6 5.98L0 24l6.24-1.64a11.9 11.9 0 0 0 5.82 1.48h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.2-1.24-6.2-3.51-8.4ZM12.07 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.7.97.99-3.61-.24-.37a9.89 9.89 0 0 1-1.52-5.24c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.45 9.84-9.92 9.84Zm5.43-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.48-1.75-1.65-2.05-.17-.3-.02-.46.13-.6.13-.13.3-.35.44-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.1 4.5.71.3 1.27.49 1.7.62.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z"/></svg>
+        target="_blank" rel="noopener noreferrer" class="whatsapp-float" title="Contactar por WhatsApp"
+        aria-label="Contactar por WhatsApp">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+                d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.16 1.6 5.98L0 24l6.24-1.64a11.9 11.9 0 0 0 5.82 1.48h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.2-1.24-6.2-3.51-8.4ZM12.07 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.7.97.99-3.61-.24-.37a9.89 9.89 0 0 1-1.52-5.24c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.45 9.84-9.92 9.84Zm5.43-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.48-1.75-1.65-2.05-.17-.3-.02-.46.13-.6.13-.13.3-.35.44-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.1 4.5.71.3 1.27.49 1.7.62.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z" />
+        </svg>
     </a>
 
     <!-- BANNER DE CONSENTIMIENTO DE COOKIES -->
