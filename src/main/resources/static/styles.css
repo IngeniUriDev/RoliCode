@@ -690,3 +690,128 @@ main {
     transform: scale(1.1);
     box-shadow: 0 10px 30px rgba(68, 255, 186, 0.7);
 }
+
+/* =========================================================================
+   DISEÑO RESPONSIVO PROFESIONAL PARA CELULARES Y TABLETS (Lección 29)
+   ========================================================================= */
+@media (max-width: 768px) {
+    /* 1. Barra de navegación apilada y centrada para que los 5 botones nunca se desborden */
+    header {
+        flex-direction: column;
+        padding: 0.75rem 1rem;
+        gap: 0.65rem;
+    }
+
+    nav {
+        width: 100%;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+    }
+
+    .tab-btn {
+        padding: 0.42rem 0.75rem;
+        font-size: 0.82rem;
+    }
+
+    /* 2. Ajuste de márgenes principales y portada Hero en móvil */
+    main {
+        margin: 1.5rem auto;
+        padding: 0 1rem 25vh;
+    }
+
+    .hero.hero-flex {
+        margin-top: -1.5rem;
+        margin-bottom: 1.8rem;
+        padding: 2rem 1rem;
+    }
+
+    .hero-inner {
+        flex-direction: column;
+        text-align: center;
+        gap: 1.5rem;
+    }
+
+    .hero-texto {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .hero h1 {
+        font-size: 1.6rem;
+        line-height: 1.25;
+    }
+
+    .hero p,
+    .hero h2 {
+        font-size: 0.95rem;
+    }
+
+    #hero-tech > div:last-child {
+        justify-content: center;
+    }
+
+    .hero-imagen-box {
+        justify-content: center;
+        width: 100%;
+    }
+
+    .hero-img {
+        max-width: 230px;
+    }
+
+    /* 3. Tarjetas, formularios y KPIs a 1 columna limpia sin desbordes horizontales */
+    .grid,
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.75rem;
+    }
+
+    .kpi-value {
+        font-size: 1.35rem;
+    }
+
+    .section-title {
+        font-size: 1.25rem;
+    }
+
+    /* 4. Tablas deslizables con el dedo y botones táctiles cómodos */
+    .table-wrap {
+        -webkit-overflow-scrolling: touch;
+    }
+
+    th, td {
+        padding: 0.65rem 0.7rem;
+        font-size: 0.84rem;
+        white-space: nowrap;
+    }
+
+    /* 5. Botón flotante de WhatsApp y banner de cookies compactos para pantalla móvil */
+    .whatsapp-float {
+        width: 48px;
+        height: 48px;
+        bottom: 16px;
+        right: 16px;
+    }
+
+    .whatsapp-float svg {
+        width: 25px;
+        height: 25px;
+    }
+
+    #banner-cookies {
+        bottom: 10px !important;
+        padding: 0.85rem 1rem !important;
+        width: 94% !important;
+    }
+}
+
+@media (max-width: 420px) {
+    .kpi-grid {
+        grid-template-columns: 1fr;
+    }
+}
