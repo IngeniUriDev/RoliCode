@@ -81,11 +81,13 @@ function irAPestana(nombrePestana) {
 // =========================================================================
 
 const ICONOS_SERVICIO = {
-    landingpage: '🚀',
-    onlineStore: '🛒',
-    webApi: '⚙️',
-    checadorLft2027: '🔐'
+    landingpage: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M9 20V9"/></svg>`,
+    onlineStore: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`,
+    webApi: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h.01"/><path d="M6 17.5h.01"/></svg>`,
+    checadorLft2027: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>`
 };
+
+const ICONO_SERVICIO_DEFAULT = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`;
 
 const LOGOS_TECNOLOGIAS = {
     'java': './images/tech/java.svg',
@@ -157,7 +159,7 @@ async function cargarDatosDesdeSpringBoot() {
             const cont = document.getElementById('contenedor-servicios');
             if (cont && servicios.length > 0) {
                 cont.innerHTML = servicios.map(s => {
-                    const icono = ICONOS_SERVICIO[s.codigo] || '💻';
+                    const icono = ICONOS_SERVICIO[s.codigo] || ICONO_SERVICIO_DEFAULT;
                     return `
                         <div class="card service-card" onclick="alternarDetalleServicio(${s.id}, this)">
                             <div class="service-top">
@@ -203,6 +205,29 @@ async function cargarDatosDesdeSpringBoot() {
         await cargarInventarioYVentas();
     } catch (error) {
         console.info('Modo vista previa estática activo (Backend Spring Boot no detectado).');
+    }
+}
+
+// Volteo 3D estilo carta de póker (solo una tarjeta abierta a la vez)
+function voltearTarjetaProceso(cardEl) {
+    if (!cardEl) return;
+    const estabaAbierta = cardEl.classList.contains('is-flipped');
+
+    document.querySelectorAll('.flip-card.is-flipped').forEach(otra => {
+        otra.classList.remove('is-flipped');
+        otra.setAttribute('aria-pressed', 'false');
+    });
+
+    if (!estabaAbierta) {
+        cardEl.classList.add('is-flipped');
+        cardEl.setAttribute('aria-pressed', 'true');
+    }
+}
+
+function manejarTeclaFlip(evento, cardEl) {
+    if (evento.key === 'Enter' || evento.key === ' ') {
+        evento.preventDefault();
+        voltearTarjetaProceso(cardEl);
     }
 }
 

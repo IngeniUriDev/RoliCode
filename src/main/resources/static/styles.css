@@ -814,54 +814,208 @@ main {
     color: var(--muted);
 }
 
-/* Proceso de trabajo en 3 pasos */
+/* Proceso de trabajo en 3 pasos — Tarjetas 3D volteables estilo carta de póker */
 .process-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 1.25rem;
+    gap: 1.35rem;
     margin-top: 1rem;
 }
 
-.process-step {
-    position: relative;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 1.45rem;
-    backdrop-filter: blur(10px);
-    transition: transform 0.25s ease, border-color 0.25s ease;
+.flip-card {
+    perspective: 1200px;
+    height: 430px;
+    cursor: pointer;
+    outline: none;
 }
 
-.process-step:hover {
-    transform: translateY(-4px);
-    border-color: var(--border-strong);
+.flip-card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    -webkit-transform-style: preserve-3d;
+    transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flip-card:not(.is-flipped):hover .flip-card-inner {
+    transform: translateY(-6px) rotateY(6deg);
+}
+
+.flip-card.is-flipped .flip-card-inner {
+    transform: rotateY(180deg);
+}
+
+.flip-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-card);
+}
+
+/* Cara frontal: imagen limpia + número + solo título */
+.flip-front {
+    background: var(--card-solid);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.flip-front-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flip-card:hover .flip-front-img {
+    transform: scale(1.06);
+}
+
+.flip-front-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        180deg,
+        rgba(7, 12, 24, 0.25) 0%,
+        rgba(7, 12, 24, 0.35) 45%,
+        rgba(7, 12, 24, 0.94) 100%
+    );
+}
+
+.flip-front-top {
+    position: relative;
+    z-index: 2;
+    padding: 1.15rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.flip-front-bottom {
+    position: relative;
+    z-index: 2;
+    padding: 1.35rem;
+}
+
+.flip-front-bottom h3 {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.25;
+    margin: 0 0 0.5rem;
+}
+
+.flip-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent-soft);
+    letter-spacing: 0.3px;
 }
 
 .step-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: rgba(56, 189, 248, 0.14);
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    color: var(--accent-soft);
-    font-weight: 800;
-    font-size: 0.9rem;
-    margin-bottom: 0.85rem;
+    display: inline-block;
+    font-size: 3.6rem;
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    background: linear-gradient(180deg, #ffffff 0%, #7dd3fc 58%, rgba(56, 189, 248, 0.25) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 6px 18px rgba(7, 12, 24, 0.7));
+    user-select: none;
 }
 
-.process-step h3 {
-    font-size: 1.08rem;
-    margin-bottom: 0.45rem;
+.flip-back .step-num {
+    font-size: 2.1rem;
+    filter: none;
+}
+
+/* Cara trasera: información resumida y legible sin scroll */
+.flip-back {
+    transform: rotateY(180deg);
+    background: linear-gradient(160deg, rgba(13, 21, 38, 0.97) 0%, rgba(7, 12, 24, 0.99) 100%);
+    border-color: var(--border-strong);
+    box-shadow: 0 18px 40px rgba(2, 6, 23, 0.65), var(--shadow-glow);
+    padding: 1.35rem 1.4rem;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.flip-back-header {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.7rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.flip-back-header h3 {
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.25;
+    margin: 0;
+}
+
+.flip-back-intro {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    line-height: 1.48;
+    margin-bottom: 0.75rem;
+}
+
+.flip-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0;
+}
+
+.flip-list li {
+    position: relative;
+    padding-left: 0.95rem;
+    font-size: 0.79rem;
+    line-height: 1.44;
+    color: var(--muted);
+}
+
+.flip-list li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.48rem;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+.flip-list li strong {
     color: var(--text);
 }
 
-.process-step p {
-    font-size: 0.9rem;
-    color: var(--muted);
-    margin: 0;
+.flip-back-footer {
+    margin-top: auto;
+    padding-top: 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--accent);
+    text-align: right;
 }
 
 /* CTA Banner al final de Inicio */

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RoliCode — Desarrollo de Software Full-Stack</title>
-    <link rel="stylesheet" href="./styles.css?v=15">
+    <link rel="stylesheet" href="./styles.css?v=17">
 </head>
 
 <body>
@@ -161,13 +161,19 @@
                     <h2 class="section-title">Servicios de Desarrollo</h2>
                     <p class="section-desc">Haz clic en cualquier tarjeta para desplegar el alcance técnico y entregables.</p>
                 </div>
-                <button class="btn-secondary" onclick="irAPestana('productos')">Ver Paquetes y Precios →</button>
+                <button class="btn-secondary" onclick="irAPestana('productos')">Ver Soluciones y Productos →</button>
             </div>
 
             <div id="contenedor-servicios" class="grid grid-2 reveal">
                 <div class="card service-card" onclick="alternarDetalleServicio(1, this)">
                     <div class="service-top">
-                        <div class="service-icon">🚀</div>
+                        <div class="service-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="16" rx="2" />
+                                <path d="M3 9h18" />
+                                <path d="M9 20V9" />
+                            </svg>
+                        </div>
                         <span class="service-chevron">▼</span>
                     </div>
                     <span class="card-code">#landingpage</span>
@@ -184,7 +190,13 @@
 
                 <div class="card service-card" onclick="alternarDetalleServicio(2, this)">
                     <div class="service-top">
-                        <div class="service-icon">🛒</div>
+                        <div class="service-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                                <path d="M3 6h18" />
+                                <path d="M16 10a4 4 0 0 1-8 0" />
+                            </svg>
+                        </div>
                         <span class="service-chevron">▼</span>
                     </div>
                     <span class="card-code">#onlineStore</span>
@@ -201,7 +213,14 @@
 
                 <div class="card service-card" onclick="alternarDetalleServicio(3, this)">
                     <div class="service-top">
-                        <div class="service-icon">⚙️</div>
+                        <div class="service-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="3" width="20" height="7" rx="2" />
+                                <rect x="2" y="14" width="20" height="7" rx="2" />
+                                <path d="M6 6.5h.01" />
+                                <path d="M6 17.5h.01" />
+                            </svg>
+                        </div>
                         <span class="service-chevron">▼</span>
                     </div>
                     <span class="card-code">#webApi</span>
@@ -218,7 +237,19 @@
 
                 <div class="card service-card" onclick="alternarDetalleServicio(4, this)">
                     <div class="service-top">
-                        <div class="service-icon">🔐</div>
+                        <div class="service-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
+                                <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
+                                <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
+                                <path d="M2 12a10 10 0 0 1 18-6" />
+                                <path d="M2 16h.01" />
+                                <path d="M21.8 16c.2-2 .131-5.354 0-6" />
+                                <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" />
+                                <path d="M8.65 22c.21-.66.45-1.32.57-2" />
+                                <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
+                            </svg>
+                        </div>
                         <span class="service-chevron">▼</span>
                     </div>
                     <span class="card-code">#checadorLft2027</span>
@@ -234,29 +265,113 @@
                 </div>
             </div>
 
-            <!-- PROCESO DE TRABAJO -->
+            <!-- PROCESO DE TRABAJO (TARJETAS 3D VOLTEABLES) -->
             <div class="section-header reveal">
                 <div>
                     <span class="section-kicker">Metodología</span>
                     <h2 class="section-title">Cómo Llevamos tu Idea a Producción</h2>
+                    <p class="section-desc">Haz clic en cualquier tarjeta para voltearla y ver el detalle de cada fase.</p>
                 </div>
             </div>
 
             <div class="process-grid reveal">
-                <div class="process-step">
-                    <span class="step-num">01</span>
-                    <h3>Diagnóstico y Alcance</h3>
-                    <p>Definimos objetivos, flujo de usuarios, arquitectura y presupuesto transparente sin sorpresas.</p>
+                <!-- Fase 1 -->
+                <div class="flip-card" role="button" tabindex="0" aria-pressed="false"
+                    onclick="voltearTarjetaProceso(this)" onkeydown="manejarTeclaFlip(event, this)">
+                    <div class="flip-card-inner">
+                        <div class="flip-face flip-front">
+                            <img src="./images/diagno1.jpg" alt="Descubrimiento y Diseño" class="flip-front-img" loading="lazy">
+                            <div class="flip-front-overlay"></div>
+                            <div class="flip-front-top">
+                                <span class="step-num">1</span>
+                            </div>
+                            <div class="flip-front-bottom">
+                                <h3>Descubrimiento y Diseño</h3>
+                                <span class="flip-hint">↻ Clic para ver detalles</span>
+                            </div>
+                        </div>
+                        <div class="flip-face flip-back">
+                            <div class="flip-back-header">
+                                <span class="step-num">1</span>
+                                <h3>Descubrimiento y Diseño</h3>
+                            </div>
+                            <p class="flip-back-intro">
+                                Sentamos las bases del proyecto para resolver un problema real de negocio antes de escribir código.
+                            </p>
+                            <ul class="flip-list">
+                                <li><strong>Requerimientos:</strong> Entrevistas para definir objetivos, procesos actuales y puntos de dolor.</li>
+                                <li><strong>Arquitectura y MVP:</strong> Selección del stack, diseño técnico y alcance del producto mínimo viable.</li>
+                                <li><strong>Diseño UX/UI:</strong> Flujos de usuario, wireframes y prototipos validados contigo.</li>
+                            </ul>
+                            <div class="flip-back-footer">↻ Clic para volver</div>
+                        </div>
+                    </div>
                 </div>
-                <div class="process-step">
-                    <span class="step-num">02</span>
-                    <h3>Desarrollo Iterativo</h3>
-                    <p>Construimos en sprints semanales con demos funcionales para que valides cada avance en vivo.</p>
+
+                <!-- Fase 2 -->
+                <div class="flip-card" role="button" tabindex="0" aria-pressed="false"
+                    onclick="voltearTarjetaProceso(this)" onkeydown="manejarTeclaFlip(event, this)">
+                    <div class="flip-card-inner">
+                        <div class="flip-face flip-front">
+                            <img src="./images/estrategia1.jpg" alt="Desarrollo e Ingeniería" class="flip-front-img" loading="lazy">
+                            <div class="flip-front-overlay"></div>
+                            <div class="flip-front-top">
+                                <span class="step-num">2</span>
+                            </div>
+                            <div class="flip-front-bottom">
+                                <h3>Desarrollo e Ingeniería</h3>
+                                <span class="flip-hint">↻ Clic para ver detalles</span>
+                            </div>
+                        </div>
+                        <div class="flip-face flip-back">
+                            <div class="flip-back-header">
+                                <span class="step-num">2</span>
+                                <h3>Desarrollo e Ingeniería</h3>
+                            </div>
+                            <p class="flip-back-intro">
+                                Transformamos el diseño en un producto funcional bajo metodologías ágiles con entregas incrementales.
+                            </p>
+                            <ul class="flip-list">
+                                <li><strong>Frontend y Backend:</strong> Interfaz, lógica de negocio, bases de datos e integración con APIs.</li>
+                                <li><strong>Calidad (QA):</strong> Pruebas unitarias, de integración, rendimiento y seguridad continuas.</li>
+                                <li><strong>Revisiones de Sprint:</strong> Demos periódicas para validar avances y ajustar prioridades.</li>
+                            </ul>
+                            <div class="flip-back-footer">↻ Clic para volver</div>
+                        </div>
+                    </div>
                 </div>
-                <div class="process-step">
-                    <span class="step-num">03</span>
-                    <h3>Despliegue y Soporte</h3>
-                    <p>Publicamos en la nube con HTTPS, respaldos SQL y acompañamiento continuo post-lanzamiento.</p>
+
+                <!-- Fase 3 -->
+                <div class="flip-card" role="button" tabindex="0" aria-pressed="false"
+                    onclick="voltearTarjetaProceso(this)" onkeydown="manejarTeclaFlip(event, this)">
+                    <div class="flip-card-inner">
+                        <div class="flip-face flip-front">
+                            <img src="./images/crecimiento1.webp" alt="Despliegue y Transición" class="flip-front-img" loading="lazy">
+                            <div class="flip-front-overlay"></div>
+                            <div class="flip-front-top">
+                                <span class="step-num">3</span>
+                            </div>
+                            <div class="flip-front-bottom">
+                                <h3>Despliegue y Transición</h3>
+                                <span class="flip-hint">↻ Clic para ver detalles</span>
+                            </div>
+                        </div>
+                        <div class="flip-face flip-back">
+                            <div class="flip-back-header">
+                                <span class="step-num">3</span>
+                                <h3>Despliegue y Transición</h3>
+                            </div>
+                            <p class="flip-back-intro">
+                                Llevamos la aplicación a producción asegurando estabilidad y continuidad operativa.
+                            </p>
+                            <ul class="flip-list">
+                                <li><strong>Puesta en producción:</strong> Infraestructura en la nube, migración de datos y lanzamiento controlado.</li>
+                                <li><strong>Capacitación:</strong> Entrega de documentación técnica, guías de usuario y entrenamiento.</li>
+                                <li><strong>Soporte y evolución:</strong> Monitoreo post-lanzamiento y mantenimiento continuo.</li>
+                            </ul>
+                            <div class="flip-back-footer">↻ Clic para volver</div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -291,7 +406,7 @@
                         <img src="./images/inventary1.jpg" alt="Sistema de Inventario POS">
                     </div>
                     <div class="card-body">
-                        <span class="card-code">Producto Estrella • Base $9,500 MXN</span>
+                        <span class="card-code">Producto Estrella • A Medida</span>
                         <h3>Sistema de Inventario y Ventas (POS)</h3>
                         <p>Control de piezas por modelo, entradas y salidas de almacén, alertas de pocas existencias y reporte de ganancias en tiempo real.</p>
                         <button class="btn-sm btn-in" onclick="irAPestana('demos')">Probar Demo Interactivo →</button>
@@ -303,7 +418,7 @@
                         <img src="./images/socialmed1.jpg" alt="Publicidad en Redes Sociales">
                     </div>
                     <div class="card-body">
-                        <span class="card-code">Crecimiento Digital • Base $2,500 MXN</span>
+                        <span class="card-code">Crecimiento Digital • A Medida</span>
                         <h3>Landing Page + Publicidad en Redes</h3>
                         <p>Página de aterrizaje profesional optimizada para campañas en Facebook, Instagram y contacto directo hacia tu WhatsApp Business.</p>
                         <a href="./crecimiento.html" class="btn-sm btn-in">Ver Estrategia Completa →</a>
@@ -315,7 +430,7 @@
                         <img src="./images/estrategia1.jpg" alt="Sistema de Agenda de Citas">
                     </div>
                     <div class="card-body">
-                        <span class="card-code">Automatización • Base $5,500 MXN</span>
+                        <span class="card-code">Automatización • A Medida</span>
                         <h3>Agenda de Citas y Reservas Online</h3>
                         <p>Calendario web automatizado para consultorios, talleres y prestadores de servicios con confirmación directa por WhatsApp.</p>
                         <button class="btn-sm btn-in" onclick="irAPestana('contacto')">Solicitar Propuesta →</button>
@@ -339,7 +454,7 @@
                         <img src="./images/estrategia1.jpg" alt="Control de Asistencia Biométrico LFT 2027">
                     </div>
                     <div class="card-body">
-                        <span class="card-code">Cumplimiento LFT 2027 • Base $11,500 MXN</span>
+                        <span class="card-code">Cumplimiento LFT 2027 • A Medida</span>
                         <h3>Checador Biométrico de Asistencia (STPS)</h3>
                         <p>Sistema local + reloj físico de huella (ZKTeco) con bitácora inmutable SHA-256, cálculo de jornada 46h a 40h y exportación inmediata STPS.</p>
                         <button class="btn-sm btn-in" onclick="irAPestana('contacto')">Cotizar Implementación →</button>
@@ -486,21 +601,21 @@
 
                 <div class="form-card">
                     <p style="color: var(--text-secondary); margin-bottom: 1.2rem;">
-                        Simulador conectado al motor financiero en Java (<code>PortafolioService</code>). Configura tu proyecto para calcular la inversión estimada:
+                        Simulador técnico de demostración conectado a Java (<code>PortafolioService</code>). Los resultados son únicamente ilustrativos; cada proyecto se cotiza a medida según alcance y requerimientos.
                     </p>
                     <form id="form-cotizador" onsubmit="calcularPresupuestoEnJava(event)">
                         <div class="form-grid">
                             <div>
                                 <label for="cot-tipo">Tipo de Sistema / Proyecto</label>
                                 <select id="cot-tipo" onchange="calcularPresupuestoEnJava(event)">
-                                    <option value="landingpage">Landing Page Profesional (Base $2,500 MXN)</option>
-                                    <option value="onlineStore">Tienda en Línea E-Commerce (Base $7,500 MXN)</option>
-                                    <option value="posSystem">Sistema de Inventario / POS (Base $9,500 MXN)</option>
-                                    <option value="checadorLft2027">Checador Biométrico LFT 2027 (Base $11,500 MXN)</option>
+                                    <option value="landingpage">Landing Page Profesional</option>
+                                    <option value="onlineStore">Tienda en Línea (E-Commerce)</option>
+                                    <option value="posSystem">Sistema de Inventario / POS</option>
+                                    <option value="checadorLft2027">Checador Biométrico LFT 2027</option>
                                 </select>
                             </div>
                             <div>
-                                <label for="cot-modulos">Módulos o Secciones Extra (+$800 MXN c/u)</label>
+                                <label for="cot-modulos">Módulos o Secciones Extra</label>
                                 <input type="number" id="cot-modulos" value="0" min="0" max="20"
                                     oninput="calcularPresupuestoEnJava(event)" required>
                             </div>
@@ -509,20 +624,20 @@
                         <div style="display: flex; gap: 1.8rem; flex-wrap: wrap; margin: 1rem 0;">
                             <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; margin: 0;">
                                 <input type="checkbox" id="cot-bd" style="width: auto;" onchange="calcularPresupuestoEnJava(event)">
-                                Incluir Base de Datos SQL / Cloud (+$2,000 MXN)
+                                Incluir Base de Datos SQL / Cloud
                             </label>
                             <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; margin: 0;">
                                 <input type="checkbox" id="cot-urgente" style="width: auto;" onchange="calcularPresupuestoEnJava(event)">
-                                Entrega Prioritaria / Urgente (+20%)
+                                Entrega Prioritaria / Urgente
                             </label>
                         </div>
 
                         <div class="kpi-box" style="margin-top: 1.2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
                             <div>
-                                <div class="kpi-label">Inversión Estimada (Spring Boot)</div>
-                                <div id="resultado-cotizacion" class="kpi-value" style="color: var(--accent-green); font-size: 2rem;">$2,500.00 MXN</div>
+                                <div class="kpi-label">Cálculo Ilustrativo de Demo (No Vinculante)</div>
+                                <div id="resultado-cotizacion" class="kpi-value" style="color: var(--accent-green); font-size: 2rem;">—</div>
                             </div>
-                            <button type="submit" class="btn-submit" style="margin: 0;">Recalcular en Servidor</button>
+                            <button type="submit" class="btn-submit" style="margin: 0;">Calcular Ejemplo en Servidor</button>
                         </div>
                     </form>
                 </div>
@@ -769,7 +884,7 @@
         </div>
     </div>
 
-    <script src="./app.js?v=12"></script>
+    <script src="./app.js?v=15"></script>
 </body>
 
 </html>
