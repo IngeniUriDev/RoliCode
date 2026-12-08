@@ -9,9 +9,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.LocalDateTime;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 // @Service: Le indica a Spring Boot que esta clase es el "Chef" (Lógica de Negocio)
 @Service
@@ -28,6 +31,10 @@ public class PortafolioService {
     // minutos tras 3 fallos)
     private int intentosFallidos = 0;
     private LocalDateTime bloqueadoHasta = null;
+
+    // Rate limiting anti-spam por IP: máximo 2 envíos de contacto por hora por IP
+    private static final int MAX_ENVIOS_POR_IP_HORA = 2;
+    private final ConcurrentHashMap<String, Deque<LocalDateTime>> enviosPorIp = new ConcurrentHashMap<>();
 
     // Inyección de Dependencias: Spring conecta el Repository automáticamente
     public PortafolioService(SolicitudContactoRepository solicitudRepository) {
@@ -120,12 +127,48 @@ public class PortafolioService {
                 "moneda", "MXN");
     }
 
-    // Regla de Negocio + Guardar en Base de Datos SQL (POST)
-    public SolicitudContacto guardarSolicitud(SolicitudContacto nuevaSolicitud) {
+    // Regla de Negocio + Anti-Spam (máx. 2 por IP / hora y máx. 3 por correo / 7 días) + Guardar en SQL
+    public SolicitudContacto guardarSolicitud(SolicitudContacto nuevaSolicitud, String ipCliente) {
+        String ipKey = (ipCliente != null && !ipCliente.isBlank()) ? ipCliente.trim() : "desconocida";
+        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime haceUnaHora = ahora.minusHours(1);
+
+        Deque<LocalDateTime> historialIp = enviosPorIp.computeIfAbsent(ipKey, k -> new ArrayDeque<>());
+        synchronized (historialIp) {
+            while (!historialIp.isEmpty() && historialIp.peekFirst().isBefore(haceUnaHora)) {
+                historialIp.pollFirst();
+            }
+            if (historialIp.size() >= MAX_ENVIOS_POR_IP_HORA) {
+                throw new IllegalStateException(
+                        "Demasiados envíos desde tu conexión: solo se permiten 2 solicitudes por hora.");
+            }
+        }
+
+        String emailLimpio = (nuevaSolicitud.getEmail() != null) ? nuevaSolicitud.getEmail().trim().toLowerCase() : "";
+        if (emailLimpio.isEmpty()) {
+            throw new IllegalArgumentException("El correo electrónico es obligatorio.");
+        }
+        nuevaSolicitud.setEmail(emailLimpio);
+
+        LocalDateTime haceUnaSemana = ahora.minusDays(7);
+        long enviosUltimaSemana = solicitudRepository
+                .countByEmailIgnoreCaseAndFechaCreacionAfter(emailLimpio, haceUnaSemana);
+        if (enviosUltimaSemana >= 3) {
+            throw new IllegalStateException(
+                    "Límite semanal alcanzado: solo se permiten 3 solicitudes por correo electrónico cada 7 días.");
+        }
+
         if (nuevaSolicitud.getPresupuesto() != null && nuevaSolicitud.getPresupuesto() < 100) {
             throw new IllegalArgumentException("El presupuesto mínimo es de $100 USD");
         }
-        return solicitudRepository.save(nuevaSolicitud);
+
+        nuevaSolicitud.setFechaCreacion(ahora);
+        SolicitudContacto guardada = solicitudRepository.save(nuevaSolicitud);
+
+        synchronized (historialIp) {
+            historialIp.addLast(ahora);
+        }
+        return guardada;
     }
 
     // Método que pasa cualquier texto por la "licuadora" criptográfica SHA-256 de

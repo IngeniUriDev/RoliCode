@@ -4,6 +4,7 @@ import com.portafolio.web.model.ProyectoDemo;
 import com.portafolio.web.model.Servicio;
 import com.portafolio.web.model.SolicitudContacto;
 import com.portafolio.web.service.PortafolioService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -56,11 +57,31 @@ public class PortafolioController {
         return portafolioService.obtenerProyectosDemo();
     }
 
-    // Endpoint 4: Recibir formulario de cliente y guardarlo en Base de Datos ->
-    // POST /api/portafolio/contacto
+    // Endpoint 4: Recibir formulario de cliente con doble límite anti-spam (2/hora por IP y 3/semana por correo)
     @PostMapping("/contacto")
-    public SolicitudContacto crearSolicitud(@RequestBody SolicitudContacto solicitud) {
-        return portafolioService.guardarSolicitud(solicitud);
+    public ResponseEntity<?> crearSolicitud(@RequestBody SolicitudContacto solicitud, HttpServletRequest request) {
+        try {
+            String ipCliente = obtenerIpCliente(request);
+            SolicitudContacto guardada = portafolioService.guardarSolicitud(solicitud, ipCliente);
+            return ResponseEntity.ok(guardada);
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("error", e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // Obtiene la IP real considerando proxies inversos (Cloudflare / Railway / Vercel / Nginx)
+    private String obtenerIpCliente(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        String realIp = request.getHeader("X-Real-IP");
+        if (realIp != null && !realIp.isBlank()) {
+            return realIp.trim();
+        }
+        return request.getRemoteAddr();
     }
 
     // Endpoint 5 (Protegido con Hash SHA-256 + Bloqueo 15 min): Consultar

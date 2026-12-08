@@ -4,6 +4,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import java.time.LocalDateTime;
 
 // 1. @Entity: Le indica a Spring Boot / JPA que cree una tabla SQL para esta clase
 @Entity
@@ -19,6 +21,14 @@ public class SolicitudContacto {
     private String servicioInteres;
     private Double presupuesto;
     private String mensaje;
+    private LocalDateTime fechaCreacion;
+
+    @PrePersist
+    protected void asignarFechaCreacion() {
+        if (this.fechaCreacion == null) {
+            this.fechaCreacion = LocalDateTime.now();
+        }
+    }
 
     // Constructor vacío requerido por JPA (Base de Datos)
     public SolicitudContacto() {
@@ -51,4 +61,7 @@ public class SolicitudContacto {
 
     public String getMensaje() { return mensaje; }
     public void setMensaje(String mensaje) { this.mensaje = mensaje; }
+
+    public LocalDateTime getFechaCreacion() { return fechaCreacion; }
+    public void setFechaCreacion(LocalDateTime fechaCreacion) { this.fechaCreacion = fechaCreacion; }
 }

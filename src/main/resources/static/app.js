@@ -428,7 +428,12 @@ async function enviarFormularioContacto(evento) {
         document.getElementById('form-contacto').reset();
         mostrarToast('¡Solicitud guardada con éxito! Te contactaremos pronto.', 'success');
     } else {
-        mostrarToast('El presupuesto mínimo aceptado es de $100 USD.', 'error');
+        let mensajeError = 'No se pudo enviar la solicitud. Verifica los datos e intenta de nuevo.';
+        try {
+            const errData = await respuesta.json();
+            if (errData && errData.error) mensajeError = errData.error;
+        } catch (_) {}
+        mostrarToast(mensajeError, 'error');
     }
 }
 
