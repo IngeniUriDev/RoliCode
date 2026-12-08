@@ -37,8 +37,8 @@ window.addEventListener('pageshow', () => {
     });
 });
 
-// Lista oficial de las 5 pestañas principales
-const PESTANAS_ROLICODE = ['servicios', 'productos', 'demos', 'nosotros', 'contacto'];
+// Lista oficial de las pestañas principales
+const PESTANAS_ROLICODE = ['servicios', 'productos', 'mision-vision', 'blog', 'nosotros', 'contacto'];
 
 function mostrarPestana(nombrePestana, boton) {
     PESTANAS_ROLICODE.forEach(p => {
@@ -47,7 +47,6 @@ function mostrarPestana(nombrePestana, boton) {
             const mostrar = p === nombrePestana;
             seccion.classList.toggle('hidden', !mostrar);
             if (mostrar) {
-                // Reinicia la animación de entrada de la pestaña
                 seccion.style.animation = 'none';
                 void seccion.offsetWidth;
                 seccion.style.animation = '';
@@ -60,10 +59,8 @@ function mostrarPestana(nombrePestana, boton) {
         boton.classList.add('active');
     }
 
-    if (nombrePestana === 'demos') {
-        cerrarDemoInventario();
-        cerrarDemoCotizador();
-        cerrarDemoDivisas();
+    if (nombrePestana === 'blog') {
+        cerrarArticuloBlog();
     }
 
     inicializarScrollReveal();
@@ -202,10 +199,86 @@ async function cargarDatosDesdeSpringBoot() {
             }
         }
 
-        await cargarInventarioYVentas();
+        if (document.getElementById('tabla-productos')) {
+            await cargarInventarioYVentas();
+        }
     } catch (error) {
         console.info('Modo vista previa estática activo (Backend Spring Boot no detectado).');
     }
+}
+
+// =========================================================================
+// BLOG INTERACTIVO (FILTROS POR CATEGORÍA + LECTOR DE ARTÍCULOS)
+// =========================================================================
+
+const ARTICULOS_BLOG = {
+    'lft-2027': {
+        categoria: 'Cumplimiento LFT',
+        fecha: '4 min de lectura',
+        titulo: 'Cumplimiento LFT 2027: Cómo preparar tu control de asistencia biométrico',
+        html: `
+            <p>La reducción gradual de la jornada laboral en México (de 48h hacia 40h semanales) exige registros de entrada y salida exactos, auditables y confiables ante inspecciones de la STPS.</p>
+            <ul>
+                <li><strong>Operación 100% local:</strong> Conectar relojes de huella ZKTeco en red local evita perder registros si falla el servicio de internet.</li>
+                <li><strong>Bitácora inmutable con SHA-256:</strong> Cada checada queda respaldada criptográficamente para garantizar integridad y evitar alteraciones.</li>
+                <li><strong>Cálculo automático de horas extra:</strong> El sistema clasifica jornada ordinaria, horas dobles y triples según el calendario vigente y exporta reportes listos para auditoría.</li>
+            </ul>
+            <p>En RoliCode implementamos el hardware biométrico y el software a la medida de tu operación.</p>
+        `
+    },
+    'inventario-pos': {
+        categoria: 'Negocio',
+        fecha: '3 min de lectura',
+        titulo: '¿Por qué dejar las hojas de cálculo y pasar a un sistema de inventario propio?',
+        html: `
+            <p>Cuando un negocio crece, llevar existencias y ventas en archivos manuales provoca errores de captura, mercancía perdida y falta de visibilidad sobre la ganancia real.</p>
+            <ul>
+                <li><strong>Stock en tiempo real:</strong> Cada entrada, salida o venta actualiza el inventario al instante y dispara alertas cuando un modelo baja del mínimo.</li>
+                <li><strong>Utilidad real por ticket:</strong> Conocer el costo de compra frente al precio de venta permite medir la ganancia neta diaria sin cierres manuales.</li>
+                <li><strong>Respaldo SQL seguro:</strong> Tus datos dejan de depender de un solo archivo local y pasan a una base de datos estructurada con respaldos automáticos.</li>
+            </ul>
+        `
+    },
+    'arquitectura-java': {
+        categoria: 'Arquitectura',
+        fecha: '5 min de lectura',
+        titulo: 'Arquitectura en 4 capas con Java 21 y Spring Boot: software hecho para crecer',
+        html: `
+            <p>Elegir una buena estructura desde el primer día evita tener que reescribir el sistema completo cuando tu empresa suma usuarios, sucursales o nuevos módulos.</p>
+            <ul>
+                <li><strong>Separación clara de responsabilidades:</strong> Controller recibe peticiones, Service aplica las reglas de negocio, Repository habla con SQL y Entity modela los datos.</li>
+                <li><strong>Seguridad desde el diseño:</strong> Cabeceras OWASP (CSP, Anti-Clickjacking, HSTS), validaciones estrictas en backend y cifrado HTTPS.</li>
+                <li><strong>Listo para la nube o servidor local:</strong> Empaquetado con Docker para desplegar en servidores propios o plataformas cloud con PostgreSQL y Supabase.</li>
+            </ul>
+        `
+    }
+};
+
+function filtrarBlog(categoria, boton) {
+    document.querySelectorAll('.blog-filter-btn').forEach(b => b.classList.remove('active'));
+    if (boton) boton.classList.add('active');
+
+    document.querySelectorAll('.blog-card').forEach(card => {
+        const cat = card.dataset.category;
+        card.classList.toggle('hidden', categoria !== 'todos' && cat !== categoria);
+    });
+}
+
+function leerArticuloBlog(id) {
+    const art = ARTICULOS_BLOG[id];
+    const panel = document.getElementById('blog-reader');
+    if (!art || !panel) return;
+
+    document.getElementById('blog-reader-meta').textContent = `${art.categoria} • ${art.fecha}`;
+    document.getElementById('blog-reader-title').textContent = art.titulo;
+    document.getElementById('blog-reader-body').innerHTML = art.html;
+    panel.classList.remove('hidden');
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function cerrarArticuloBlog() {
+    const panel = document.getElementById('blog-reader');
+    if (panel) panel.classList.add('hidden');
 }
 
 // Volteo 3D estilo carta de póker (solo una tarjeta abierta a la vez)
@@ -443,7 +516,9 @@ async function ejecutarMovimiento(idProducto, tipo) {
     });
 
     if (res.ok) {
-        await cargarInventarioYVentas();
+        if (document.getElementById('tabla-productos')) {
+            await cargarInventarioYVentas();
+        }
         mostrarToast(`Movimiento (${tipo}) registrado correctamente.`, 'success');
     } else {
         mostrarToast('Stock insuficiente en bodega o cantidad inválida.', 'error');
@@ -468,7 +543,9 @@ async function crearNuevoProducto(evento) {
 
     if (res.ok) {
         document.getElementById('form-producto').reset();
-        await cargarInventarioYVentas();
+        if (document.getElementById('tabla-productos')) {
+            await cargarInventarioYVentas();
+        }
         mostrarToast('Modelo registrado en SQL con éxito.', 'success');
     } else {
         mostrarToast('El precio de venta no puede ser menor al costo, o se alcanzó el límite de 10 productos del Demo.', 'error');
@@ -481,7 +558,9 @@ async function eliminarProducto(idProducto) {
         method: 'DELETE'
     });
     if (res.ok) {
-        await cargarInventarioYVentas();
+        if (document.getElementById('tabla-productos')) {
+            await cargarInventarioYVentas();
+        }
         mostrarToast('Producto eliminado del inventario.', 'info');
     } else {
         mostrarToast('Deben quedar al menos 3 productos de muestra en el inventario.', 'error');
@@ -492,19 +571,22 @@ async function eliminarProducto(idProducto) {
 // ESCENA LUNAR Y OLAS EN MOVIMIENTO CONTINUO + PARALLAX DE SCROLL
 // =========================================================================
 
+const ES_MOVIL = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
+
 const configOlas = [
-    { id: 'ola-1', base: 28, swing: 3.8, speed: 0.9, step: 0.24, bars: [] },
-    { id: 'ola-2', base: 22, swing: 4.4, speed: -1.1, step: 0.31, bars: [] },
-    { id: 'ola-3', base: 16, swing: 5.0, speed: 1.5, step: 0.38, bars: [] },
-    { id: 'ola-4', base: 10, swing: 5.2, speed: -1.8, step: 0.45, bars: [] }
+    { id: 'ola-1', base: 0.62, swing: 0.08, speed: 0.9, step: 0.24, bars: [] },
+    { id: 'ola-2', base: 0.48, swing: 0.09, speed: -1.1, step: 0.31, bars: [] },
+    { id: 'ola-3', base: 0.35, swing: 0.10, speed: 1.5, step: 0.38, bars: [] },
+    { id: 'ola-4', base: 0.22, swing: 0.10, speed: -1.8, step: 0.45, bars: [] }
 ];
 
 function inicializarOlasLunares() {
+    const cantidadBarras = ES_MOVIL ? 16 : 36;
     configOlas.forEach(ola => {
         const contenedor = document.getElementById(ola.id);
         if (!contenedor) return;
         let barrasHTML = '';
-        for (let i = 0; i < 36; i++) {
+        for (let i = 0; i < cantidadBarras; i++) {
             barrasHTML += '<i></i>';
         }
         contenedor.innerHTML = barrasHTML;
@@ -512,27 +594,33 @@ function inicializarOlasLunares() {
     });
 
     let faseTiempo = 0;
+    let ultimoFrame = 0;
+    const intervaloMs = ES_MOVIL ? 45 : 16; // ~22fps en móvil, 60fps en escritorio
     const luna = document.querySelector('.luna-nocturna');
 
-    function animarOlasContinuas() {
-        faseTiempo += 0.012;
+    function animarOlasContinuas(tiempoActual) {
+        requestAnimationFrame(animarOlasContinuas);
+        if (document.hidden) return;
+        if (tiempoActual - ultimoFrame < intervaloMs) return;
+        ultimoFrame = tiempoActual;
+
+        faseTiempo += ES_MOVIL ? 0.025 : 0.012;
         const scrollY = window.scrollY || 0;
         const angulo = faseTiempo + scrollY * 0.008;
 
-        if (luna) {
+        if (luna && !ES_MOVIL) {
             const floatLuna = Math.sin(faseTiempo * 0.6) * 6;
-            luna.style.transform = `translate(-50%, ${scrollY * 0.08 + floatLuna}px)`;
+            luna.style.transform = `translate3d(-50%, ${scrollY * 0.08 + floatLuna}px, 0)`;
         }
 
+        // Usa transform: scaleY() en GPU (0 reflow de layout)
         configOlas.forEach(ola => {
             ola.bars.forEach((barra, index) => {
                 const onda = Math.sin(angulo * ola.speed + index * ola.step);
-                const alturaVh = ola.base + onda * ola.swing;
-                barra.style.height = `${alturaVh}vh`;
+                const escala = Math.max(0.08, ola.base + onda * ola.swing);
+                barra.style.transform = `scaleY(${escala.toFixed(3)})`;
             });
         });
-
-        requestAnimationFrame(animarOlasContinuas);
     }
 
     requestAnimationFrame(animarOlasContinuas);
@@ -679,7 +767,7 @@ async function ejecutarBajaDeCorreo(evento) {
 }
 
 // =========================================================================
-// FONDO INTERACTIVO DE PUNTOS MAGNÉTICOS + CONEXIONES LUMINOSAS (Canvas 2D)
+// FONDO INTERACTIVO DE PUNTOS CON MAYOR MOVIMIENTO + CONEXIONES (Canvas 2D)
 // =========================================================================
 
 function inicializarPuntosMagneticos() {
@@ -690,16 +778,21 @@ function inicializarPuntosMagneticos() {
     let width = 0;
     let height = 0;
     let dots = [];
-    const spacing = 38;
-    const maxDist = 175;
+    const spacing = ES_MOVIL ? 52 : 36;
+    const maxDist = 210;
     const mouse = { x: -1000, y: -1000 };
     let tick = 0;
+    let ultimoFrame = 0;
+    const intervaloMs = ES_MOVIL ? 50 : 16;
+
+    const paletaPuntos = ['#96BA00', '#BA9800', '#6d38ff'];
 
     function construirCuadricula() {
         const rect = canvas.parentElement.getBoundingClientRect();
         width = canvas.width = Math.max(rect.width, window.innerWidth);
         height = canvas.height = Math.max(rect.height, 420);
         dots = [];
+        let idx = 0;
         for (let x = spacing / 2; x < width; x += spacing) {
             for (let y = spacing / 2; y < height; y += spacing) {
                 dots.push({
@@ -707,82 +800,228 @@ function inicializarPuntosMagneticos() {
                     baseY: y,
                     x: x,
                     y: y,
-                    phase: (x + y) * 0.015
+                    phase: (x * 0.025) + (y * 0.02),
+                    orbitR: ES_MOVIL ? 5 : (6 + (idx % 5) * 2.2),
+                    speed: 0.8 + (idx % 4) * 0.25,
+                    colorBase: paletaPuntos[idx % paletaPuntos.length]
                 });
+                idx++;
             }
         }
     }
 
-    window.addEventListener('mousemove', e => {
-        const rect = canvas.getBoundingClientRect();
-        mouse.x = e.clientX - rect.left;
-        mouse.y = e.clientY - rect.top;
-    });
-
-    window.addEventListener('mouseleave', () => {
-        mouse.x = -1000;
-        mouse.y = -1000;
-    });
-
     window.addEventListener('resize', construirCuadricula);
     construirCuadricula();
 
-    function animarPuntos() {
-        tick += 0.025;
+    if (!ES_MOVIL) {
+        window.addEventListener('mousemove', e => {
+            const rect = canvas.getBoundingClientRect();
+            mouse.x = e.clientX - rect.left;
+            mouse.y = e.clientY - rect.top;
+        });
+
+        window.addEventListener('mouseleave', () => {
+            mouse.x = -1000;
+            mouse.y = -1000;
+        });
+    }
+
+    function animarPuntos(tiempoActual) {
+        requestAnimationFrame(animarPuntos);
+        if (document.hidden || window.scrollY > height + 140) return;
+        if (tiempoActual - ultimoFrame < intervaloMs) return;
+        ultimoFrame = tiempoActual;
+
+        tick += ES_MOVIL ? 0.06 : 0.045;
         ctx.clearRect(0, 0, width, height);
 
         const activos = [];
 
         dots.forEach(dot => {
-            const dx = mouse.x - dot.baseX;
-            const dy = mouse.y - dot.baseY;
+            // Movimiento orbital y ondulatorio continuo más dinámico
+            const driftX = Math.cos(tick * dot.speed + dot.phase) * dot.orbitR;
+            const driftY = Math.sin(tick * (dot.speed * 1.15) + dot.phase) * dot.orbitR;
+            const targetBaseX = dot.baseX + driftX;
+            const targetBaseY = dot.baseY + driftY;
+
+            const dx = mouse.x - targetBaseX;
+            const dy = mouse.y - targetBaseY;
             const dist = Math.hypot(dx, dy);
 
-            const pulso = 0.22 + (Math.sin(tick + dot.phase) + 1) * 0.1;
-            let radio = 1.6;
-            let color = `rgba(56, 189, 248, ${pulso})`;
+            let radio = 2.0 + (Math.sin(tick * 1.4 + dot.phase) + 1) * 0.55;
+            let fill = dot.colorBase;
+            let alpha = 0.45;
 
-            if (dist < maxDist) {
+            if (!ES_MOVIL && dist < maxDist) {
                 const force = (maxDist - dist) / maxDist;
-                dot.x += ((dot.baseX + dx * force * 0.34) - dot.x) * 0.18;
-                dot.y += ((dot.baseY + dy * force * 0.34) - dot.y) * 0.18;
-                radio = 1.8 + force * 2.1;
-                color = `rgba(125, 211, 252, ${0.45 + force * 0.55})`;
-                if (force > 0.35) activos.push({ x: dot.x, y: dot.y, force });
+                dot.x += ((targetBaseX + dx * force * 0.45) - dot.x) * 0.22;
+                dot.y += ((targetBaseY + dy * force * 0.45) - dot.y) * 0.22;
+                radio = 2.4 + force * 2.6;
+                fill = '#96BA00';
+                alpha = 0.6 + force * 0.4;
+                if (force > 0.3) activos.push({ x: dot.x, y: dot.y });
             } else {
-                dot.x += (dot.baseX - dot.x) * 0.09;
-                dot.y += (dot.baseY - dot.y) * 0.09;
+                dot.x += (targetBaseX - dot.x) * 0.16;
+                dot.y += (targetBaseY - dot.y) * 0.16;
             }
 
+            ctx.globalAlpha = alpha;
             ctx.beginPath();
             ctx.arc(dot.x, dot.y, radio, 0, Math.PI * 2);
-            ctx.fillStyle = color;
+            ctx.fillStyle = fill;
             ctx.fill();
         });
 
-        // Líneas sutiles conectando puntos activos cerca del cursor
+        ctx.globalAlpha = 1;
         for (let i = 0; i < activos.length; i++) {
             for (let j = i + 1; j < activos.length; j++) {
                 const d = Math.hypot(activos[i].x - activos[j].x, activos[i].y - activos[j].y);
-                if (d < 68) {
+                if (d < 78) {
                     ctx.beginPath();
                     ctx.moveTo(activos[i].x, activos[i].y);
                     ctx.lineTo(activos[j].x, activos[j].y);
-                    ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - d / 68) * 0.28})`;
-                    ctx.lineWidth = 1;
+                    ctx.strokeStyle = `rgba(186, 152, 0, ${(1 - d / 78) * 0.48})`;
+                    ctx.lineWidth = 1.1;
                     ctx.stroke();
                 }
             }
         }
-
-        requestAnimationFrame(animarPuntos);
     }
 
-    animarPuntos();
+    requestAnimationFrame(animarPuntos);
+}
+
+// =========================================================================
+// ANIMACIÓN DE ENSAMBLAJE DE PÍXELES PARA LA IMAGEN DEL HERO
+// =========================================================================
+
+function inicializarEnsamblajeHero() {
+    const img = document.getElementById('hero-main-img');
+    const canvas = document.getElementById('hero-pixel-canvas');
+    if (!img || !canvas) return;
+
+    const prefiereSinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefiereSinMovimiento) {
+        img.classList.add('is-assembled');
+        canvas.style.display = 'none';
+        return;
+    }
+
+    function iniciarAnimacionPixeles() {
+        const w = Math.round(img.clientWidth || 300);
+        const h = Math.round(img.clientHeight || Math.round(w * (img.naturalHeight / img.naturalWidth || 1.38)));
+        if (w <= 0 || h <= 0) {
+            img.classList.add('is-assembled');
+            canvas.style.display = 'none';
+            return;
+        }
+
+        // Margen extra alrededor para que los píxeles vuelen desde afuera hacia el centro
+        const pad = 70;
+        canvas.width = w + pad * 2;
+        canvas.height = h + pad * 2;
+        canvas.style.width = `${canvas.width}px`;
+        canvas.style.height = `${canvas.height}px`;
+
+        const off = document.createElement('canvas');
+        off.width = w;
+        off.height = h;
+        const offCtx = off.getContext('2d');
+        offCtx.drawImage(img, 0, 0, w, h);
+
+        let data;
+        try {
+            data = offCtx.getImageData(0, 0, w, h).data;
+        } catch (e) {
+            img.classList.add('is-assembled');
+            canvas.style.display = 'none';
+            return;
+        }
+
+        const step = ES_MOVIL ? 7 : 5;
+        const particulas = [];
+
+        for (let y = 0; y < h; y += step) {
+            for (let x = 0; x < w; x += step) {
+                const idx = (y * w + x) * 4;
+                const a = data[idx + 3];
+                if (a < 80) continue;
+
+                const ang = Math.random() * Math.PI * 2;
+                const dist = 90 + Math.random() * 190;
+                const tx = x + pad;
+                const ty = y + pad;
+
+                particulas.push({
+                    x: tx + Math.cos(ang) * dist,
+                    y: ty + Math.sin(ang) * dist,
+                    tx,
+                    ty,
+                    color: `rgb(${data[idx]},${data[idx + 1]},${data[idx + 2]})`,
+                    size: step - 0.6,
+                    delay: Math.random() * 24,
+                    ease: 0.08 + Math.random() * 0.06
+                });
+            }
+        }
+
+        const ctx = canvas.getContext('2d');
+        let frame = 0;
+
+        function animar() {
+            frame++;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            let pendientes = 0;
+            for (let i = 0; i < particulas.length; i++) {
+                const p = particulas[i];
+                if (frame > p.delay) {
+                    const dx = p.tx - p.x;
+                    const dy = p.ty - p.y;
+                    if (Math.abs(dx) > 0.6 || Math.abs(dy) > 0.6) {
+                        p.x += dx * p.ease;
+                        p.y += dy * p.ease;
+                        pendientes++;
+                    } else {
+                        p.x = p.tx;
+                        p.y = p.ty;
+                    }
+                } else {
+                    pendientes++;
+                }
+
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            }
+
+            if (pendientes > particulas.length * 0.02 && frame < 120) {
+                requestAnimationFrame(animar);
+            } else {
+                img.classList.add('is-assembled');
+                canvas.style.opacity = '0';
+                setTimeout(() => {
+                    canvas.style.display = 'none';
+                }, 480);
+            }
+        }
+
+        requestAnimationFrame(animar);
+    }
+
+    if (img.complete && img.naturalWidth > 0) {
+        iniciarAnimacionPixeles();
+    } else {
+        img.addEventListener('load', iniciarAnimacionPixeles, { once: true });
+        img.addEventListener('error', () => {
+            img.classList.add('is-assembled');
+            canvas.style.display = 'none';
+        }, { once: true });
+    }
 }
 
 // Inicialización general
 inicializarPuntosMagneticos();
+inicializarEnsamblajeHero();
 inicializarBannerCookies();
 inicializarOlasLunares();
 inicializarEfectosScroll();
