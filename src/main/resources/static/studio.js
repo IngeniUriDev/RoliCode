@@ -5,6 +5,8 @@
 let proyecto = null;
 let bloqueSeleccionadoId = null;
 let stackSeleccionado = 'html';
+let pestanaInspector = 'texto'; // 'texto' | 'colores' | 'formas' | 'diseno'
+let previewSiteTheme = 'dark';  // 'dark' | 'light' para previsualizar el sitio diseñado
 let contadorId = 1;
 
 const ANIMACIONES_INFO = {
@@ -40,7 +42,18 @@ function defaultsEstilo(tipo) {
         imgX: 50,             // 0 - 100 (%)
         imgY: 50,             // 0 - 100 (%)
         imgScale: 40,         // 15 - 100 (%)
-        imgOpacity: 100       // 15 - 100 (%)
+        imgOpacity: 100,      // 15 - 100 (%)
+        customBg: '',         // vacío = usa color global
+        textColor: '',
+        mutedColor: '',
+        borderColor: '',
+        fontSize: tipo === 'textbox' ? 18 : 16,
+        boxWidth: 80,         // % de ancho del cuadro de texto
+        textAlign: 'left',
+        boxPadding: 24,
+        btnBg: '',            // vacío = usa color principal del proyecto (proyecto.primary)
+        btnTextColor: '#ffffff',
+        btnSize: 15           // 12 - 26 px (escala padding proporcionalmente)
     };
 }
 
@@ -57,7 +70,29 @@ function asegurarEstilos(b) {
     if (b.imgY == null) b.imgY = def.imgY;
     if (b.imgScale == null) b.imgScale = def.imgScale;
     if (b.imgOpacity == null) b.imgOpacity = def.imgOpacity;
+    if (b.customBg == null) b.customBg = def.customBg;
+    if (b.textColor == null) b.textColor = def.textColor;
+    if (b.mutedColor == null) b.mutedColor = def.mutedColor;
+    if (b.borderColor == null) b.borderColor = def.borderColor;
+    if (b.fontSize == null) b.fontSize = def.fontSize;
+    if (b.boxWidth == null) b.boxWidth = def.boxWidth;
+    if (!b.textAlign) b.textAlign = def.textAlign;
+    if (b.boxPadding == null) b.boxPadding = def.boxPadding;
+    if (b.btnBg == null) b.btnBg = def.btnBg;
+    if (!b.btnTextColor) b.btnTextColor = def.btnTextColor;
+    if (b.btnSize == null) b.btnSize = def.btnSize;
+    if (!Array.isArray(b.shapes)) b.shapes = [];
+    if (b.type === 'blank' && b.minHeight == null) b.minHeight = 340;
     return b;
+}
+
+function estiloBotonBloque(b) {
+    const bg = b.btnBg || proyecto.primary;
+    const fg = b.btnTextColor || '#ffffff';
+    const fs = Number(b.btnSize || 15);
+    const py = Math.round(fs * 0.62);
+    const px = Math.round(fs * 1.35);
+    return `display:inline-block; background:${bg}; color:${fg}; font-size:${fs}px; padding:${py}px ${px}px; border-radius:${b.radius}px; font-weight:700; text-decoration:none; border:none; cursor:pointer;`;
 }
 
 // =========================================================================
@@ -110,6 +145,13 @@ function cerrarSesionStudio() {
 
 function crearPlantillasBase() {
     return {
+        blanco: {
+            siteName: 'Mi Nuevo Sitio',
+            primary: '#3C00B9',
+            accent: '#96BA00',
+            bg: '#130e20',
+            blocks: []
+        },
         landing: {
             siteName: 'NovaImpulso Digital',
             primary: '#3C00B9',
@@ -260,6 +302,49 @@ function sincronizarControlesGlobales() {
     document.getElementById('col-primary').value = proyecto.primary;
     document.getElementById('col-accent').value = proyecto.accent;
     document.getElementById('col-bg').value = proyecto.bg;
+    if (!proyecto.scrollMode) proyecto.scrollMode = 'custom';
+    if (!proyecto.scrollColor) proyecto.scrollColor = proyecto.accent || '#96BA00';
+    if (proyecto.enableThemeToggle == null) proyecto.enableThemeToggle = true;
+    if (!proyecto.lightBg) proyecto.lightBg = '#f5f3fa';
+    if (!proyecto.lightCard) proyecto.lightCard = '#ffffff';
+    if (!proyecto.lightText) proyecto.lightText = '#171026';
+
+    const sm = document.getElementById('scroll-mode');
+    const sc = document.getElementById('col-scroll');
+    const chk = document.getElementById('chk-site-theme');
+    const lb = document.getElementById('col-light-bg');
+    const lc = document.getElementById('col-light-card');
+    const lt = document.getElementById('col-light-text');
+    if (sm) sm.value = proyecto.scrollMode;
+    if (sc) sc.value = proyecto.scrollColor;
+    if (chk) chk.checked = !!proyecto.enableThemeToggle;
+    if (lb) lb.value = proyecto.lightBg;
+    if (lc) lc.value = proyecto.lightCard;
+    if (lt) lt.value = proyecto.lightText;
+    aplicarEstiloScrollVivo();
+}
+
+function cambiarTemaPreviewSitio(modo) {
+    previewSiteTheme = modo;
+    const bDark = document.getElementById('btn-prev-dark');
+    const bLight = document.getElementById('btn-prev-light');
+    if (bDark && bLight) {
+        bDark.className = modo === 'dark' ? 'st-btn st-btn-lime' : 'st-btn st-btn-outline';
+        bLight.className = modo === 'light' ? 'st-btn st-btn-lime' : 'st-btn st-btn-outline';
+    }
+    renderCanvas();
+}
+
+function actualizarScrollEstilo() {
+    if (!proyecto) return;
+    proyecto.scrollMode = document.getElementById('scroll-mode')?.value || 'custom';
+    proyecto.scrollColor = document.getElementById('col-scroll')?.value || '#96BA00';
+    aplicarEstiloScrollVivo();
+}
+
+function aplicarEstiloScrollVivo() {
+    document.body.style.setProperty('--st-scroll-color', proyecto?.scrollColor || '#96BA00');
+    document.body.classList.toggle('hide-scrollbars', proyecto?.scrollMode === 'hidden');
 }
 
 function actualizarGlobal(campo, valor) {
@@ -275,7 +360,30 @@ function actualizarGlobal(campo, valor) {
 function agregarBloque(tipo) {
     if (!proyecto) return;
     let nuevo;
-    if (tipo === 'hero') {
+    if (tipo === 'blank') {
+        nuevo = {
+            id: nuevoId(),
+            type: 'blank',
+            minHeight: 340,
+            elements: [],
+            shapes: []
+        };
+    } else if (tipo === 'navbar') {
+        nuevo = {
+            id: nuevoId(),
+            type: 'navbar',
+            brand: proyecto.siteName,
+            links: [
+                { label: 'Inicio', href: '#' },
+                { label: 'Servicios', href: '#servicios' },
+                { label: 'Contacto', href: '#contacto' }
+            ],
+            ctaText: 'Cotizar',
+            ctaHref: '#contacto',
+            autoMinimize: true,
+            paddingY: 16
+        };
+    } else if (tipo === 'hero') {
         nuevo = {
             id: nuevoId(),
             type: 'hero',
@@ -317,6 +425,21 @@ function agregarBloque(tipo) {
                 { title: 'Imagen 3', image: './images/inventary1.jpg' }
             ]
         };
+    } else if (tipo === 'textbox') {
+        nuevo = {
+            id: nuevoId(),
+            type: 'textbox',
+            boxes: [
+                {
+                    title: 'Cuadro de Texto 1',
+                    body: 'Escribe aquí tu contenido. Agrega más cuadros al lado y todos mantendrán exactamente la misma altura.',
+                    bg: '#271D3B',
+                    textColor: '#f8fafc',
+                    mutedColor: '#d8d2e8',
+                    borderColor: '#96BA00'
+                }
+            ]
+        };
     } else if (tipo === 'cta') {
         nuevo = {
             id: nuevoId(),
@@ -335,7 +458,11 @@ function agregarBloque(tipo) {
     }
 
     asegurarEstilos(nuevo);
-    proyecto.blocks.push(nuevo);
+    if (tipo === 'navbar') {
+        proyecto.blocks.unshift(nuevo);
+    } else {
+        proyecto.blocks.push(nuevo);
+    }
     bloqueSeleccionadoId = nuevo.id;
     renderCanvas();
     renderInspector();
@@ -367,7 +494,7 @@ function eliminarBloque(id, evento) {
     renderInspector();
 }
 
-// Arrastrar la manija verde inferior para cambiar el alto del bloque visualmente
+// Arrastrar la manija verde inferior sin parpadeo (modifica DOM directo en 60fps)
 function iniciarResizeBloque(evento, id) {
     evento.stopPropagation();
     evento.preventDefault();
@@ -375,13 +502,18 @@ function iniciarResizeBloque(evento, id) {
     if (!b) return;
     bloqueSeleccionadoId = id;
 
+    const canvasBlock = evento.currentTarget.closest('.canvas-block');
+    const seccionEl = canvasBlock?.querySelector('section, footer');
     const startY = evento.clientY;
     const startPad = Number(b.paddingY || 46);
 
     function onMove(ev) {
         const delta = Math.round((ev.clientY - startY) * 0.6);
         b.paddingY = Math.max(16, Math.min(140, startPad + delta));
-        renderCanvas();
+        if (seccionEl) {
+            seccionEl.style.paddingTop = `${b.paddingY}px`;
+            seccionEl.style.paddingBottom = `${b.paddingY}px`;
+        }
         const slider = document.getElementById('range-paddingY');
         const label = document.getElementById('val-paddingY');
         if (slider) slider.value = b.paddingY;
@@ -397,15 +529,22 @@ function iniciarResizeBloque(evento, id) {
     window.addEventListener('mouseup', onUp);
 }
 
-// Arrastrar la imagen del contenedor libremente con el mouse para cambiar su posición X / Y
+// Arrastrar la imagen del contenedor SIN PARPADEO (actualiza el estilo del <img> directo, sin reconstruir innerHTML)
 function iniciarDragImagenBloque(evento, id) {
     evento.stopPropagation();
     evento.preventDefault();
     const b = proyecto?.blocks.find(x => x.id === id);
     if (!b || !b.image) return;
-    bloqueSeleccionadoId = id;
 
-    const contenedor = evento.currentTarget.closest('.canvas-block');
+    if (bloqueSeleccionadoId !== id) {
+        bloqueSeleccionadoId = id;
+        document.querySelectorAll('.canvas-block.selected').forEach(el => el.classList.remove('selected'));
+        evento.currentTarget.closest('.canvas-block')?.classList.add('selected');
+        renderInspector();
+    }
+
+    const imgEl = evento.currentTarget;
+    const contenedor = imgEl.closest('.canvas-block');
     const rect = contenedor.getBoundingClientRect();
     const startClientX = evento.clientX;
     const startClientY = evento.clientY;
@@ -417,7 +556,14 @@ function iniciarDragImagenBloque(evento, id) {
         const dyPct = ((ev.clientY - startClientY) / Math.max(rect.height, 1)) * 100;
         b.imgX = Math.max(0, Math.min(100, Math.round(startX + dxPct)));
         b.imgY = Math.max(0, Math.min(100, Math.round(startY + dyPct)));
-        renderCanvas();
+
+        if (b.imgLayer === 'background') {
+            imgEl.style.objectPosition = `${b.imgX}% ${b.imgY}%`;
+        } else {
+            imgEl.style.left = `${b.imgX}%`;
+            imgEl.style.top = `${b.imgY}%`;
+        }
+
         const sx = document.getElementById('range-imgX');
         const sy = document.getElementById('range-imgY');
         const lx = document.getElementById('val-imgX');
@@ -426,6 +572,351 @@ function iniciarDragImagenBloque(evento, id) {
         if (sy) sy.value = b.imgY;
         if (lx) lx.textContent = `${b.imgX}%`;
         if (ly) ly.textContent = `${b.imgY}%`;
+    }
+
+    function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+    }
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+}
+
+// Arrastrar cualquier cuadro de texto libremente en X / Y sin parpadeo (60fps con transform)
+function iniciarDragCuadroTexto(evento, id, boxIdx) {
+    evento.stopPropagation();
+    evento.preventDefault();
+    const b = proyecto?.blocks.find(x => x.id === id);
+    if (!b || !b.boxes || !b.boxes[boxIdx]) return;
+
+    if (bloqueSeleccionadoId !== id) {
+        bloqueSeleccionadoId = id;
+        document.querySelectorAll('.canvas-block.selected').forEach(el => el.classList.remove('selected'));
+        evento.currentTarget.closest('.canvas-block')?.classList.add('selected');
+        renderInspector();
+    }
+
+    const boxEl = evento.currentTarget;
+    const cx = b.boxes[boxIdx];
+    const startClientX = evento.clientX;
+    const startClientY = evento.clientY;
+    const startOX = Number(cx.offsetX || 0);
+    const startOY = Number(cx.offsetY || 0);
+
+    function onMove(ev) {
+        cx.offsetX = Math.max(-400, Math.min(400, Math.round(startOX + (ev.clientX - startClientX))));
+        cx.offsetY = Math.max(-250, Math.min(250, Math.round(startOY + (ev.clientY - startClientY))));
+        boxEl.style.transform = `translate3d(${cx.offsetX}px, ${cx.offsetY}px, 0)`;
+
+        const sx = document.getElementById(`range-boxX-${boxIdx}`);
+        const sy = document.getElementById(`range-boxY-${boxIdx}`);
+        const lx = document.getElementById(`val-boxX-${boxIdx}`);
+        const ly = document.getElementById(`val-boxY-${boxIdx}`);
+        if (sx) sx.value = cx.offsetX;
+        if (sy) sy.value = cx.offsetY;
+        if (lx) lx.textContent = `${cx.offsetX}px`;
+        if (ly) ly.textContent = `${cx.offsetY}px`;
+    }
+
+    function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+    }
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+}
+
+// Arrastrar cualquier elemento libre (cuadro de texto, botón, imagen) dentro de un Contenedor en Blanco
+function iniciarDragElementoLibre(evento, blockId, elemIdx) {
+    evento.stopPropagation();
+    evento.preventDefault();
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b || !b.elements || !b.elements[elemIdx]) return;
+
+    if (bloqueSeleccionadoId !== blockId) {
+        bloqueSeleccionadoId = blockId;
+        document.querySelectorAll('.canvas-block.selected').forEach(el => el.classList.remove('selected'));
+        evento.currentTarget.closest('.canvas-block')?.classList.add('selected');
+        renderInspector();
+    }
+
+    const domEl = evento.currentTarget;
+    const stage = domEl.closest('section');
+    const rect = stage.getBoundingClientRect();
+    const item = b.elements[elemIdx];
+    const startClientX = evento.clientX;
+    const startClientY = evento.clientY;
+    const startX = Number(item.x ?? 50);
+    const startY = Number(item.y ?? 50);
+
+    function onMove(ev) {
+        item.x = Math.max(2, Math.min(98, Math.round(startX + ((ev.clientX - startClientX) / Math.max(rect.width, 1)) * 100)));
+        item.y = Math.max(4, Math.min(96, Math.round(startY + ((ev.clientY - startClientY) / Math.max(rect.height, 1)) * 100)));
+        domEl.style.left = `${item.x}%`;
+        domEl.style.top = `${item.y}%`;
+    }
+
+    function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+    }
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+}
+
+// Arrastrar cualquier forma geométrica editable en X / Y sin parpadeo
+function iniciarDragFormaBloque(evento, blockId, shapeIdx) {
+    evento.stopPropagation();
+    evento.preventDefault();
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b || !b.shapes || !b.shapes[shapeIdx]) return;
+
+    if (bloqueSeleccionadoId !== blockId) {
+        bloqueSeleccionadoId = blockId;
+        document.querySelectorAll('.canvas-block.selected').forEach(el => el.classList.remove('selected'));
+        evento.currentTarget.closest('.canvas-block')?.classList.add('selected');
+        renderInspector();
+    }
+
+    const domEl = evento.currentTarget;
+    const stage = domEl.closest('.canvas-block');
+    const rect = stage.getBoundingClientRect();
+    const sh = b.shapes[shapeIdx];
+    const startClientX = evento.clientX;
+    const startClientY = evento.clientY;
+    const startX = Number(sh.x ?? 50);
+    const startY = Number(sh.y ?? 50);
+
+    function onMove(ev) {
+        sh.x = Math.max(0, Math.min(100, Math.round(startX + ((ev.clientX - startClientX) / Math.max(rect.width, 1)) * 100)));
+        sh.y = Math.max(0, Math.min(100, Math.round(startY + ((ev.clientY - startClientY) / Math.max(rect.height, 1)) * 100)));
+        domEl.style.left = `${sh.x}%`;
+        domEl.style.top = `${sh.y}%`;
+    }
+
+    function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+    }
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+}
+
+// Redimensionar elementos libres (cuadros de texto, imágenes proporcionales, formas y capa de imagen) sin parpadeo
+function iniciarResizeElementoLibre(evento, blockId, elemIdx, modo) {
+    evento.stopPropagation();
+    evento.preventDefault();
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b || !b.elements || !b.elements[elemIdx]) return;
+
+    const item = b.elements[elemIdx];
+    const domEl = evento.currentTarget.parentElement;
+    const startX = evento.clientX;
+    const startY = evento.clientY;
+    const startW = Number(item.width || domEl.offsetWidth || 220);
+    const startH = Number(item.minH || domEl.offsetHeight || 90);
+
+    function onMove(ev) {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+
+        if (item.kind === 'image') {
+            // Imágenes: solo esquina y únicamente cambia width (height: auto) para NO deformar jamás
+            item.width = Math.max(60, Math.min(820, Math.round(startW + dx)));
+            domEl.style.width = `${item.width}px`;
+            return;
+        }
+
+        if (item.kind === 'button') {
+            if (modo === 'e') {
+                item.minW = Math.max(80, Math.min(480, Math.round(startW + dx)));
+                domEl.style.minWidth = `${item.minW}px`;
+                domEl.style.textAlign = 'center';
+            } else {
+                const startFs = Number(item.btnSize || 15);
+                const nuevoFs = Math.max(11, Math.min(30, Math.round(startFs + (dx + dy) * 0.08)));
+                item.btnSize = nuevoFs;
+                domEl.style.fontSize = `${nuevoFs}px`;
+                domEl.style.padding = `${Math.round(nuevoFs * 0.62)}px ${Math.round(nuevoFs * 1.35)}px`;
+            }
+            return;
+        }
+
+        if (modo === 'e' || modo === 'se') {
+            item.width = Math.max(110, Math.min(860, Math.round(startW + dx)));
+            domEl.style.width = `${item.width}px`;
+        }
+        if (modo === 'se') {
+            item.minH = Math.max(48, Math.min(520, Math.round(startH + dy)));
+            domEl.style.minHeight = `${item.minH}px`;
+        }
+    }
+
+    function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+    }
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+}
+
+function iniciarResizeFormaBloque(evento, blockId, shapeIdx, modo) {
+    evento.stopPropagation();
+    evento.preventDefault();
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b || !b.shapes || !b.shapes[shapeIdx]) return;
+
+    const sh = b.shapes[shapeIdx];
+    const domEl = evento.currentTarget.parentElement;
+    const startX = evento.clientX;
+    const startY = evento.clientY;
+    const startW = Number(sh.w || 120);
+    const startH = Number(sh.h || 120);
+
+    function onMove(ev) {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        if (modo === 'e' || modo === 'se') {
+            sh.w = Math.max(12, Math.min(900, Math.round(startW + dx)));
+            domEl.style.width = `${sh.w}px`;
+        }
+        if (modo === 'se') {
+            sh.h = Math.max(4, Math.min(650, Math.round(startH + dy)));
+            domEl.style.height = `${sh.h}px`;
+        }
+    }
+
+    function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+    }
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+}
+
+// Escalar la imagen flotante de cualquier contenedor desde su esquina sin deformarla
+function iniciarResizeCapaImagen(evento, blockId) {
+    evento.stopPropagation();
+    evento.preventDefault();
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b || !b.image) return;
+
+    const wrapEl = evento.currentTarget.parentElement;
+    const stage = wrapEl.closest('.canvas-block');
+    const stageW = Math.max(stage.getBoundingClientRect().width, 1);
+    const startX = evento.clientX;
+    const startScale = Number(b.imgScale || 40);
+
+    function onMove(ev) {
+        const deltaPct = ((ev.clientX - startX) / stageW) * 140;
+        b.imgScale = Math.max(10, Math.min(100, Math.round(startScale + deltaPct)));
+        wrapEl.style.width = `${b.imgScale}%`;
+        const lbl = document.getElementById('val-imgScale');
+        if (lbl) lbl.textContent = `${b.imgScale}%`;
+    }
+
+    function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+    }
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+}
+
+// Redimensionar botón principal de cualquier contenedor (Hero, CTA, Navbar, Catálogo) desde la esquina
+function iniciarResizeBotonBloque(evento, blockId) {
+    evento.stopPropagation();
+    evento.preventDefault();
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b) return;
+
+    const btnWrap = evento.currentTarget.parentElement;
+    const btnEl = btnWrap.querySelector('a, button');
+    const startX = evento.clientX;
+    const startY = evento.clientY;
+    const startFs = Number(b.btnSize || 15);
+
+    function onMove(ev) {
+        const nuevoFs = Math.max(11, Math.min(30, Math.round(startFs + ((ev.clientX - startX) + (ev.clientY - startY)) * 0.08)));
+        b.btnSize = nuevoFs;
+        if (btnEl) {
+            btnEl.style.fontSize = `${nuevoFs}px`;
+            btnEl.style.padding = `${Math.round(nuevoFs * 0.62)}px ${Math.round(nuevoFs * 1.35)}px`;
+        }
+        const lbl = document.getElementById('val-btnSize');
+        if (lbl) lbl.textContent = `${nuevoFs}px`;
+    }
+
+    function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+    }
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+}
+
+// Redimensionar cuadros de texto en bloque 'textbox' (ancho de fila o altura mínima sin parpadeo)
+function iniciarResizeCuadroTextoBloque(evento, blockId, boxIdx, modo) {
+    evento.stopPropagation();
+    evento.preventDefault();
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b || !b.boxes || !b.boxes[boxIdx]) return;
+
+    const cx = b.boxes[boxIdx];
+    const boxEl = evento.currentTarget.parentElement;
+    const gridEl = boxEl.parentElement;
+    const stageW = Math.max(gridEl.parentElement.getBoundingClientRect().width, 1);
+    const startX = evento.clientX;
+    const startY = evento.clientY;
+    const startWidthPct = Number(b.boxWidth || 80);
+    const startH = Number(cx.minH || boxEl.offsetHeight || 120);
+
+    function onMove(ev) {
+        if (modo === 'e' || modo === 'se') {
+            b.boxWidth = Math.max(30, Math.min(100, Math.round(startWidthPct + ((ev.clientX - startX) / stageW) * 120)));
+            gridEl.style.width = `${b.boxWidth}%`;
+            const lbl = document.getElementById('val-boxWidth');
+            if (lbl) lbl.textContent = `${b.boxWidth}%`;
+        }
+        if (modo === 'se') {
+            cx.minH = Math.max(70, Math.min(540, Math.round(startH + (ev.clientY - startY))));
+            boxEl.style.minHeight = `${cx.minH}px`;
+        }
+    }
+
+    function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+    }
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+}
+
+// Escalar fotos dentro de tarjetas (Beneficios, Catálogo, Galería) sin deformar (object-fit: cover)
+function iniciarResizeImagenCard(evento, blockId, itemIdx) {
+    evento.stopPropagation();
+    evento.preventDefault();
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b || !b.items || !b.items[itemIdx]) return;
+
+    const it = b.items[itemIdx];
+    const wrapEl = evento.currentTarget.parentElement;
+    const imgEl = wrapEl.querySelector('img');
+    const startY = evento.clientY;
+    const startH = Number(it.imgH || imgEl?.offsetHeight || 160);
+
+    function onMove(ev) {
+        it.imgH = Math.max(80, Math.min(420, Math.round(startH + (ev.clientY - startY))));
+        if (imgEl) imgEl.style.height = `${it.imgH}px`;
     }
 
     function onUp() {
@@ -554,52 +1045,175 @@ function renderCapaImagenBloque(b, esPreview = true) {
 
     const zIndex = b.imgLayer === 'behind' ? 1 : 6;
     const rad = `${b.radius}px`;
-    return `<img src="${escHtml(b.image)}" alt=""${dragAttr} style="position:absolute; left:${b.imgX}%; top:${b.imgY}%; transform:translate(-50%, -50%); width:${b.imgScale}%; max-height:90%; object-fit:contain; border-radius:${rad}; opacity:${op}; z-index:${zIndex};">`;
+    if (esPreview) {
+        return `<div class="studio-img-wrap" title="Arrastra para mover • Esquina verde para escalar sin deformar" onmousedown="iniciarDragImagenBloque(event, '${b.id}')" style="position:absolute; left:${b.imgX}%; top:${b.imgY}%; transform:translate(-50%, -50%); width:${b.imgScale}%; opacity:${op}; z-index:${zIndex};"><img src="${escHtml(b.image)}" alt="" style="border-radius:${rad};"><span class="st-handle st-handle-se" title="Escalar proporcionalmente" onmousedown="iniciarResizeCapaImagen(event, '${b.id}')"></span></div>`;
+    }
+    return `<img src="${escHtml(b.image)}" alt="" style="position:absolute; left:${b.imgX}%; top:${b.imgY}%; transform:translate(-50%, -50%); width:${b.imgScale}%; height:auto; border-radius:${rad}; opacity:${op}; z-index:${zIndex};">`;
 }
 
-function renderBloqueHTML(b) {
+function renderFormasBloque(b, esPreview = true) {
+    const shapes = Array.isArray(b.shapes) ? b.shapes : [];
+    if (!shapes.length) return '';
+    return shapes.map((sh, idx) => {
+        const op = (Number(sh.opacity ?? 100) / 100).toFixed(2);
+        const z = sh.layer === 'front' ? 7 : 1;
+        const dragAttr = esPreview
+            ? ` class="studio-free-box" title="Arrastra para mover la forma" onmousedown="iniciarDragFormaBloque(event, '${b.id}', ${idx})"`
+            : '';
+        let extra = `border-radius:10px;`;
+        if (sh.shape === 'circle') extra = `border-radius:50%;`;
+        else if (sh.shape === 'pill') extra = `border-radius:999px;`;
+        else if (sh.shape === 'triangle') extra = `clip-path:polygon(50% 0%, 0% 100%, 100% 100%);`;
+        else if (sh.shape === 'hexagon') extra = `clip-path:polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0% 50%);`;
+        else if (sh.shape === 'line') extra = `border-radius:999px;`;
+
+        const borderCss = (sh.shape === 'triangle' || sh.shape === 'hexagon' || sh.shape === 'line')
+            ? ''
+            : `border:2px solid ${sh.borderColor || 'transparent'};`;
+
+        const handles = esPreview
+            ? `<span class="st-handle st-handle-e" title="Más ancho / más angosto" onmousedown="iniciarResizeFormaBloque(event, '${b.id}', ${idx}, 'e')"></span><span class="st-handle st-handle-se" title="Cambiar tamaño desde esquina" onmousedown="iniciarResizeFormaBloque(event, '${b.id}', ${idx}, 'se')"></span>`
+            : '';
+
+        return `<div${dragAttr} style="position:absolute; left:${sh.x}%; top:${sh.y}%; width:${sh.w}px; height:${sh.h}px; transform:translate(-50%, -50%) rotate(${Number(sh.rotate || 0)}deg); background:${sh.color}; ${borderCss} ${extra} opacity:${op}; z-index:${z};">${handles}</div>`;
+    }).join('');
+}
+
+function renderBloqueHTML(b, conAnimacion = false) {
     asegurarEstilos(b);
     const { primary, accent, bg, siteName } = proyecto;
-    const animClass = claseAnimacion(b.animation);
+    const animClass = conAnimacion ? claseAnimacion(b.animation) : '';
     const pad = `${b.paddingY}px 2rem`;
     const mw = `${b.maxWidth}px`;
     const rad = `${b.radius}px`;
     const csize = `${b.cardSize}px`;
     const capaImg = renderCapaImagenBloque(b, true);
+    const capaFormas = renderFormasBloque(b, true);
+
+    const esClaro = previewSiteTheme === 'light';
+    const baseBg = esClaro ? (proyecto.lightBg || '#f5f3fa') : bg;
+    const baseText = esClaro ? (proyecto.lightText || '#171026') : '#f8fafc';
+    const baseMuted = esClaro ? '#4a4160' : '#cbd5e1';
+
+    const blkBg = b.customBg || (b.type === 'cta' ? primary : b.type === 'footer' ? (esClaro ? '#e6e1f2' : '#090612') : baseBg);
+    const blkText = b.textColor || (b.type === 'cta' ? '#ffffff' : baseText);
+    const blkMuted = b.mutedColor || (b.type === 'cta' ? '#f1effa' : baseMuted);
+    const blkAccent = b.borderColor || accent;
+
+    if (b.type === 'blank') {
+        const elems = b.elements || [];
+        const inner = (elems.length === 0 && (!b.shapes || b.shapes.length === 0))
+            ? `<div style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:80%; max-width:520px; text-align:center; border:1.5px dashed rgba(150,186,0,0.45); border-radius:${rad}; padding:1.5rem; color:${blkMuted}; font-size:0.88rem; pointer-events:none;">Contenedor en blanco libre — agrega textos, botones, imágenes o formas y arrástralos donde quieras.</div>`
+            : elems.map((el, idx) => {
+                const pos = `position:absolute; left:${Number(el.x ?? 50)}%; top:${Number(el.y ?? 50)}%; transform:translate(-50%, -50%); z-index:5;`;
+                const drag = `class="studio-free-box" title="Arrastra para mover" onmousedown="iniciarDragElementoLibre(event, '${b.id}', ${idx})"`;
+                if (el.kind === 'text') {
+                    const mh = el.minH ? `min-height:${Number(el.minH)}px;` : '';
+                    return `<div ${drag} style="${pos} width:${Number(el.width || 280)}px; ${mh} max-width:92%; background:${el.bg || '#271D3B'}; color:${el.color || blkText}; border:2px solid ${el.borderColor || blkAccent}; border-radius:${rad}; padding:${Number(el.pad || 14)}px; text-align:${el.align || 'left'}; word-wrap:break-word;">${el.title ? `<strong style="display:block;font-size:${Math.round((el.fontSize || 16) * 1.2)}px;margin-bottom:0.35rem;">${escHtml(el.title)}</strong>` : ''}<span style="font-size:${Number(el.fontSize || 16)}px; line-height:1.5; white-space:pre-line;">${escHtml(el.text)}</span><span class="st-handle st-handle-e" title="Más ancho / angosto" onmousedown="iniciarResizeElementoLibre(event, '${b.id}', ${idx}, 'e')"></span><span class="st-handle st-handle-se" title="Cambiar tamaño desde esquina" onmousedown="iniciarResizeElementoLibre(event, '${b.id}', ${idx}, 'se')"></span></div>`;
+                }
+                if (el.kind === 'button') {
+                    const fs = Number(el.btnSize || 15);
+                    const py = Math.round(fs * 0.62);
+                    const px = Math.round(fs * 1.35);
+                    const mwBtn = el.minW ? `min-width:${Number(el.minW)}px; text-align:center;` : '';
+                    return `<a ${drag} href="${escHtml(el.href || '#')}" onclick="event.preventDefault()" style="${pos} display:inline-block; ${mwBtn} background:${el.bg || primary}; color:${el.color || '#ffffff'}; font-size:${fs}px; padding:${py}px ${px}px; border-radius:${rad}; font-weight:700; text-decoration:none; white-space:nowrap;">${escHtml(el.label || 'Botón')}<span class="st-handle st-handle-e" title="Más ancho / angosto" onmousedown="iniciarResizeElementoLibre(event, '${b.id}', ${idx}, 'e')"></span><span class="st-handle st-handle-se" title="Cambiar tamaño del botón" onmousedown="iniciarResizeElementoLibre(event, '${b.id}', ${idx}, 'se')"></span></a>`;
+                }
+                if (el.kind === 'image') {
+                    return el.src
+                        ? `<div class="studio-img-wrap" title="Arrastra para mover • Esquina verde para escalar sin deformar" onmousedown="iniciarDragElementoLibre(event, '${b.id}', ${idx})" style="${pos} width:${Number(el.width || 220)}px; max-width:92%;"><img src="${escHtml(el.src)}" alt="" style="border-radius:${rad};"><span class="st-handle st-handle-se" title="Escalar proporcionalmente" onmousedown="iniciarResizeElementoLibre(event, '${b.id}', ${idx}, 'se')"></span></div>`
+                        : `<div ${drag} style="${pos} padding:0.7rem 1rem; border:1px dashed ${blkAccent}; border-radius:${rad}; color:${blkMuted}; font-size:0.8rem;">Sube una imagen en el panel derecho</div>`;
+                }
+                return '';
+            }).join('');
+        return `
+            <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; min-height:${Number(b.minHeight || 340)}px; padding:${pad};">
+                ${capaImg}
+                ${capaFormas}
+                ${inner}
+            </section>
+        `;
+    }
+
+    if (b.type === 'navbar') {
+        const linksHtml = (b.links || []).map(l => `<a class="st-nav-link" href="${escHtml(l.href)}" onclick="event.preventDefault()" style="color:${blkMuted}; text-decoration:none; font-weight:600; font-size:0.88rem; transition:font-size 0.2s ease;">${escHtml(l.label)}</a>`).join('');
+        return `
+            <nav class="st-nav-block ${animClass}" data-automin="${b.autoMinimize ? '1' : '0'}" style="background:${b.customBg || '#090612'}; color:${blkText}; padding:${b.paddingY}px 1.6rem; border-bottom:2px solid ${blkAccent}; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+                <strong class="st-nav-brand" style="font-size:1.12rem; color:${blkText}; transition:font-size 0.2s ease;">${escHtml(b.brand || siteName)}</strong>
+                <div style="display:flex; align-items:center; gap:1.1rem; flex-wrap:wrap;">
+                    ${linksHtml}
+                    ${b.ctaText ? `<span class="studio-btn-wrap"><a href="${escHtml(b.ctaHref)}" onclick="event.preventDefault()" style="${estiloBotonBloque(b)}">${escHtml(b.ctaText)}</a><span class="st-handle st-handle-se" title="Cambiar tamaño del botón" onmousedown="iniciarResizeBotonBloque(event, '${b.id}')"></span></span>` : ''}
+                </div>
+            </nav>
+        `;
+    }
 
     if (b.type === 'hero') {
         return `
-            <section class="${animClass}" style="position:relative; overflow:hidden; background:${bg}; color:#f8fafc; padding:${pad}; text-align:center; border-bottom:3px solid ${accent};">
+            <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; padding:${pad}; text-align:center; border-bottom:3px solid ${blkAccent};">
                 ${capaImg}
+                ${capaFormas}
                 <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
-                    <div style="font-size:0.8rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:${accent}; margin-bottom:0.7rem;">
+                    <div style="font-size:0.8rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:${blkAccent}; margin-bottom:0.7rem;">
                         ${escHtml(siteName)}
                     </div>
-                    <h1 style="font-size:2.1rem; line-height:1.18; max-width:680px; margin:0 auto 0.9rem;">${escHtml(b.title)}</h1>
-                    <p style="font-size:1rem; color:#cbd5e1; max-width:580px; margin:0 auto 1.5rem; line-height:1.6;">${escHtml(b.subtitle)}</p>
-                    <a href="${escHtml(b.ctaHref)}" onclick="event.preventDefault()" style="display:inline-block; background:${primary}; color:#ffffff; padding:0.8rem 1.5rem; border-radius:${rad}; font-weight:700; text-decoration:none;">
-                        ${escHtml(b.ctaText)}
-                    </a>
+                    <h1 style="font-size:2.1rem; line-height:1.18; max-width:680px; margin:0 auto 0.9rem; color:${blkText};">${escHtml(b.title)}</h1>
+                    <p style="font-size:1rem; color:${blkMuted}; max-width:580px; margin:0 auto 1.5rem; line-height:1.6;">${escHtml(b.subtitle)}</p>
+                    <span class="studio-btn-wrap">
+                        <a href="${escHtml(b.ctaHref)}" onclick="event.preventDefault()" style="${estiloBotonBloque(b)}">
+                            ${escHtml(b.ctaText)}
+                        </a>
+                        <span class="st-handle st-handle-se" title="Cambiar tamaño del botón" onmousedown="iniciarResizeBotonBloque(event, '${b.id}')"></span>
+                    </span>
+                </div>
+            </section>
+        `;
+    }
+
+    if (b.type === 'textbox') {
+        const boxes = Array.isArray(b.boxes) && b.boxes.length
+            ? b.boxes
+            : [{ title: b.title || '', body: b.body || '', bg: b.customBg || '#271D3B', textColor: blkText, mutedColor: blkMuted, borderColor: blkAccent, offsetX: 0, offsetY: 0 }];
+        const titleSize = Math.round(Number(b.fontSize || 18) * 1.3);
+        const cols = boxes.length;
+        const boxesHtml = boxes.map((cx, idx) => {
+            const ox = Number(cx.offsetX || 0);
+            const oy = Number(cx.offsetY || 0);
+            const mh = cx.minH ? `min-height:${Number(cx.minH)}px;` : '';
+            return `
+            <div class="studio-free-box" title="Arrastra para mover • Pestañas verdes para cambiar tamaño" onmousedown="iniciarDragCuadroTexto(event, '${b.id}', ${idx})" style="position:relative; display:flex; flex-direction:column; height:100%; ${mh} transform:translate3d(${ox}px, ${oy}px, 0); background:${cx.bg || b.customBg || '#271D3B'}; color:${cx.textColor || blkText}; border:2px solid ${cx.borderColor || blkAccent}; border-radius:${rad}; padding:${b.boxPadding}px; text-align:${b.textAlign}; word-wrap:break-word; overflow-wrap:break-word;">
+                ${cx.title ? `<h2 style="font-size:${titleSize}px; line-height:1.22; margin:0 0 0.6rem; color:${cx.textColor || blkText};">${escHtml(cx.title)}</h2>` : ''}
+                <p style="font-size:${b.fontSize}px; line-height:1.6; margin:0; color:${cx.mutedColor || blkMuted}; white-space:pre-line; flex:1;">${escHtml(cx.body || '')}</p>
+                <span class="st-handle st-handle-e" title="Más ancho / angosto" onmousedown="iniciarResizeCuadroTextoBloque(event, '${b.id}', ${idx}, 'e')"></span>
+                <span class="st-handle st-handle-se" title="Cambiar tamaño desde esquina" onmousedown="iniciarResizeCuadroTextoBloque(event, '${b.id}', ${idx}, 'se')"></span>
+            </div>`;
+        }).join('');
+        return `
+            <section class="${animClass}" style="position:relative; overflow:visible; background:${bg}; padding:${pad};">
+                ${capaImg}
+                <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
+                    <div style="width:${b.boxWidth}%; margin:0 auto; display:grid; grid-template-columns:repeat(${cols}, minmax(0, 1fr)); gap:1rem; align-items:stretch;">
+                        ${boxesHtml}
+                    </div>
                 </div>
             </section>
         `;
     }
 
     if (b.type === 'features') {
-        const cards = (b.items || []).map(it => `
-            <div style="background:#1e293b; border:1px solid rgba(255,255,255,0.12); border-top:3px solid ${accent}; border-radius:${rad}; overflow:hidden; text-align:left;">
-                ${it.image ? `<img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="width:100%; height:145px; object-fit:cover; display:block;">` : ''}
+        const cards = (b.items || []).map((it, idx) => `
+            <div style="background:#1e293b; border:1px solid rgba(255,255,255,0.12); border-top:3px solid ${blkAccent}; border-radius:${rad}; overflow:hidden; text-align:left;">
+                ${it.image ? `<div class="studio-card-img-wrap"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 145)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño sin deformar" onmousedown="iniciarResizeImagenCard(event, '${b.id}', ${idx})"></span></div>` : ''}
                 <div style="padding:1.2rem;">
-                    <h3 style="color:#ffffff; font-size:1.05rem; margin-bottom:0.45rem;">${escHtml(it.title)}</h3>
-                    <p style="color:#cbd5e1; font-size:0.88rem; line-height:1.5; margin:0;">${escHtml(it.desc)}</p>
+                    <h3 style="color:${blkText}; font-size:1.05rem; margin-bottom:0.45rem;">${escHtml(it.title)}</h3>
+                    <p style="color:${blkMuted}; font-size:0.88rem; line-height:1.5; margin:0;">${escHtml(it.desc)}</p>
                 </div>
             </div>
         `).join('');
         return `
-            <section class="${animClass}" style="position:relative; overflow:hidden; background:${bg}; color:#f8fafc; padding:${pad};">
+            <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; padding:${pad};">
                 ${capaImg}
                 <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
-                    <h2 style="text-align:center; font-size:1.55rem; margin-bottom:1.5rem;">${escHtml(b.heading)}</h2>
+                    <h2 style="text-align:center; font-size:1.55rem; margin-bottom:1.5rem; color:${blkText};">${escHtml(b.heading)}</h2>
                     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(${csize}, 1fr)); gap:1rem;">
                         ${cards}
                     </div>
@@ -609,22 +1223,22 @@ function renderBloqueHTML(b) {
     }
 
     if (b.type === 'catalog') {
-        const cards = (b.items || []).map(it => `
+        const cards = (b.items || []).map((it, idx) => `
             <div style="background:#1e293b; border:1px solid rgba(255,255,255,0.12); border-radius:${rad}; overflow:hidden; display:flex; flex-direction:column;">
-                ${it.image ? `<img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="width:100%; height:160px; object-fit:cover; display:block;">` : ''}
+                ${it.image ? `<div class="studio-card-img-wrap"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 160)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño sin deformar" onmousedown="iniciarResizeImagenCard(event, '${b.id}', ${idx})"></span></div>` : ''}
                 <div style="padding:1.2rem; display:flex; flex-direction:column; gap:0.5rem; flex:1;">
-                    <h3 style="color:#ffffff; font-size:1.05rem; margin:0;">${escHtml(it.title)}</h3>
-                    <p style="color:#cbd5e1; font-size:0.86rem; margin:0; flex:1;">${escHtml(it.desc)}</p>
-                    <div style="font-size:1.2rem; font-weight:800; color:${accent};">$${Number(it.price || 0).toFixed(2)} MXN</div>
-                    <button type="button" style="background:${primary}; color:#fff; border:none; padding:0.55rem 0.9rem; border-radius:${rad}; font-weight:700; cursor:pointer;">Agregar al carrito</button>
+                    <h3 style="color:${blkText}; font-size:1.05rem; margin:0;">${escHtml(it.title)}</h3>
+                    <p style="color:${blkMuted}; font-size:0.86rem; margin:0; flex:1;">${escHtml(it.desc)}</p>
+                    <div style="font-size:1.2rem; font-weight:800; color:${blkAccent};">$${Number(it.price || 0).toFixed(2)} MXN</div>
+                    <span class="studio-btn-wrap"><button type="button" style="${estiloBotonBloque(b)}">Agregar al carrito</button><span class="st-handle st-handle-se" title="Cambiar tamaño del botón" onmousedown="iniciarResizeBotonBloque(event, '${b.id}')"></span></span>
                 </div>
             </div>
         `).join('');
         return `
-            <section id="catalogo" class="${animClass}" style="position:relative; overflow:hidden; background:${bg}; color:#f8fafc; padding:${pad};">
+            <section id="catalogo" class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; padding:${pad};">
                 ${capaImg}
                 <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
-                    <h2 style="text-align:center; font-size:1.55rem; margin-bottom:1.5rem;">${escHtml(b.heading)}</h2>
+                    <h2 style="text-align:center; font-size:1.55rem; margin-bottom:1.5rem; color:${blkText};">${escHtml(b.heading)}</h2>
                     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(${csize}, 1fr)); gap:1rem;">
                         ${cards}
                     </div>
@@ -634,20 +1248,20 @@ function renderBloqueHTML(b) {
     }
 
     if (b.type === 'gallery') {
-        const photos = (b.items || []).map(it => `
+        const photos = (b.items || []).map((it, idx) => `
             <figure style="background:#1e293b; border:1px solid rgba(255,255,255,0.12); border-radius:${rad}; overflow:hidden; margin:0;">
                 ${it.image
-                    ? `<img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="width:100%; height:190px; object-fit:cover; display:block;">`
+                    ? `<div class="studio-card-img-wrap"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 190)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño sin deformar" onmousedown="iniciarResizeImagenCard(event, '${b.id}', ${idx})"></span></div>`
                     : `<div style="height:190px; display:flex; align-items:center; justify-content:center; color:#94a3b8; font-size:0.82rem;">Sube o pega una imagen (Ctrl+V)</div>`
                 }
-                <figcaption style="padding:0.65rem 0.85rem; font-size:0.85rem; color:#f8fafc; font-weight:600;">${escHtml(it.title)}</figcaption>
+                <figcaption style="padding:0.65rem 0.85rem; font-size:0.85rem; color:${blkText}; font-weight:600;">${escHtml(it.title)}</figcaption>
             </figure>
         `).join('');
         return `
-            <section class="${animClass}" style="position:relative; overflow:hidden; background:${bg}; color:#f8fafc; padding:${pad};">
+            <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; padding:${pad};">
                 ${capaImg}
                 <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
-                    <h2 style="text-align:center; font-size:1.55rem; margin-bottom:1.5rem;">${escHtml(b.heading)}</h2>
+                    <h2 style="text-align:center; font-size:1.55rem; margin-bottom:1.5rem; color:${blkText};">${escHtml(b.heading)}</h2>
                     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(${csize}, 1fr)); gap:1rem;">
                         ${photos}
                     </div>
@@ -658,28 +1272,31 @@ function renderBloqueHTML(b) {
 
     if (b.type === 'cta') {
         return `
-            <section id="contacto" class="${animClass}" style="position:relative; overflow:hidden; background:${primary}; color:#ffffff; padding:${pad}; text-align:center;">
+            <section id="contacto" class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; padding:${pad}; text-align:center;">
                 ${capaImg}
                 <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
-                    <h2 style="font-size:1.55rem; margin-bottom:0.5rem;">${escHtml(b.title)}</h2>
-                    <p style="font-size:0.95rem; opacity:0.92; max-width:560px; margin:0 auto 1.25rem;">${escHtml(b.subtitle)}</p>
-                    <a href="${escHtml(b.buttonHref)}" onclick="event.preventDefault()" style="display:inline-block; background:${accent}; color:#130e20; padding:0.75rem 1.45rem; border-radius:${rad}; font-weight:800; text-decoration:none;">
-                        ${escHtml(b.buttonText)}
-                    </a>
+                    <h2 style="font-size:1.55rem; margin-bottom:0.5rem; color:${blkText};">${escHtml(b.title)}</h2>
+                    <p style="font-size:0.95rem; color:${blkMuted}; max-width:560px; margin:0 auto 1.25rem;">${escHtml(b.subtitle)}</p>
+                    <span class="studio-btn-wrap">
+                        <a href="${escHtml(b.buttonHref)}" onclick="event.preventDefault()" style="${estiloBotonBloque(b)}">
+                            ${escHtml(b.buttonText)}
+                        </a>
+                        <span class="st-handle st-handle-se" title="Cambiar tamaño del botón" onmousedown="iniciarResizeBotonBloque(event, '${b.id}')"></span>
+                    </span>
                 </div>
             </section>
         `;
     }
 
     return `
-        <footer class="${animClass}" style="position:relative; overflow:hidden; background:#090612; color:#94a3b8; text-align:center; padding:${pad}; font-size:0.84rem;">
+        <footer class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkMuted}; text-align:center; padding:${pad}; font-size:0.84rem;">
             ${capaImg}
             <div style="position:relative; z-index:3;">${escHtml(b.text)}</div>
         </footer>
     `;
 }
 
-function renderCanvas() {
+function renderCanvas(conAnimacion = false) {
     const frame = document.getElementById('preview-frame');
     if (!frame || !proyecto) return;
 
@@ -695,14 +1312,14 @@ function renderCanvas() {
                 <button type="button" class="tb-mini" title="Bajar" onclick="moverBloque('${b.id}', 1, event)">↓</button>
                 <button type="button" class="tb-mini del" title="Eliminar" onclick="eliminarBloque('${b.id}', event)">Eliminar</button>
             </div>
-            ${renderBloqueHTML(b)}
+            ${renderBloqueHTML(b, conAnimacion && b.id === bloqueSeleccionadoId)}
             <div class="resize-handle" title="Arrastra arriba o abajo para cambiar el alto" onmousedown="iniciarResizeBloque(event, '${b.id}')"></div>
         </div>
     `).join('');
 }
 
 function repetirAnimacionBloque() {
-    renderCanvas();
+    renderCanvas(true);
 }
 
 // =========================================================================
@@ -748,7 +1365,23 @@ function actualizarAnimacionBloque(valor) {
     b.animation = valor;
     const desc = document.getElementById('anim-desc');
     if (desc) desc.textContent = ANIMACIONES_INFO[valor] || '';
+    renderCanvas(true);
+}
+
+function cambiarPestanaInspector(tab) {
+    pestanaInspector = tab;
+    renderInspector();
+}
+
+function restaurarColoresBloque() {
+    const b = obtenerBloqueActual();
+    if (!b) return;
+    b.customBg = '';
+    b.textColor = '';
+    b.mutedColor = '';
+    b.borderColor = '';
     renderCanvas();
+    renderInspector();
 }
 
 function actualizarItemBloque(indice, campo, valor) {
@@ -890,6 +1523,285 @@ function renderControlesTamanoYAnimacion(b) {
     `;
 }
 
+function actualizarBoxTexto(indice, campo, valor) {
+    const b = obtenerBloqueActual();
+    if (!b || !b.boxes || !b.boxes[indice]) return;
+    const esNum = campo === 'offsetX' || campo === 'offsetY';
+    b.boxes[indice][campo] = esNum ? Number(valor) : valor;
+    if (esNum) {
+        const lbl = document.getElementById(`val-box${campo === 'offsetX' ? 'X' : 'Y'}-${indice}`);
+        if (lbl) lbl.textContent = `${valor}px`;
+    }
+    renderCanvas();
+}
+
+function resetearPosicionBoxTexto(indice) {
+    const b = obtenerBloqueActual();
+    if (!b || !b.boxes || !b.boxes[indice]) return;
+    b.boxes[indice].offsetX = 0;
+    b.boxes[indice].offsetY = 0;
+    renderCanvas();
+    renderInspector();
+}
+
+function agregarBoxTextoAlLado() {
+    const b = obtenerBloqueActual();
+    if (!b || b.type !== 'textbox') return;
+    if (!Array.isArray(b.boxes)) b.boxes = [];
+    if (b.boxes.length >= 4) return;
+    b.boxes.push({
+        title: `Cuadro de Texto ${b.boxes.length + 1}`,
+        body: 'Nuevo cuadro alineado a la misma altura que los demás.',
+        bg: '#271D3B',
+        textColor: '#f8fafc',
+        mutedColor: '#d8d2e8',
+        borderColor: proyecto.accent
+    });
+    b.boxWidth = 100;
+    renderCanvas();
+    renderInspector();
+}
+
+function eliminarBoxTexto(indice) {
+    const b = obtenerBloqueActual();
+    if (!b || !b.boxes || b.boxes.length <= 1) return;
+    b.boxes.splice(indice, 1);
+    renderCanvas();
+    renderInspector();
+}
+
+function actualizarLinkNavbar(indice, campo, valor) {
+    const b = obtenerBloqueActual();
+    if (!b || !b.links || !b.links[indice]) return;
+    b.links[indice][campo] = valor;
+    renderCanvas();
+}
+
+function agregarLinkNavbar() {
+    const b = obtenerBloqueActual();
+    if (!b || b.type !== 'navbar') return;
+    b.links.push({ label: 'Nuevo Enlace', href: '#' });
+    renderCanvas();
+    renderInspector();
+}
+
+function eliminarLinkNavbar(indice) {
+    const b = obtenerBloqueActual();
+    if (!b || !b.links) return;
+    b.links.splice(indice, 1);
+    renderCanvas();
+    renderInspector();
+}
+
+function agregarElementoContenedorLibre(kind) {
+    const b = obtenerBloqueActual();
+    if (!b || b.type !== 'blank') return;
+    if (!Array.isArray(b.elements)) b.elements = [];
+    const offset = (b.elements.length % 4) * 8;
+    if (kind === 'text') {
+        b.elements.push({
+            kind: 'text',
+            title: 'Cuadro de Texto',
+            text: 'Arrástrame a cualquier parte del contenedor.',
+            fontSize: 16,
+            width: 280,
+            pad: 14,
+            bg: '#271D3B',
+            color: '#f8fafc',
+            borderColor: proyecto.accent,
+            align: 'left',
+            x: Math.min(80, 35 + offset),
+            y: Math.min(80, 35 + offset)
+        });
+    } else if (kind === 'button') {
+        b.elements.push({
+            kind: 'button',
+            label: 'Nuevo Botón',
+            href: '#contacto',
+            bg: '',
+            color: '#ffffff',
+            btnSize: 15,
+            x: Math.min(82, 50 + offset),
+            y: Math.min(82, 62 + offset)
+        });
+    } else if (kind === 'image') {
+        b.elements.push({
+            kind: 'image',
+            src: '',
+            width: 220,
+            x: Math.min(80, 68 - offset),
+            y: Math.min(80, 45 + offset)
+        });
+    }
+    renderCanvas();
+    renderInspector();
+}
+
+function agregarFormaAlBloque(shape) {
+    const b = obtenerBloqueActual();
+    if (!b) return;
+    if (!Array.isArray(b.shapes)) b.shapes = [];
+    const esLinea = shape === 'line';
+    b.shapes.push({
+        shape,
+        x: 50,
+        y: 50,
+        w: esLinea ? 240 : 120,
+        h: esLinea ? 6 : 120,
+        color: proyecto.accent,
+        borderColor: proyecto.primary,
+        rotate: 0,
+        opacity: 85,
+        layer: 'behind'
+    });
+    renderCanvas();
+    renderInspector();
+}
+
+function actualizarFormaBloque(idx, campo, valor) {
+    const b = obtenerBloqueActual();
+    if (!b || !b.shapes || !b.shapes[idx]) return;
+    const numCampos = ['x', 'y', 'w', 'h', 'rotate', 'opacity'];
+    b.shapes[idx][campo] = numCampos.includes(campo) ? Number(valor) : valor;
+    renderCanvas();
+}
+
+function eliminarFormaBloque(idx) {
+    const b = obtenerBloqueActual();
+    if (!b || !b.shapes) return;
+    b.shapes.splice(idx, 1);
+    renderCanvas();
+    renderInspector();
+}
+
+function renderPestanaFormas(b) {
+    const shapes = Array.isArray(b.shapes) ? b.shapes : [];
+    const lista = shapes.map((sh, i) => `
+        <div class="item-editor-box">
+            <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.45rem;">Forma #${i + 1} (${sh.shape}) — arrastra sobre el lienzo</strong>
+            <div class="color-grid-2" style="margin-bottom:0.45rem;">
+                <div class="field-group" style="margin:0;"><label>Color</label><input type="color" value="${sh.color}" oninput="actualizarFormaBloque(${i}, 'color', this.value)"></div>
+                <div class="field-group" style="margin:0;"><label>Borde</label><input type="color" value="${sh.borderColor || '#3C00B9'}" oninput="actualizarFormaBloque(${i}, 'borderColor', this.value)"></div>
+            </div>
+            <div class="color-grid-2" style="margin-bottom:0.45rem;">
+                <div class="field-group" style="margin:0;"><label>Ancho (px)</label><input type="number" min="8" max="800" value="${sh.w}" oninput="actualizarFormaBloque(${i}, 'w', this.value)"></div>
+                <div class="field-group" style="margin:0;"><label>Alto (px)</label><input type="number" min="2" max="600" value="${sh.h}" oninput="actualizarFormaBloque(${i}, 'h', this.value)"></div>
+            </div>
+            <div class="field-group"><label>Rotación (${sh.rotate}°)</label><input type="range" min="0" max="360" value="${sh.rotate}" oninput="actualizarFormaBloque(${i}, 'rotate', this.value)"></div>
+            <div class="field-group"><label>Opacidad (${sh.opacity}%)</label><input type="range" min="10" max="100" value="${sh.opacity}" oninput="actualizarFormaBloque(${i}, 'opacity', this.value)"></div>
+            <div class="field-group">
+                <label>Capa</label>
+                <select onchange="actualizarFormaBloque(${i}, 'layer', this.value)">
+                    <option value="behind" ${sh.layer !== 'front' ? 'selected' : ''}>Detrás del contenido</option>
+                    <option value="front" ${sh.layer === 'front' ? 'selected' : ''}>Al frente</option>
+                </select>
+            </div>
+            <button type="button" class="st-btn st-btn-danger" style="padding:0.24rem 0.55rem;font-size:0.72rem;" onclick="eliminarFormaBloque(${i})">Quitar forma</button>
+        </div>
+    `).join('');
+
+    return `
+        <div class="field-group">
+            <label>Insertar forma editable en este bloque:</label>
+            <div class="shape-palette">
+                <button type="button" class="shape-add-btn" onclick="agregarFormaAlBloque('rect')">Rectángulo</button>
+                <button type="button" class="shape-add-btn" onclick="agregarFormaAlBloque('circle')">Círculo</button>
+                <button type="button" class="shape-add-btn" onclick="agregarFormaAlBloque('pill')">Cápsula</button>
+                <button type="button" class="shape-add-btn" onclick="agregarFormaAlBloque('triangle')">Triángulo</button>
+                <button type="button" class="shape-add-btn" onclick="agregarFormaAlBloque('hexagon')">Hexágono</button>
+                <button type="button" class="shape-add-btn" onclick="agregarFormaAlBloque('line')">Línea</button>
+            </div>
+        </div>
+        ${lista || '<p style="font-size:0.8rem;color:var(--st-muted);">Aún no hay formas en este bloque. Elige una arriba y arrástrala donde quieras.</p>'}
+    `;
+}
+
+function actualizarElementoLibre(idx, campo, valor) {
+    const b = obtenerBloqueActual();
+    if (!b || !b.elements || !b.elements[idx]) return;
+    const nums = ['fontSize', 'btnSize', 'width', 'pad', 'x', 'y'];
+    b.elements[idx][campo] = nums.includes(campo) ? Number(valor) : valor;
+    renderCanvas();
+}
+
+function subirImagenElementoLibre(idx, input) {
+    const file = input.files?.[0];
+    if (!file) return;
+    comprimirImagenADataUrl(file, dataUrl => {
+        actualizarElementoLibre(idx, 'src', dataUrl);
+        renderInspector();
+    });
+}
+
+function eliminarElementoLibre(idx) {
+    const b = obtenerBloqueActual();
+    if (!b || !b.elements) return;
+    b.elements.splice(idx, 1);
+    renderCanvas();
+    renderInspector();
+}
+
+function renderControlesBoton(b) {
+    const tieneBoton = ['hero', 'cta', 'navbar', 'catalog'].includes(b.type);
+    if (!tieneBoton) return '';
+    return `
+        <div class="item-editor-box" style="margin-top:0.75rem;">
+            <strong style="display:block; font-size:0.78rem; color:var(--st-lime); margin-bottom:0.5rem;">Estilo del Botón (predefinido con color principal)</strong>
+            <div class="color-grid-2" style="margin-bottom:0.55rem;">
+                <div class="field-group" style="margin:0;">
+                    <label>Color Botón</label>
+                    <input type="color" value="${b.btnBg || proyecto.primary}" oninput="actualizarCampoBloque('btnBg', this.value)">
+                </div>
+                <div class="field-group" style="margin:0;">
+                    <label>Texto Botón</label>
+                    <input type="color" value="${b.btnTextColor || '#ffffff'}" oninput="actualizarCampoBloque('btnTextColor', this.value)">
+                </div>
+            </div>
+            <div class="field-group" style="margin-bottom:0;">
+                <label>Tamaño del Botón</label>
+                <div class="range-row">
+                    <input type="range" min="12" max="24" value="${b.btnSize || 15}" oninput="actualizarEstiloNum('btnSize', this.value, 'px')">
+                    <span class="range-val" id="val-btnSize">${b.btnSize || 15}px</span>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function renderPestanaColores(b) {
+    const bgVal = b.customBg || proyecto.bg;
+    const textVal = b.textColor || '#f8fafc';
+    const mutedVal = b.mutedColor || '#cbd5e1';
+    const borderVal = b.borderColor || proyecto.accent;
+
+    return `
+        <div class="item-editor-box">
+            <strong style="display:block; font-size:0.78rem; color:var(--st-lime); margin-bottom:0.55rem;">Colores de este Bloque / Cuadro</strong>
+            <div class="color-grid-2">
+                <div class="field-group">
+                    <label>Fondo del Bloque</label>
+                    <input type="color" value="${bgVal}" oninput="actualizarCampoBloque('customBg', this.value)">
+                </div>
+                <div class="field-group">
+                    <label>Color del Título / Texto</label>
+                    <input type="color" value="${textVal}" oninput="actualizarCampoBloque('textColor', this.value)">
+                </div>
+                <div class="field-group">
+                    <label>Color del Subtítulo</label>
+                    <input type="color" value="${mutedVal}" oninput="actualizarCampoBloque('mutedColor', this.value)">
+                </div>
+                <div class="field-group">
+                    <label>Borde / Acento</label>
+                    <input type="color" value="${borderVal}" oninput="actualizarCampoBloque('borderColor', this.value)">
+                </div>
+            </div>
+            <button type="button" class="st-btn st-btn-outline" style="width:100%; justify-content:center; margin-top:0.35rem; font-size:0.76rem;" onclick="restaurarColoresBloque()">
+                Restaurar Colores Globales
+            </button>
+        </div>
+    `;
+}
+
 function renderInspector() {
     const cont = document.getElementById('inspector-bloque');
     const b = obtenerBloqueActual();
@@ -899,14 +1811,187 @@ function renderInspector() {
     }
     asegurarEstilos(b);
 
-    const controlesBase = renderControlesTamanoYAnimacion(b);
+    const tabsHtml = `
+        <div class="inspector-tabs" role="tablist">
+            <button type="button" class="insp-tab-btn ${pestanaInspector === 'texto' ? 'active' : ''}" onclick="cambiarPestanaInspector('texto')">Texto</button>
+            <button type="button" class="insp-tab-btn ${pestanaInspector === 'colores' ? 'active' : ''}" onclick="cambiarPestanaInspector('colores')">Colores</button>
+            <button type="button" class="insp-tab-btn ${pestanaInspector === 'formas' ? 'active' : ''}" onclick="cambiarPestanaInspector('formas')">Formas</button>
+            <button type="button" class="insp-tab-btn ${pestanaInspector === 'diseno' ? 'active' : ''}" onclick="cambiarPestanaInspector('diseno')">Diseño</button>
+        </div>
+    `;
 
-    if (b.type === 'hero') {
-        cont.innerHTML = controlesBase + `
+    if (pestanaInspector === 'colores') {
+        cont.innerHTML = tabsHtml + renderPestanaColores(b) + renderControlesBoton(b);
+        return;
+    }
+
+    if (pestanaInspector === 'formas') {
+        cont.innerHTML = tabsHtml + renderPestanaFormas(b);
+        return;
+    }
+
+    if (pestanaInspector === 'diseno') {
+        cont.innerHTML = tabsHtml + renderControlesTamanoYAnimacion(b);
+        return;
+    }
+
+    // Pestaña "Texto" (contenido + controles de tamaño automático si es Cuadro de Texto)
+    let contenidoHtml = '';
+    if (b.type === 'blank') {
+        const elems = b.elements || [];
+        const elemsHtml = elems.map((el, i) => {
+            if (el.kind === 'text') {
+                return `
+                    <div class="item-editor-box">
+                        <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.4rem;">Cuadro de Texto #${i + 1} (arrastra en el lienzo)</strong>
+                        <div class="field-group"><label>Título</label><input type="text" value="${escHtml(el.title || '')}" oninput="actualizarElementoLibre(${i}, 'title', this.value)"></div>
+                        <div class="field-group"><label>Texto</label><textarea rows="2" oninput="actualizarElementoLibre(${i}, 'text', this.value)">${escHtml(el.text)}</textarea></div>
+                        <div class="color-grid-2" style="margin-bottom:0.45rem;">
+                            <div class="field-group" style="margin:0;"><label>Tamaño letra</label><input type="number" min="12" max="48" value="${el.fontSize || 16}" oninput="actualizarElementoLibre(${i}, 'fontSize', this.value)"></div>
+                            <div class="field-group" style="margin:0;"><label>Ancho (px)</label><input type="number" min="120" max="800" value="${el.width || 280}" oninput="actualizarElementoLibre(${i}, 'width', this.value)"></div>
+                        </div>
+                        <div class="color-grid-2" style="margin-bottom:0.45rem;">
+                            <div class="field-group" style="margin:0;"><label>Fondo</label><input type="color" value="${el.bg || '#271D3B'}" oninput="actualizarElementoLibre(${i}, 'bg', this.value)"></div>
+                            <div class="field-group" style="margin:0;"><label>Texto</label><input type="color" value="${el.color || '#f8fafc'}" oninput="actualizarElementoLibre(${i}, 'color', this.value)"></div>
+                        </div>
+                        <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" onclick="eliminarElementoLibre(${i})">Quitar</button>
+                    </div>`;
+            }
+            if (el.kind === 'button') {
+                return `
+                    <div class="item-editor-box">
+                        <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.4rem;">Botón #${i + 1}</strong>
+                        <div class="field-group"><label>Texto</label><input type="text" value="${escHtml(el.label)}" oninput="actualizarElementoLibre(${i}, 'label', this.value)"></div>
+                        <div class="field-group"><label>Enlace</label><input type="text" value="${escHtml(el.href)}" oninput="actualizarElementoLibre(${i}, 'href', this.value)"></div>
+                        <div class="color-grid-2" style="margin-bottom:0.45rem;">
+                            <div class="field-group" style="margin:0;"><label>Color Botón</label><input type="color" value="${el.bg || proyecto.primary}" oninput="actualizarElementoLibre(${i}, 'bg', this.value)"></div>
+                            <div class="field-group" style="margin:0;"><label>Color Texto</label><input type="color" value="${el.color || '#ffffff'}" oninput="actualizarElementoLibre(${i}, 'color', this.value)"></div>
+                        </div>
+                        <div class="field-group"><label>Tamaño (${el.btnSize || 15}px)</label><input type="range" min="12" max="24" value="${el.btnSize || 15}" oninput="actualizarElementoLibre(${i}, 'btnSize', this.value)"></div>
+                        <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" onclick="eliminarElementoLibre(${i})">Quitar</button>
+                    </div>`;
+            }
+            return `
+                <div class="item-editor-box">
+                    <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.4rem;">Imagen #${i + 1}</strong>
+                    <div class="img-upload-box" style="margin-bottom:0.45rem;">
+                        ${el.src ? `<img src="${escHtml(el.src)}" alt="">` : '<small style="color:var(--st-muted);display:block;margin-bottom:0.35rem;">Sin imagen</small>'}
+                        <label class="st-btn st-btn-outline" style="padding:0.24rem 0.55rem;font-size:0.72rem;margin:0;cursor:pointer;">Subir Imagen<input type="file" accept="image/*" style="display:none;" onchange="subirImagenElementoLibre(${i}, this)"></label>
+                    </div>
+                    <div class="field-group"><label>Ancho (${el.width || 60}%)</label><input type="range" min="15" max="100" value="${el.width || 60}" oninput="actualizarElementoLibre(${i}, 'width', this.value)"></div>
+                    <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" onclick="eliminarElementoLibre(${i})">Quitar</button>
+                </div>`;
+        }).join('');
+        contenidoHtml = `
+            <div class="field-group">
+                <label>Agregar elementos a este contenedor:</label>
+                <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:0.4rem;">
+                    <button type="button" class="st-btn st-btn-lime" style="justify-content:center;padding:0.4rem 0.3rem;font-size:0.74rem;" onclick="agregarElementoContenedorLibre('text')">+ Texto</button>
+                    <button type="button" class="st-btn st-btn-primary" style="justify-content:center;padding:0.4rem 0.3rem;font-size:0.74rem;" onclick="agregarElementoContenedorLibre('button')">+ Botón</button>
+                    <button type="button" class="st-btn st-btn-outline" style="justify-content:center;padding:0.4rem 0.3rem;font-size:0.74rem;" onclick="agregarElementoContenedorLibre('image')">+ Imagen</button>
+                </div>
+            </div>
+            <div class="field-group">
+                <label>Alto del Contenedor (${Number(b.minHeight || 340)}px)</label>
+                <input type="range" min="180" max="760" step="10" value="${Number(b.minHeight || 340)}" oninput="actualizarEstiloNum('minHeight', this.value, 'px')">
+            </div>
+            ${elemsHtml}
+        `;
+    } else if (b.type === 'navbar') {
+        const linksHtml = (b.links || []).map((l, i) => `
+            <div class="item-editor-box">
+                <div class="field-group"><label>Enlace #${i + 1}</label><input type="text" value="${escHtml(l.label)}" oninput="actualizarLinkNavbar(${i}, 'label', this.value)"></div>
+                <div class="field-group"><label>Destino (ej. #contacto)</label><input type="text" value="${escHtml(l.href)}" oninput="actualizarLinkNavbar(${i}, 'href', this.value)"></div>
+                <button type="button" class="st-btn st-btn-danger" style="padding:0.24rem 0.55rem; font-size:0.72rem;" onclick="eliminarLinkNavbar(${i})">Quitar enlace</button>
+            </div>
+        `).join('');
+        contenidoHtml = `
+            <div class="field-group"><label>Nombre / Marca en la Barra</label><input type="text" value="${escHtml(b.brand || '')}" oninput="actualizarCampoBloque('brand', this.value)"></div>
+            <div class="field-group"><label>Botón Principal (opcional)</label><input type="text" value="${escHtml(b.ctaText || '')}" oninput="actualizarCampoBloque('ctaText', this.value)"></div>
+            <div class="field-group"><label>Destino del Botón</label><input type="text" value="${escHtml(b.ctaHref || '')}" oninput="actualizarCampoBloque('ctaHref', this.value)"></div>
+            <div class="field-group">
+                <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; color:var(--st-text);">
+                    <input type="checkbox" style="width:auto;" ${b.autoMinimize ? 'checked' : ''} onchange="actualizarCampoBloque('autoMinimize', this.checked)">
+                    Minimizar barra automáticamente al desplazarse
+                </label>
+            </div>
+            ${linksHtml}
+            <button type="button" class="st-btn st-btn-outline" style="width:100%; justify-content:center;" onclick="agregarLinkNavbar()">+ Agregar Enlace al Menú</button>
+        `;
+    } else if (b.type === 'hero') {
+        contenidoHtml = `
             <div class="field-group"><label>Título Principal</label><input type="text" value="${escHtml(b.title)}" oninput="actualizarCampoBloque('title', this.value)"></div>
             <div class="field-group"><label>Subtítulo</label><textarea rows="3" oninput="actualizarCampoBloque('subtitle', this.value)">${escHtml(b.subtitle)}</textarea></div>
             <div class="field-group"><label>Texto del Botón</label><input type="text" value="${escHtml(b.ctaText)}" oninput="actualizarCampoBloque('ctaText', this.value)"></div>
             <div class="field-group"><label>Enlace del Botón</label><input type="text" value="${escHtml(b.ctaHref)}" oninput="actualizarCampoBloque('ctaHref', this.value)"></div>
+        `;
+    } else if (b.type === 'textbox') {
+        const boxes = Array.isArray(b.boxes) ? b.boxes : [];
+        const boxesEdit = boxes.map((cx, i) => `
+            <div class="item-editor-box">
+                <strong style="display:block; font-size:0.76rem; color:var(--st-lime); margin-bottom:0.45rem;">Cuadro #${i + 1} (arrastra sobre el lienzo para moverlo)</strong>
+                <div class="field-group"><label>Título</label><input type="text" value="${escHtml(cx.title || '')}" oninput="actualizarBoxTexto(${i}, 'title', this.value)"></div>
+                <div class="field-group"><label>Texto</label><textarea rows="3" oninput="actualizarBoxTexto(${i}, 'body', this.value)">${escHtml(cx.body || '')}</textarea></div>
+                <div class="field-group">
+                    <label>Mover Horizontal (X)</label>
+                    <div class="range-row">
+                        <input type="range" id="range-boxX-${i}" min="-400" max="400" value="${Number(cx.offsetX || 0)}" oninput="actualizarBoxTexto(${i}, 'offsetX', this.value)">
+                        <span class="range-val" id="val-boxX-${i}">${Number(cx.offsetX || 0)}px</span>
+                    </div>
+                </div>
+                <div class="field-group">
+                    <label>Mover Vertical (Y)</label>
+                    <div class="range-row">
+                        <input type="range" id="range-boxY-${i}" min="-250" max="250" value="${Number(cx.offsetY || 0)}" oninput="actualizarBoxTexto(${i}, 'offsetY', this.value)">
+                        <span class="range-val" id="val-boxY-${i}">${Number(cx.offsetY || 0)}px</span>
+                    </div>
+                </div>
+                <div class="color-grid-2" style="margin-bottom:0.45rem;">
+                    <div class="field-group" style="margin:0;"><label>Fondo</label><input type="color" value="${cx.bg || '#271D3B'}" oninput="actualizarBoxTexto(${i}, 'bg', this.value)"></div>
+                    <div class="field-group" style="margin:0;"><label>Borde</label><input type="color" value="${cx.borderColor || proyecto.accent}" oninput="actualizarBoxTexto(${i}, 'borderColor', this.value)"></div>
+                </div>
+                <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                    <button type="button" class="st-btn st-btn-outline" style="padding:0.24rem 0.55rem; font-size:0.72rem;" onclick="resetearPosicionBoxTexto(${i})">Centrar posición</button>
+                    ${boxes.length > 1 ? `<button type="button" class="st-btn st-btn-danger" style="padding:0.24rem 0.55rem; font-size:0.72rem;" onclick="eliminarBoxTexto(${i})">Quitar cuadro</button>` : ''}
+                </div>
+            </div>
+        `).join('');
+        contenidoHtml = `
+            <div class="field-group">
+                <button type="button" class="st-btn st-btn-lime" style="width:100%; justify-content:center;" onclick="agregarBoxTextoAlLado()">
+                    + Agregar otro cuadro a la misma altura (${boxes.length}/4)
+                </button>
+            </div>
+            ${boxesEdit}
+            <div class="field-group">
+                <label>Tamaño de Letra</label>
+                <div class="range-row">
+                    <input type="range" min="12" max="44" value="${b.fontSize}" oninput="actualizarEstiloNum('fontSize', this.value, 'px')">
+                    <span class="range-val" id="val-fontSize">${b.fontSize}px</span>
+                </div>
+            </div>
+            <div class="field-group">
+                <label>Ancho de la Fila</label>
+                <div class="range-row">
+                    <input type="range" min="30" max="100" step="5" value="${b.boxWidth}" oninput="actualizarEstiloNum('boxWidth', this.value, '%')">
+                    <span class="range-val" id="val-boxWidth">${b.boxWidth}%</span>
+                </div>
+            </div>
+            <div class="field-group">
+                <label>Margen Interno</label>
+                <div class="range-row">
+                    <input type="range" min="10" max="60" value="${b.boxPadding}" oninput="actualizarEstiloNum('boxPadding', this.value, 'px')">
+                    <span class="range-val" id="val-boxPadding">${b.boxPadding}px</span>
+                </div>
+            </div>
+            <div class="field-group">
+                <label>Alineación</label>
+                <select onchange="actualizarCampoBloque('textAlign', this.value)">
+                    <option value="left" ${b.textAlign === 'left' ? 'selected' : ''}>Izquierda</option>
+                    <option value="center" ${b.textAlign === 'center' ? 'selected' : ''}>Centrado</option>
+                    <option value="right" ${b.textAlign === 'right' ? 'selected' : ''}>Derecha</option>
+                </select>
+            </div>
         `;
     } else if (b.type === 'features' || b.type === 'catalog' || b.type === 'gallery') {
         const esCat = b.type === 'catalog';
@@ -932,23 +2017,31 @@ function renderInspector() {
                 <button type="button" class="st-btn st-btn-danger" style="padding:0.25rem 0.6rem; font-size:0.74rem;" onclick="eliminarItemDelBloque(${i})">Eliminar ${esCat ? 'producto' : esGal ? 'foto' : 'tarjeta'}</button>
             </div>
         `).join('');
-        cont.innerHTML = controlesBase + `
+        contenidoHtml = `
             <div class="field-group"><label>Título de Sección</label><input type="text" value="${escHtml(b.heading)}" oninput="actualizarCampoBloque('heading', this.value)"></div>
             ${itemsHtml}
             <button type="button" class="st-btn st-btn-outline" style="width:100%; justify-content:center;" onclick="agregarItemAlBloque()">+ Agregar ${esCat ? 'Producto' : esGal ? 'Foto' : 'Tarjeta'}</button>
         `;
     } else if (b.type === 'cta') {
-        cont.innerHTML = controlesBase + `
+        contenidoHtml = `
             <div class="field-group"><label>Título</label><input type="text" value="${escHtml(b.title)}" oninput="actualizarCampoBloque('title', this.value)"></div>
             <div class="field-group"><label>Subtítulo</label><textarea rows="2" oninput="actualizarCampoBloque('subtitle', this.value)">${escHtml(b.subtitle)}</textarea></div>
             <div class="field-group"><label>Texto del Botón</label><input type="text" value="${escHtml(b.buttonText)}" oninput="actualizarCampoBloque('buttonText', this.value)"></div>
             <div class="field-group"><label>Enlace / WhatsApp</label><input type="text" value="${escHtml(b.buttonHref)}" oninput="actualizarCampoBloque('buttonHref', this.value)"></div>
         `;
     } else {
-        cont.innerHTML = controlesBase + `
+        contenidoHtml = `
             <div class="field-group"><label>Texto del Pie de Página</label><input type="text" value="${escHtml(b.text)}" oninput="actualizarCampoBloque('text', this.value)"></div>
         `;
     }
+
+    cont.innerHTML = tabsHtml + contenidoHtml + `
+        <div style="margin-top:1rem; padding-top:0.8rem; border-top:1px solid var(--st-border);">
+            <button type="button" class="st-btn st-btn-danger" style="width:100%; justify-content:center;" onclick="eliminarBloque('${b.id}')">
+                Eliminar este Bloque
+            </button>
+        </div>
+    `;
 }
 
 // =========================================================================
@@ -970,6 +2063,10 @@ function seleccionarStack(stack, btn) {
 }
 
 function generarCssBaseExport() {
+    const scrollCss = proyecto.scrollMode === 'hidden'
+        ? `html, body { scrollbar-width: none; -ms-overflow-style: none; }\nhtml::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }`
+        : `html { scrollbar-width: thin; scrollbar-color: ${proyecto.scrollColor || proyecto.accent} ${proyecto.bg}; }\n::-webkit-scrollbar { width: 7px; height: 7px; }\n::-webkit-scrollbar-track { background: ${proyecto.bg}; }\n::-webkit-scrollbar-thumb { background: ${proyecto.scrollColor || proyecto.accent}; border-radius: 999px; }`;
+
     return `:root {
   --primary: ${proyecto.primary};
   --accent: ${proyecto.accent};
@@ -979,7 +2076,10 @@ function generarCssBaseExport() {
   --muted: #cbd5e1;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+${scrollCss}
+body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; transition: background 0.25s ease, color 0.25s ease; }
+body.light-mode { --bg: ${proyecto.lightBg || '#f5f3fa'}; --card: ${proyecto.lightCard || '#ffffff'}; --text: ${proyecto.lightText || '#171026'}; --muted: #4a4160; }
+.theme-fab { position: fixed; bottom: 18px; right: 18px; z-index: 60; background: var(--primary); color: #fff; border: 2px solid var(--accent); border-radius: 10px; padding: 0.55rem 0.95rem; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
 .section { margin: 0 auto; }
 .hero { text-align: center; border-bottom: 3px solid var(--accent); }
 .hero h1 { font-size: clamp(1.9rem, 4vw, 2.8rem); margin-bottom: 0.9rem; }
@@ -1022,7 +2122,26 @@ function generarArchivosProyecto(stack) {
             const anim = claseAnimacion(b.animation);
             const pad = `${b.paddingY}px 1.5rem`;
             const capaImg = renderCapaImagenBloque(b, false);
-            if (b.type === 'hero') return `<header class="hero ${anim}" style="position:relative;overflow:hidden;padding:${pad}">${capaImg}<div style="position:relative;z-index:3;max-width:${b.maxWidth}px;margin:0 auto"><small style="color:var(--accent);font-weight:700;">${escHtml(proyecto.siteName)}</small><h1>${escHtml(b.title)}</h1><p>${escHtml(b.subtitle)}</p><a class="btn" style="border-radius:${b.radius}px" href="${escHtml(b.ctaHref)}">${escHtml(b.ctaText)}</a></div></header>`;
+            if (b.type === 'blank') {
+                const capaFormasExp = renderFormasBloque(b, false);
+                const inner = (b.elements || []).map(el => {
+                    const pos = `position:absolute;left:${Number(el.x ?? 50)}%;top:${Number(el.y ?? 50)}%;transform:translate(-50%,-50%);z-index:5;`;
+                    if (el.kind === 'text') return `<div style="${pos}width:${Number(el.width || 280)}px;max-width:90%;background:${el.bg || '#271D3B'};color:${el.color || '#f8fafc'};border:2px solid ${el.borderColor || 'var(--accent)'};border-radius:${b.radius}px;padding:${Number(el.pad || 14)}px;text-align:${el.align || 'left'}">${el.title ? `<strong style="display:block;font-size:${Math.round((el.fontSize || 16) * 1.2)}px;margin-bottom:0.35rem">${escHtml(el.title)}</strong>` : ''}<span style="font-size:${Number(el.fontSize || 16)}px;white-space:pre-line">${escHtml(el.text)}</span></div>`;
+                    if (el.kind === 'button') {
+                        const fs = Number(el.btnSize || 15);
+                        return `<a href="${escHtml(el.href || '#')}" style="${pos}display:inline-block;background:${el.bg || proyecto.primary};color:${el.color || '#fff'};font-size:${fs}px;padding:${Math.round(fs * 0.62)}px ${Math.round(fs * 1.35)}px;border-radius:${b.radius}px;font-weight:700;text-decoration:none;white-space:nowrap">${escHtml(el.label)}</a>`;
+                    }
+                    if (el.kind === 'image' && el.src) return `<img src="${escHtml(el.src)}" alt="" style="${pos}width:${Number(el.width || 220)}px;max-width:90%;border-radius:${b.radius}px">`;
+                    return '';
+                }).join('');
+                return `<section class="section ${anim}" style="position:relative;overflow:hidden;background:${b.customBg || proyecto.bg};min-height:${Number(b.minHeight || 340)}px;padding:${pad};max-width:${b.maxWidth}px">${capaImg}${capaFormasExp}${inner}</section>`;
+            }
+            if (b.type === 'navbar') return `<nav class="site-nav ${anim}" data-automin="${b.autoMinimize ? '1' : '0'}" style="position:sticky;top:0;z-index:30;background:${b.customBg || '#090612'};color:${b.textColor || '#f8fafc'};padding:${b.paddingY}px 1.6rem;border-bottom:2px solid ${b.borderColor || 'var(--accent)'};display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;transition:padding 0.25s ease"><strong>${escHtml(b.brand || proyecto.siteName)}</strong><div style="display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap">${(b.links || []).map(l => `<a href="${escHtml(l.href)}" style="color:${b.mutedColor || 'var(--muted)'};text-decoration:none;font-weight:600">${escHtml(l.label)}</a>`).join('')}${b.ctaText ? `<a style="${estiloBotonBloque(b)}" href="${escHtml(b.ctaHref)}">${escHtml(b.ctaText)}</a>` : ''}</div></nav>`;
+            if (b.type === 'hero') return `<header class="hero ${anim}" style="position:relative;overflow:hidden;background:${b.customBg || proyecto.bg};color:${b.textColor || '#f8fafc'};padding:${pad}">${capaImg}<div style="position:relative;z-index:3;max-width:${b.maxWidth}px;margin:0 auto"><small style="color:${b.borderColor || 'var(--accent)'};font-weight:700;">${escHtml(proyecto.siteName)}</small><h1>${escHtml(b.title)}</h1><p style="color:${b.mutedColor || 'var(--muted)'}">${escHtml(b.subtitle)}</p><a class="btn" style="border-radius:${b.radius}px" href="${escHtml(b.ctaHref)}">${escHtml(b.ctaText)}</a></div></header>`;
+            if (b.type === 'textbox') {
+                const boxes = Array.isArray(b.boxes) && b.boxes.length ? b.boxes : [{ title: b.title || '', body: b.body || '', bg: b.customBg || '#271D3B', textColor: b.textColor || '#f8fafc', mutedColor: b.mutedColor || '#cbd5e1', borderColor: b.borderColor || proyecto.accent, offsetX: 0, offsetY: 0 }];
+                return `<section class="section ${anim}" style="position:relative;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3;width:${b.boxWidth}%;margin:0 auto;display:grid;grid-template-columns:repeat(${boxes.length},minmax(0,1fr));gap:1rem;align-items:stretch">${boxes.map(cx => `<div style="transform:translate(${Number(cx.offsetX || 0)}px,${Number(cx.offsetY || 0)}px);background:${cx.bg || '#271D3B'};color:${cx.textColor || '#f8fafc'};border:2px solid ${cx.borderColor || 'var(--accent)'};border-radius:${b.radius}px;padding:${b.boxPadding}px;text-align:${b.textAlign}">${cx.title ? `<h2 style="font-size:${Math.round(b.fontSize * 1.3)}px;margin-bottom:0.6rem">${escHtml(cx.title)}</h2>` : ''}<p style="font-size:${b.fontSize}px;color:${cx.mutedColor || 'var(--muted)'};white-space:pre-line">${escHtml(cx.body || '')}</p></div>`).join('')}</div></section>`;
+            }
             if (b.type === 'features') return `<section class="section ${anim}" style="position:relative;overflow:hidden;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<div class="card" style="border-radius:${b.radius}px">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="card-pad"><h3>${escHtml(i.title)}</h3><p>${escHtml(i.desc)}</p></div></div>`).join('')}</div></div></section>`;
             if (b.type === 'catalog') return `<section id="catalogo" class="section ${anim}" style="position:relative;overflow:hidden;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<div class="card" style="border-radius:${b.radius}px">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="card-pad"><h3>${escHtml(i.title)}</h3><p>${escHtml(i.desc)}</p><div class="price">$${Number(i.price).toFixed(2)} MXN</div><button class="btn" style="border-radius:${b.radius}px" onclick="agregarAlCarrito('${escHtml(i.title)}', ${Number(i.price)})">Agregar al carrito</button></div></div>`).join('')}</div></div></section>`;
             if (b.type === 'gallery') return `<section class="section ${anim}" style="position:relative;overflow:hidden;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<figure class="card" style="border-radius:${b.radius}px">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<figcaption class="card-pad"><strong>${escHtml(i.title)}</strong></figcaption></figure>`).join('')}</div></div></section>`;
@@ -1031,11 +2150,12 @@ function generarArchivosProyecto(stack) {
         }).join('\n  ');
 
         const cartBar = tieneCatalogo ? `<div class="cart-bar"><strong>${escHtml(proyecto.siteName)}</strong><span id="cart-info">Carrito: 0 productos ($0.00 MXN)</span></div>\n  ` : '';
+        const themeBtn = proyecto.enableThemeToggle ? `\n  <button class="theme-fab" id="site-theme-btn" onclick="alternarTemaSitio()">Modo Claro</button>` : '';
 
         return {
-            'index.html': `<!DOCTYPE html>\n<html lang="es">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>${escHtml(proyecto.siteName)}</title>\n  <link rel="stylesheet" href="./styles.css">\n</head>\n<body>\n  ${cartBar}${bodyHtml}\n  <script src="./app.js"></script>\n</body>\n</html>\n`,
+            'index.html': `<!DOCTYPE html>\n<html lang="es">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>${escHtml(proyecto.siteName)}</title>\n  <link rel="stylesheet" href="./styles.css">\n</head>\n<body>\n  ${cartBar}${bodyHtml}${themeBtn}\n  <script src="./app.js"></script>\n</body>\n</html>\n`,
             'styles.css': css,
-            'app.js': `let carrito = [];\nfunction agregarAlCarrito(nombre, precio) {\n  carrito.push({ nombre, precio });\n  const total = carrito.reduce((acc, item) => acc + item.precio, 0);\n  const el = document.getElementById('cart-info');\n  if (el) el.textContent = \`Carrito: \${carrito.length} productos ($\${total.toFixed(2)} MXN)\`;\n}\n`,
+            'app.js': `let carrito = [];\nfunction agregarAlCarrito(nombre, precio) {\n  carrito.push({ nombre, precio });\n  const total = carrito.reduce((acc, item) => acc + item.precio, 0);\n  const el = document.getElementById('cart-info');\n  if (el) el.textContent = \`Carrito: \${carrito.length} productos ($\${total.toFixed(2)} MXN)\`;\n}\nfunction alternarTemaSitio() {\n  const esClaro = document.body.classList.toggle('light-mode');\n  localStorage.setItem('site_theme', esClaro ? 'light' : 'dark');\n  const b = document.getElementById('site-theme-btn');\n  if (b) b.textContent = esClaro ? 'Modo Oscuro' : 'Modo Claro';\n}\nif (localStorage.getItem('site_theme') === 'light') alternarTemaSitio();\nwindow.addEventListener('scroll', () => {\n  document.querySelectorAll('.site-nav[data-automin="1"]').forEach(nav => {\n    nav.style.padding = window.scrollY > 30 ? '8px 1.6rem' : '';\n  });\n});\n`,
             'README.md': `# ${proyecto.siteName}\nGenerado con RoliCode Studio (HTML5 + CSS3 + JS puro + Animaciones).\nAbre \`index.html\` directamente en tu navegador.\n`
         };
     }
@@ -1188,6 +2308,30 @@ function descargarProyectoZip() {
     URL.revokeObjectURL(url);
     cerrarModalExportar();
 }
+
+// Minimiza automáticamente la barra de navegación dentro del lienzo al hacer scroll
+document.querySelector('.studio-canvas-area')?.addEventListener('scroll', function () {
+    const compacto = this.scrollTop > 28;
+    document.querySelectorAll('.st-nav-block[data-automin="1"]').forEach(nav => {
+        nav.classList.toggle('is-compact', compacto);
+    });
+});
+
+// Modo claro / oscuro para RoliCode Studio
+function aplicarTemaStudio(tema) {
+    const esClaro = tema === 'light';
+    document.body.classList.toggle('light-mode', esClaro);
+    const btn = document.getElementById('btn-theme-studio');
+    if (btn) btn.textContent = esClaro ? 'Modo Oscuro' : 'Modo Claro';
+}
+
+function alternarTemaStudio() {
+    const siguiente = document.body.classList.contains('light-mode') ? 'dark' : 'light';
+    localStorage.setItem('rolicode_studio_theme', siguiente);
+    aplicarTemaStudio(siguiente);
+}
+
+aplicarTemaStudio(localStorage.getItem('rolicode_studio_theme') || 'dark');
 
 // Auto-restaura sesión si ya autenticó en esta pestaña
 if (sessionStorage.getItem('rolicode_studio_ok') === '1') {

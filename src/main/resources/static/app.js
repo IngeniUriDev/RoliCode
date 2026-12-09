@@ -1048,7 +1048,25 @@ function inicializarEnsamblajeHero() {
     }
 }
 
+// =========================================================================
+// MODO CLARO / OSCURO (PERSISTENTE EN LOCALSTORAGE)
+// =========================================================================
+
+function aplicarTemaPrincipal(tema) {
+    const esClaro = tema === 'light';
+    document.body.classList.toggle('light-mode', esClaro);
+    const btn = document.getElementById('btn-theme-main');
+    if (btn) btn.textContent = esClaro ? 'Modo Oscuro' : 'Modo Claro';
+}
+
+function alternarTemaPrincipal() {
+    const siguiente = document.body.classList.contains('light-mode') ? 'dark' : 'light';
+    localStorage.setItem('rolicode_theme', siguiente);
+    aplicarTemaPrincipal(siguiente);
+}
+
 // Inicialización general
+aplicarTemaPrincipal(localStorage.getItem('rolicode_theme') || 'dark');
 inicializarPuntosMagneticos();
 inicializarEnsamblajeHero();
 inicializarBannerCookies();

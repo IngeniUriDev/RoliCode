@@ -14,6 +14,36 @@
     --st-text: #f8f7fc;
     --st-muted: #a99ec2;
     --st-red: #f87171;
+    --st-canvas-bg: #0d0917;
+}
+
+body.light-mode {
+    --st-bg: #f4f2fa;
+    --st-panel: #ffffff;
+    --st-card: #ece8f6;
+    --st-olive: #e5edc4;
+    --st-violet: #3C00B9;
+    --st-lime: #7c9a00;
+    --st-gold: #9a7e00;
+    --st-border: rgba(60, 0, 185, 0.18);
+    --st-text: #181128;
+    --st-muted: #564d6d;
+    --st-red: #dc2626;
+    --st-canvas-bg: #e4dff0;
+}
+
+body.light-mode .studio-canvas-area {
+    background: var(--st-canvas-bg);
+}
+
+body.light-mode .st-btn-lime,
+body.light-mode .vp-btn.active,
+body.light-mode .insp-tab-btn.active {
+    color: #ffffff;
+}
+
+body.light-mode .stack-option h4 {
+    color: var(--st-text);
 }
 
 * {
@@ -28,6 +58,60 @@ body {
     color: var(--st-text);
     min-height: 100vh;
     overflow-x: hidden;
+    --st-scroll-color: #96BA00;
+}
+
+/* Barras de desplazamiento sutiles y personalizables (o completamente ocultables) */
+body,
+.studio-sidebar,
+.studio-inspector,
+.studio-canvas-area,
+.modal-box {
+    scrollbar-width: thin;
+    scrollbar-color: var(--st-scroll-color) transparent;
+}
+
+body::-webkit-scrollbar,
+.studio-sidebar::-webkit-scrollbar,
+.studio-inspector::-webkit-scrollbar,
+.studio-canvas-area::-webkit-scrollbar,
+.modal-box::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+body::-webkit-scrollbar-track,
+.studio-sidebar::-webkit-scrollbar-track,
+.studio-inspector::-webkit-scrollbar-track,
+.studio-canvas-area::-webkit-scrollbar-track,
+.modal-box::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+body::-webkit-scrollbar-thumb,
+.studio-sidebar::-webkit-scrollbar-thumb,
+.studio-inspector::-webkit-scrollbar-thumb,
+.studio-canvas-area::-webkit-scrollbar-thumb,
+.modal-box::-webkit-scrollbar-thumb {
+    background: var(--st-scroll-color);
+    border-radius: 999px;
+}
+
+body.hide-scrollbars,
+body.hide-scrollbars .studio-sidebar,
+body.hide-scrollbars .studio-inspector,
+body.hide-scrollbars .studio-canvas-area,
+body.hide-scrollbars .modal-box {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+body.hide-scrollbars::-webkit-scrollbar,
+body.hide-scrollbars .studio-sidebar::-webkit-scrollbar,
+body.hide-scrollbars .studio-inspector::-webkit-scrollbar,
+body.hide-scrollbars .studio-canvas-area::-webkit-scrollbar,
+body.hide-scrollbars .modal-box::-webkit-scrollbar {
+    display: none;
 }
 
 .hidden {
@@ -258,13 +342,6 @@ body {
     line-height: 1.38;
 }
 
-.example-note {
-    display: block;
-    margin-top: 0.3rem;
-    font-size: 0.72rem;
-    color: #e6d173;
-}
-
 /* Lienzo central (Vista Previa Viva) */
 .studio-canvas-area {
     background: #0d0917;
@@ -316,7 +393,7 @@ body {
     position: absolute;
     top: 8px;
     right: 8px;
-    z-index: 15;
+    z-index: 40;
     display: none;
     gap: 0.3rem;
     background: #130e20;
@@ -362,7 +439,7 @@ body {
     border-radius: 999px;
     background: var(--st-lime);
     cursor: ns-resize;
-    z-index: 16;
+    z-index: 35;
     display: none;
     opacity: 0.9;
 }
@@ -421,8 +498,173 @@ body {
     -webkit-user-drag: none;
 }
 
-.studio-free-img:active {
+.studio-free-img:active,
+.studio-free-box:active {
     cursor: grabbing;
+}
+
+.studio-free-box {
+    cursor: grab;
+    user-select: none;
+}
+
+/* Pestañitas de redimensionado estilo Wix/Figma (aparecen al pasar el mouse) */
+.st-handle {
+    position: absolute;
+    background: var(--st-lime);
+    border: 1.5px solid #130e20;
+    z-index: 20;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.studio-free-box:hover .st-handle,
+.studio-img-wrap:hover .st-handle,
+.studio-btn-wrap:hover .st-handle,
+.studio-card-img-wrap:hover .st-handle {
+    opacity: 1;
+}
+
+.studio-btn-wrap {
+    position: relative;
+    display: inline-block;
+}
+
+.studio-card-img-wrap {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+}
+
+.studio-card-img-wrap img {
+    display: block;
+    width: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    -webkit-user-drag: none;
+}
+
+/* Pestañita derecha: más ancho / más angosto */
+.st-handle-e {
+    right: -6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 10px;
+    height: 28px;
+    border-radius: 6px;
+    cursor: ew-resize;
+}
+
+/* Pestañita esquina inferior derecha: escalar desde la esquina */
+.st-handle-se {
+    right: -7px;
+    bottom: -7px;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    cursor: nwse-resize;
+}
+
+.studio-img-wrap {
+    cursor: grab;
+    user-select: none;
+}
+
+.studio-img-wrap:active {
+    cursor: grabbing;
+}
+
+.studio-img-wrap img {
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+    -webkit-user-drag: none;
+}
+
+/* Pestañas del Inspector derecho (Texto | Colores | Formas | Diseño) */
+.inspector-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.25rem;
+    background: var(--st-bg);
+    padding: 0.25rem;
+    border-radius: 9px;
+    border: 1px solid var(--st-border);
+    margin-bottom: 0.85rem;
+}
+
+.insp-tab-btn {
+    background: transparent;
+    color: var(--st-muted);
+    border: none;
+    border-radius: 7px;
+    padding: 0.38rem 0.25rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.shape-palette {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.45rem;
+    margin-bottom: 0.85rem;
+}
+
+.shape-add-btn {
+    background: var(--st-card);
+    border: 1px solid var(--st-border);
+    border-radius: 8px;
+    padding: 0.5rem 0.35rem;
+    color: var(--st-text);
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.shape-add-btn:hover {
+    border-color: var(--st-lime);
+    transform: translateY(-1px);
+}
+
+.insp-tab-btn.active {
+    background: var(--st-lime);
+    color: #130e20;
+}
+
+.color-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.65rem;
+}
+
+/* Barra de navegación generada que se minimiza suavemente al desplazarse */
+.st-nav-block {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    transition: padding 0.25s ease, box-shadow 0.25s ease;
+}
+
+.st-nav-block.is-compact {
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+
+.st-nav-block.is-compact .st-nav-brand {
+    font-size: 0.95rem !important;
+}
+
+.st-nav-block.is-compact .st-nav-link {
+    font-size: 0.78rem !important;
 }
 
 /* =========================================================================
@@ -581,13 +823,7 @@ body {
     font-size: 0.78rem;
     color: var(--st-muted);
     line-height: 1.42;
-    margin-bottom: 0.45rem;
-}
-
-.stack-option .stack-ex {
-    font-size: 0.74rem;
-    color: #e6d173;
-    display: block;
+    margin-bottom: 0;
 }
 
 .modal-footer {
