@@ -407,13 +407,36 @@ async function calcularPresupuestoEnJava(evento) {
     }
 }
 
+// Muestra u oculta el campo de texto cuando el usuario elige "Otro" en el formulario
+function alternarServicioOtro() {
+    const select = document.getElementById('input-servicio');
+    const campoOtro = document.getElementById('campo-servicio-otro');
+    const inputOtro = document.getElementById('input-servicio-otro');
+    if (!select || !campoOtro || !inputOtro) return;
+
+    const esOtro = select.value === 'otro';
+    campoOtro.classList.toggle('hidden', !esOtro);
+    inputOtro.required = esOtro;
+    if (!esOtro) inputOtro.value = '';
+}
+
 // Formulario de Contacto
 async function enviarFormularioContacto(evento) {
     evento.preventDefault();
+    let servicioSeleccionado = document.getElementById('input-servicio').value;
+    if (servicioSeleccionado === 'otro') {
+        const textoOtro = (document.getElementById('input-servicio-otro')?.value || '').trim();
+        if (!textoOtro) {
+            mostrarToast('Especifica qué proyecto te gustaría crear en el campo "Otro".', 'error');
+            return;
+        }
+        servicioSeleccionado = 'Otro: ' + textoOtro;
+    }
+
     const nuevaSolicitud = {
         nombreCliente: document.getElementById('input-nombre').value,
         email: document.getElementById('input-email').value,
-        servicioInteres: document.getElementById('input-servicio').value,
+        servicioInteres: servicioSeleccionado,
         presupuesto: parseFloat(document.getElementById('input-presupuesto').value),
         mensaje: document.getElementById('input-mensaje').value
     };
@@ -426,6 +449,7 @@ async function enviarFormularioContacto(evento) {
 
     if (respuesta.ok) {
         document.getElementById('form-contacto').reset();
+        alternarServicioOtro();
         mostrarToast('¡Solicitud guardada con éxito! Te contactaremos pronto.', 'success');
     } else {
         let mensajeError = 'No se pudo enviar la solicitud. Verifica los datos e intenta de nuevo.';

@@ -1,0 +1,617 @@
+/* =========================================================================
+   ROLICODE STUDIO — CONSTRUCTOR VISUAL DE PLANTILLAS (PALETA SÓLIDA)
+   ========================================================================= */
+
+:root {
+    --st-bg: #130e20;
+    --st-panel: #1d1530;
+    --st-card: #271D3B;
+    --st-olive: #353B1D;
+    --st-violet: #3C00B9;
+    --st-lime: #96BA00;
+    --st-gold: #BA9800;
+    --st-border: rgba(150, 186, 0, 0.22);
+    --st-text: #f8f7fc;
+    --st-muted: #a99ec2;
+    --st-red: #f87171;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--st-bg);
+    color: var(--st-text);
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* Pantalla de acceso privado */
+.auth-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 440px;
+    background: var(--st-card);
+    border: 2px solid var(--st-lime);
+    border-radius: 16px;
+    padding: 2rem;
+}
+
+.auth-card h1 {
+    font-size: 1.5rem;
+    margin-bottom: 0.45rem;
+}
+
+.auth-card p {
+    color: var(--st-muted);
+    font-size: 0.9rem;
+    margin-bottom: 1.25rem;
+    line-height: 1.5;
+}
+
+.auth-error {
+    color: var(--st-red);
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-top: 0.65rem;
+    min-height: 1.2rem;
+}
+
+/* Barra superior del Studio */
+.studio-topbar {
+    height: 60px;
+    background: var(--st-panel);
+    border-bottom: 2px solid var(--st-border);
+    padding: 0 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+}
+
+.studio-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-weight: 800;
+    font-size: 1.05rem;
+}
+
+.studio-brand img {
+    width: 30px;
+    height: 30px;
+}
+
+.studio-brand span {
+    color: var(--st-lime);
+}
+
+.viewport-switch {
+    display: flex;
+    gap: 0.35rem;
+    background: var(--st-bg);
+    padding: 0.25rem;
+    border-radius: 9px;
+    border: 1px solid var(--st-border);
+}
+
+.vp-btn {
+    background: transparent;
+    color: var(--st-muted);
+    border: none;
+    padding: 0.38rem 0.78rem;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.vp-btn.active {
+    background: var(--st-lime);
+    color: #130e20;
+}
+
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+/* Botones generales */
+.st-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 0.52rem 0.95rem;
+    font-size: 0.83rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.st-btn:hover {
+    transform: translateY(-1px);
+    opacity: 0.95;
+}
+
+.st-btn-primary {
+    background: var(--st-violet);
+    color: #ffffff;
+}
+
+.st-btn-lime {
+    background: var(--st-lime);
+    color: #130e20;
+}
+
+.st-btn-outline {
+    background: var(--st-card);
+    color: var(--st-text);
+    border: 1px solid var(--st-border);
+}
+
+.st-btn-danger {
+    background: rgba(248, 113, 113, 0.18);
+    color: var(--st-red);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+}
+
+/* Layout de 3 columnas del editor */
+.studio-workspace {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr) 310px;
+    min-height: calc(100vh - 60px);
+}
+
+.studio-sidebar {
+    background: var(--st-panel);
+    border-right: 1px solid var(--st-border);
+    padding: 1rem;
+    overflow-y: auto;
+    max-height: calc(100vh - 60px);
+}
+
+.studio-inspector {
+    background: var(--st-panel);
+    border-left: 1px solid var(--st-border);
+    padding: 1rem;
+    overflow-y: auto;
+    max-height: calc(100vh - 60px);
+}
+
+.panel-title {
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--st-lime);
+    margin: 0.9rem 0 0.6rem;
+}
+
+.panel-title:first-child {
+    margin-top: 0;
+}
+
+/* Tarjetas de plantillas y bloques con explicación amigable */
+.template-list,
+.block-library {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.tpl-card,
+.lib-item {
+    background: var(--st-card);
+    border: 1px solid var(--st-border);
+    border-radius: 10px;
+    padding: 0.75rem;
+    cursor: pointer;
+    text-align: left;
+    color: var(--st-text);
+    transition: border-color 0.2s ease, transform 0.15s ease;
+}
+
+.tpl-card:hover,
+.lib-item:hover {
+    border-color: var(--st-lime);
+    transform: translateY(-1px);
+}
+
+.tpl-card.active {
+    border: 2px solid var(--st-lime);
+    background: var(--st-olive);
+}
+
+.tpl-card strong,
+.lib-item strong {
+    display: block;
+    font-size: 0.88rem;
+    margin-bottom: 0.2rem;
+}
+
+.tpl-card small,
+.lib-item small {
+    display: block;
+    font-size: 0.76rem;
+    color: var(--st-muted);
+    line-height: 1.38;
+}
+
+.example-note {
+    display: block;
+    margin-top: 0.3rem;
+    font-size: 0.72rem;
+    color: #e6d173;
+}
+
+/* Lienzo central (Vista Previa Viva) */
+.studio-canvas-area {
+    background: #0d0917;
+    padding: 1.5rem;
+    overflow-y: auto;
+    max-height: calc(100vh - 60px);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+.preview-frame {
+    width: 100%;
+    max-width: 100%;
+    background: #ffffff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65);
+    transition: max-width 0.3s ease;
+}
+
+.preview-frame.vp-tablet {
+    max-width: 768px;
+}
+
+.preview-frame.vp-mobile {
+    max-width: 390px;
+}
+
+/* Contenedor seleccionable de cada bloque en el lienzo */
+.canvas-block {
+    position: relative;
+    outline: 2px solid transparent;
+    transition: outline-color 0.18s ease;
+    cursor: pointer;
+}
+
+.canvas-block:hover {
+    outline: 2px dashed #96BA00;
+    outline-offset: -2px;
+}
+
+.canvas-block.selected {
+    outline: 3px solid #3C00B9;
+    outline-offset: -3px;
+}
+
+.block-toolbar {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 15;
+    display: none;
+    gap: 0.3rem;
+    background: #130e20;
+    padding: 0.25rem;
+    border-radius: 8px;
+    border: 1px solid var(--st-lime);
+}
+
+.canvas-block:hover .block-toolbar,
+.canvas-block.selected .block-toolbar {
+    display: flex;
+}
+
+.tb-mini {
+    background: var(--st-card);
+    color: #ffffff;
+    border: none;
+    border-radius: 5px;
+    padding: 0.22rem 0.48rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.tb-mini:hover {
+    background: var(--st-lime);
+    color: #130e20;
+}
+
+.tb-mini.del:hover {
+    background: var(--st-red);
+    color: #130e20;
+}
+
+/* Manija inferior para estirar el tamaño vertical del bloque con el mouse */
+.resize-handle {
+    position: absolute;
+    left: 50%;
+    bottom: 2px;
+    transform: translateX(-50%);
+    width: 68px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--st-lime);
+    cursor: ns-resize;
+    z-index: 16;
+    display: none;
+    opacity: 0.9;
+}
+
+.canvas-block.selected .resize-handle,
+.canvas-block:hover .resize-handle {
+    display: block;
+}
+
+.range-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.range-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--st-lime);
+    cursor: pointer;
+}
+
+.range-val {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--st-lime);
+    min-width: 46px;
+    text-align: right;
+}
+
+.img-upload-box {
+    border: 1.5px dashed var(--st-border);
+    border-radius: 8px;
+    padding: 0.6rem;
+    background: var(--st-bg);
+    text-align: center;
+}
+
+.img-upload-box img {
+    width: 100%;
+    height: 92px;
+    object-fit: cover;
+    border-radius: 6px;
+    margin-bottom: 0.45rem;
+}
+
+.img-upload-actions {
+    display: flex;
+    gap: 0.4rem;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.studio-free-img {
+    cursor: grab;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+.studio-free-img:active {
+    cursor: grabbing;
+}
+
+/* =========================================================================
+   LIBRERÍA DE ANIMACIONES INTEGRADAS (ESTILO AOS / ANIMATE.CSS)
+   ========================================================================= */
+
+@keyframes stFadeUp {
+    from { opacity: 0; transform: translateY(28px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes stZoomIn {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes stSlideLeft {
+    from { opacity: 0; transform: translateX(-34px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes stFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+}
+
+@keyframes stPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+}
+
+.anim-fade-up { animation: stFadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-zoom-in { animation: stZoomIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-slide-left { animation: stSlideLeft 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-float { animation: stFloat 3.6s ease-in-out infinite; }
+.anim-pulse { animation: stPulse 2.4s ease-in-out infinite; }
+
+/* Campos del Inspector derecho */
+.field-group {
+    margin-bottom: 0.85rem;
+}
+
+.field-group label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--st-muted);
+    margin-bottom: 0.3rem;
+}
+
+.field-group input[type="text"],
+.field-group input[type="number"],
+.field-group textarea,
+.field-group select {
+    width: 100%;
+    padding: 0.52rem 0.7rem;
+    border-radius: 8px;
+    border: 1px solid var(--st-border);
+    background: var(--st-bg);
+    color: var(--st-text);
+    font-size: 0.85rem;
+    font-family: inherit;
+}
+
+.field-group input[type="color"] {
+    width: 100%;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--st-border);
+    background: var(--st-bg);
+    cursor: pointer;
+    padding: 2px;
+}
+
+.color-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+}
+
+.item-editor-box {
+    background: var(--st-card);
+    border: 1px solid var(--st-border);
+    border-radius: 9px;
+    padding: 0.65rem;
+    margin-bottom: 0.6rem;
+}
+
+/* Modal de Exportación y Guía de Librerías */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(10, 6, 18, 0.84);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.2rem;
+}
+
+.modal-box {
+    width: 100%;
+    max-width: 820px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: var(--st-panel);
+    border: 2px solid var(--st-lime);
+    border-radius: 16px;
+    padding: 1.6rem;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid var(--st-border);
+}
+
+.stack-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 0.85rem;
+    margin: 1rem 0 1.4rem;
+}
+
+.stack-option {
+    background: var(--st-card);
+    border: 2px solid var(--st-border);
+    border-radius: 12px;
+    padding: 0.95rem;
+    cursor: pointer;
+    text-align: left;
+    color: var(--st-text);
+    transition: border-color 0.2s ease, transform 0.15s ease;
+}
+
+.stack-option:hover {
+    border-color: var(--st-gold);
+    transform: translateY(-2px);
+}
+
+.stack-option.selected {
+    border-color: var(--st-lime);
+    background: var(--st-olive);
+}
+
+.stack-option h4 {
+    font-size: 0.96rem;
+    margin-bottom: 0.3rem;
+    color: #ffffff;
+}
+
+.stack-option p {
+    font-size: 0.78rem;
+    color: var(--st-muted);
+    line-height: 1.42;
+    margin-bottom: 0.45rem;
+}
+
+.stack-option .stack-ex {
+    font-size: 0.74rem;
+    color: #e6d173;
+    display: block;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+/* Responsivo para tablet y móvil */
+@media (max-width: 1100px) {
+    .studio-workspace {
+        grid-template-columns: 1fr;
+    }
+
+    .studio-sidebar,
+    .studio-inspector,
+    .studio-canvas-area {
+        max-height: none;
+        border: none;
+        border-bottom: 1px solid var(--st-border);
+    }
+
+    .viewport-switch {
+        display: none;
+    }
+}

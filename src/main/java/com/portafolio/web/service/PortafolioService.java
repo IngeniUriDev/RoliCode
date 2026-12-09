@@ -14,7 +14,9 @@ import java.util.Deque;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 // @Service: Le indica a Spring Boot que esta clase es el "Chef" (Lógica de Negocio)
 @Service
@@ -35,6 +37,15 @@ public class PortafolioService {
     // Rate limiting anti-spam por IP: máximo 2 envíos de contacto por hora por IP
     private static final int MAX_ENVIOS_POR_IP_HORA = 2;
     private final ConcurrentHashMap<String, Deque<LocalDateTime>> enviosPorIp = new ConcurrentHashMap<>();
+
+    // Lista blanca de servicios predefinidos + patrones anti-inyección (XSS, SpEL/EL, SQLi)
+    private static final Set<String> SERVICIOS_VALIDOS = Set.of(
+            "landingpage", "onlineStore", "posSystem", "checadorLft2027",
+            "agendaCitas", "redesSociales", "webApi");
+    private static final Pattern PATRON_EMAIL = Pattern.compile("^[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}$");
+    private static final Pattern PATRON_OTRO_SEGURO = Pattern.compile("^[\\p{L}\\p{N}\\s.,\\-()/+:#]{2,80}$");
+    private static final Pattern PATRON_INYECCION = Pattern.compile(
+            "(?i)(<|>|javascript:|vbscript:|on\\w+\\s*=|\\$\\{|#\\{|\\b(union\\s+select|drop\\s+table|delete\\s+from|insert\\s+into|exec\\s*\\(|xp_)\\b|--|/\\*|\\*/)");
 
     // Inyección de Dependencias: Spring conecta el Repository automáticamente
     public PortafolioService(SolicitudContactoRepository solicitudRepository) {
@@ -145,10 +156,18 @@ public class PortafolioService {
         }
 
         String emailLimpio = (nuevaSolicitud.getEmail() != null) ? nuevaSolicitud.getEmail().trim().toLowerCase() : "";
-        if (emailLimpio.isEmpty()) {
-            throw new IllegalArgumentException("El correo electrónico es obligatorio.");
+        if (emailLimpio.isEmpty() || emailLimpio.length() > 120 || !PATRON_EMAIL.matcher(emailLimpio).matches()) {
+            throw new IllegalArgumentException("Ingresa un correo electrónico válido.");
         }
         nuevaSolicitud.setEmail(emailLimpio);
+
+        String nombreLimpio = validarTextoSeguro(nuevaSolicitud.getNombreCliente(), "Nombre / Empresa", 100);
+        String mensajeLimpio = validarTextoSeguro(nuevaSolicitud.getMensaje(), "Detalles del Proyecto", 1000);
+        String servicioLimpio = validarServicioInteres(nuevaSolicitud.getServicioInteres());
+
+        nuevaSolicitud.setNombreCliente(nombreLimpio);
+        nuevaSolicitud.setMensaje(mensajeLimpio);
+        nuevaSolicitud.setServicioInteres(servicioLimpio);
 
         LocalDateTime haceUnaSemana = ahora.minusDays(7);
         long enviosUltimaSemana = solicitudRepository
@@ -171,6 +190,43 @@ public class PortafolioService {
         return guardada;
     }
 
+    // Valida que un texto libre no contenga código malicioso (XSS, expresiones SpEL/EL, SQLi) ni caracteres de control
+    private String validarTextoSeguro(String valor, String nombreCampo, int maxLen) {
+        if (valor == null || valor.trim().isEmpty()) {
+            throw new IllegalArgumentException("El campo " + nombreCampo + " es obligatorio.");
+        }
+        String limpio = valor.trim().replaceAll("[\\p{Cntrl}&&[^\r\n\t]]", "");
+        if (limpio.length() > maxLen) {
+            throw new IllegalArgumentException("El campo " + nombreCampo + " supera el máximo de " + maxLen + " caracteres.");
+        }
+        if (PATRON_INYECCION.matcher(limpio).find()) {
+            throw new IllegalArgumentException("El campo " + nombreCampo + " contiene caracteres o patrones no permitidos por seguridad.");
+        }
+        return limpio;
+    }
+
+    // Valida la lista blanca de servicios o el campo libre "Otro: ..." con caracteres estrictamente permitidos
+    private String validarServicioInteres(String servicio) {
+        if (servicio == null || servicio.trim().isEmpty()) {
+            throw new IllegalArgumentException("Selecciona un servicio o especifica uno en 'Otro'.");
+        }
+        String limpio = servicio.trim();
+        if (SERVICIOS_VALIDOS.contains(limpio)) {
+            return limpio;
+        }
+        if (limpio.startsWith("Otro:")) {
+            String detalle = limpio.substring(5).trim();
+            if (detalle.length() < 2 || detalle.length() > 80) {
+                throw new IllegalArgumentException("En 'Otro', escribe entre 2 y 80 caracteres.");
+            }
+            if (!PATRON_OTRO_SEGURO.matcher(detalle).matches() || PATRON_INYECCION.matcher(detalle).find()) {
+                throw new IllegalArgumentException("El campo 'Otro' solo permite letras, números y signos básicos (sin código ni símbolos peligrosos).");
+            }
+            return "Otro: " + detalle;
+        }
+        throw new IllegalArgumentException("Servicio seleccionado no válido.");
+    }
+
     // Método que pasa cualquier texto por la "licuadora" criptográfica SHA-256 de
     // Java 21
     private String generarHashSHA256(String texto) {
@@ -183,22 +239,16 @@ public class PortafolioService {
         }
     }
 
-    // Método blindado por Uriel: Consultar solicitudes en SQL exigiendo Hash
-    // SHA-256 + Bloqueo de 15 min tras 3 fallos
-    public List<SolicitudContacto> obtenerSolicitudes(String claveIngresada) {
-        // PASO A: Revisar si el sistema está dentro de los 15 minutos de castigo
+    // Validación compartida por Admin y RoliCode Studio: SHA-256 + bloqueo 15 min tras 3 fallos
+    public void validarAccesoPrivado(String claveIngresada) {
         if (bloqueadoHasta != null && LocalDateTime.now().isBefore(bloqueadoHasta)) {
             throw new IllegalStateException(
-                    "Sistema bloqueado temporalmente por seguridad (15 min). Intenta mas tarde.");
+                    "Sistema bloqueado temporalmente por seguridad (15 min). Intenta más tarde.");
         }
 
-        // PASO B: Limpiamos espacios (.trim()) y licuamos la clave para obtener su Hash
-        // SHA-256
         String claveLimpia = (claveIngresada != null) ? claveIngresada.trim() : "";
         String hashIngresado = generarHashSHA256(claveLimpia);
 
-        // PASO C: Si el Hash secreto NO es igual al hashIngresado, sumamos 1 intento
-        // fallido
         if (!HASH_ADMIN_SECRETO.equals(hashIngresado)) {
             intentosFallidos++;
             if (intentosFallidos >= 3) {
@@ -209,10 +259,14 @@ public class PortafolioService {
             throw new IllegalArgumentException("Clave incorrecta. Intentos restantes: " + (3 - intentosFallidos));
         }
 
-        // Si acertó la clave, reiniciamos contadores y entregamos los clientes de
-        // Supabase:
         intentosFallidos = 0;
         bloqueadoHasta = null;
+    }
+
+    // Método blindado por Uriel: Consultar solicitudes en SQL exigiendo Hash
+    // SHA-256 + Bloqueo de 15 min tras 3 fallos
+    public List<SolicitudContacto> obtenerSolicitudes(String claveIngresada) {
+        validarAccesoPrivado(claveIngresada);
         return solicitudRepository.findAll();
     }
 

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>RoliCode Studio — Constructor Visual Privado</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+    <link rel="stylesheet" href="./studio.css?v=3">
+</head>
+
+<body>
+
+    <!-- PANTALLA DE ACCESO PRIVADO (SHA-256) -->
+    <section id="studio-auth-screen" class="auth-screen">
+        <form class="auth-card" onsubmit="iniciarSesionStudio(event)">
+            <div style="display: flex; align-items: center; gap: 0.7rem; margin-bottom: 1rem;">
+                <img src="./favicon.svg" alt="RoliCode" width="36" height="36">
+                <strong>RoliCode <span style="color: var(--st-lime);">Studio</span></strong>
+            </div>
+            <h1>Acceso Privado al Constructor</h1>
+            <p>
+                Esta herramienta es interna y no aparece en el menú público. Ingresa tu clave de administrador para diseñar páginas desde plantillas y descargar su código fuente.
+            </p>
+            <div class="field-group">
+                <label for="studio-clave">Clave de Administrador</label>
+                <input type="password" id="studio-clave" placeholder="Ingresa tu clave secreta" required autocomplete="current-password">
+            </div>
+            <button type="submit" class="st-btn st-btn-lime" style="width: 100%; justify-content: center;">
+                Entrar a RoliCode Studio
+            </button>
+            <div id="studio-auth-error" class="auth-error"></div>
+        </form>
+    </section>
+
+    <!-- ESPACIO DE TRABAJO PRINCIPAL (OCULTO HASTA AUTENTICAR) -->
+    <div id="studio-app" class="hidden">
+        <header class="studio-topbar">
+            <div class="studio-brand">
+                <img src="./favicon.svg" alt="RoliCode">
+                <div>RoliCode <span>Studio</span></div>
+            </div>
+
+            <div class="viewport-switch" role="group" aria-label="Tamaño de vista previa">
+                <button class="vp-btn active" onclick="cambiarViewport('desktop', this)">Escritorio</button>
+                <button class="vp-btn" onclick="cambiarViewport('tablet', this)">Tablet</button>
+                <button class="vp-btn" onclick="cambiarViewport('mobile', this)">Móvil</button>
+            </div>
+
+            <div class="topbar-actions">
+                <button class="st-btn st-btn-outline" onclick="abrirModalExportar()">
+                    Exportar Código (.zip)
+                </button>
+                <button class="st-btn st-btn-danger" onclick="cerrarSesionStudio()">
+                    Salir
+                </button>
+            </div>
+        </header>
+
+        <div class="studio-workspace">
+            <!-- PANEL IZQUIERDO: PLANTILLAS + BLOQUES CON EXPLICACIÓN SENCILLA -->
+            <aside class="studio-sidebar">
+                <div class="panel-title">1. Plantillas Base</div>
+                <div class="template-list" id="lista-plantillas">
+                    <button type="button" class="tpl-card active" data-tpl="landing" onclick="cargarPlantilla('landing', this)">
+                        <strong>Landing Page Comercial</strong>
+                        <small>Página de una sola vista enfocada en presentar un servicio y conseguir clientes rápido.</small>
+                        <span class="example-note">Ejemplo: campaña de anuncios para una agencia o negocio local.</span>
+                    </button>
+                    <button type="button" class="tpl-card" data-tpl="tienda" onclick="cargarPlantilla('tienda', this)">
+                        <strong>Tienda en Línea (E-Commerce)</strong>
+                        <small>Incluye catálogo de productos con precios y un carrito interactivo que suma el total.</small>
+                        <span class="example-note">Ejemplo: venta de ropa, accesorios o comida a domicilio.</span>
+                    </button>
+                    <button type="button" class="tpl-card" data-tpl="corporativo" onclick="cargarPlantilla('corporativo', this)">
+                        <strong>Sitio Corporativo / Consultorio</strong>
+                        <small>Estructura formal para explicar quién eres, qué ofreces y agendar contacto directo.</small>
+                        <span class="example-note">Ejemplo: despacho contable, clínica dental o empresa industrial.</span>
+                    </button>
+                </div>
+
+                <div class="panel-title">2. Agregar Bloques (Componentes)</div>
+                <div class="block-library">
+                    <button type="button" class="lib-item" onclick="agregarBloque('hero')">
+                        <strong>+ Portada (Hero)</strong>
+                        <small>La primera pantalla que ve el visitante: título grande, subtítulo y botón principal.</small>
+                        <span class="example-note">Ejemplo: "Transforma tu sonrisa hoy" + botón "Agendar cita".</span>
+                    </button>
+                    <button type="button" class="lib-item" onclick="agregarBloque('features')">
+                        <strong>+ Beneficios / Servicios</strong>
+                        <small>Tarjetas en columnas para explicar en pocas palabras por qué elegir tu negocio.</small>
+                        <span class="example-note">Ejemplo: "Envío 24h", "Garantía real", "Soporte directo".</span>
+                    </button>
+                    <button type="button" class="lib-item" onclick="agregarBloque('catalog')">
+                        <strong>+ Catálogo con Carrito</strong>
+                        <small>Muestra productos con precio, foto y permite sumarlos a un pedido.</small>
+                        <span class="example-note">Ejemplo: tenis, pasteles o refacciones con botón "Agregar".</span>
+                    </button>
+                    <button type="button" class="lib-item" onclick="agregarBloque('gallery')">
+                        <strong>+ Galería de Imágenes</strong>
+                        <small>Cuadrícula visual para subir o pegar fotos de tu negocio, trabajos o menú.</small>
+                        <span class="example-note">Ejemplo: fotos de platillos, proyectos terminados o instalaciones.</span>
+                    </button>
+                    <button type="button" class="lib-item" onclick="agregarBloque('cta')">
+                        <strong>+ Llamado a la Acción (CTA)</strong>
+                        <small>Franja destacada pensada para que el cliente te escriba por WhatsApp o cotice.</small>
+                        <span class="example-note">Ejemplo: "¿Listo para empezar? Escríbenos ahora".</span>
+                    </button>
+                    <button type="button" class="lib-item" onclick="agregarBloque('footer')">
+                        <strong>+ Pie de Página (Footer)</strong>
+                        <small>Cierre profesional con nombre de marca, derechos y datos breves de contacto.</small>
+                        <span class="example-note">Ejemplo: "© 2026 Mi Negocio • Toluca, México".</span>
+                    </button>
+                </div>
+            </aside>
+
+            <!-- PANEL CENTRAL: LIENZO DE VISTA PREVIA INTERACTIVA -->
+            <main class="studio-canvas-area">
+                <div id="preview-frame" class="preview-frame"></div>
+            </main>
+
+            <!-- PANEL DERECHO: ESTILO GLOBAL + EDITOR DEL BLOQUE SELECCIONADO -->
+            <aside class="studio-inspector">
+                <div class="panel-title">Estilo Global del Proyecto</div>
+                <div class="field-group">
+                    <label for="proj-name">Nombre del Sitio / Negocio</label>
+                    <input type="text" id="proj-name" oninput="actualizarGlobal('siteName', this.value)">
+                </div>
+                <div class="field-group">
+                    <label>Paleta de Colores (Sólidos)</label>
+                    <div class="color-row">
+                        <div>
+                            <label for="col-primary" style="font-size: 0.7rem;">Principal</label>
+                            <input type="color" id="col-primary" oninput="actualizarGlobal('primary', this.value)">
+                        </div>
+                        <div>
+                            <label for="col-accent" style="font-size: 0.7rem;">Acento</label>
+                            <input type="color" id="col-accent" oninput="actualizarGlobal('accent', this.value)">
+                        </div>
+                        <div>
+                            <label for="col-bg" style="font-size: 0.7rem;">Fondo</label>
+                            <input type="color" id="col-bg" oninput="actualizarGlobal('bg', this.value)">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-title">Propiedades del Bloque</div>
+                <div id="inspector-bloque">
+                    <p style="font-size: 0.84rem; color: var(--st-muted);">
+                        Haz clic en cualquier sección del centro para editar sus textos, botones o productos.
+                    </p>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- MODAL DE EXPORTACIÓN CON GUÍA CLARA DE CADA LIBRERÍA / FRAMEWORK -->
+    <div id="modal-exportar" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div>
+                    <h2 style="font-size: 1.25rem;">Descargar Código Fuente (.zip)</h2>
+                    <p style="font-size: 0.84rem; color: var(--st-muted); margin-top: 0.2rem;">
+                        Elige la tecnología que mejor se adapte a tu cliente. Aquí te explicamos qué hace cada una sin tecnicismos:
+                    </p>
+                </div>
+                <button type="button" class="st-btn st-btn-danger" onclick="cerrarModalExportar()">Cerrar</button>
+            </div>
+
+            <div class="stack-grid" id="stack-selector">
+                <button type="button" class="stack-option selected" data-stack="html" onclick="seleccionarStack('html', this)">
+                    <h4>HTML5 + CSS3 + JS Puro</h4>
+                    <p>Los 3 bloques básicos de la web: estructura (HTML), diseño (CSS) e interactividad (JS). No requiere instalar nada para abrirlo.</p>
+                    <span class="stack-ex">Ejemplo: ideal para páginas rápidas que subes directo a cualquier hosting básico o abres con doble clic.</span>
+                </button>
+
+                <button type="button" class="stack-option" data-stack="bootstrap" onclick="seleccionarStack('bootstrap', this)">
+                    <h4>Bootstrap 5</h4>
+                    <p>Librería de diseño lista para usar que acomoda columnas, botones y tarjetas automáticamente en celular, tablet y PC.</p>
+                    <span class="stack-ex">Ejemplo: muy usado en sistemas administrativos y sitios corporativos donde buscas velocidad y diseño estándar.</span>
+                </button>
+
+                <button type="button" class="stack-option" data-stack="react" onclick="seleccionarStack('react', this)">
+                    <h4>React (Vite)</h4>
+                    <p>Librería creada por Meta para dividir la página en piezas reutilizables (componentes) que actualizan datos sin recargar el navegador.</p>
+                    <span class="stack-ex">Ejemplo: tiendas modernas, paneles de control o aplicaciones web interactivas como Instagram o Airbnb.</span>
+                </button>
+
+                <button type="button" class="stack-option" data-stack="react-ts" onclick="seleccionarStack('react-ts', this)">
+                    <h4>React + TypeScript (Vite)</h4>
+                    <p>Combina React con <strong>TypeScript</strong>, que funciona como un corrector inteligente: avisa si un dato está mal escrito antes de publicar.</p>
+                    <span class="stack-ex">Ejemplo: proyectos empresariales o en equipo donde evitar errores en precios, pedidos o formularios es clave.</span>
+                </button>
+
+                <button type="button" class="stack-option" data-stack="vue" onclick="seleccionarStack('vue', this)">
+                    <h4>Vue 3 (Vite)</h4>
+                    <p>Framework progresivo muy fácil de leer que separa claramente HTML, lógica y estilos dentro de cada archivo <code>.vue</code>.</p>
+                    <span class="stack-ex">Ejemplo: catálogos interactivos, portales de clientes y apps ligeras rápidas de mantener.</span>
+                </button>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="st-btn st-btn-outline" onclick="cerrarModalExportar()">Cancelar</button>
+                <button type="button" class="st-btn st-btn-lime" onclick="descargarProyectoZip()">
+                    Descargar Proyecto (.zip)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="./studio.js?v=3"></script></script>
+</body>
+
+</html>

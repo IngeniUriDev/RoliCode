@@ -98,6 +98,19 @@ public class PortafolioController {
         }
     }
 
+    // Endpoint privado para desbloquear RoliCode Studio (/studio.html) con clave SHA-256
+    @PostMapping("/studio/auth")
+    public ResponseEntity<?> autenticarStudio(@RequestBody Map<String, String> payload) {
+        try {
+            portafolioService.validarAccesoPrivado(payload.get("clave"));
+            return ResponseEntity.ok(Map.of("autorizado", true));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("error", e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", e.getMessage()));
+        }
+    }
+
     // Endpoint 6 (Cumplimiento Legal ARCO/GDPR): Baja de correo electrónico ->
     // DELETE /api/portafolio/contacto/baja?email=...
     @DeleteMapping("/contacto/baja")

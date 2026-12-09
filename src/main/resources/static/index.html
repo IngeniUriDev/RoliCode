@@ -686,7 +686,7 @@
                     </div>
                     <div>
                         <label for="input-servicio">Servicio o Producto de Interés</label>
-                        <select id="input-servicio">
+                        <select id="input-servicio" onchange="alternarServicioOtro()">
                             <option value="landingpage">Landing Page Profesional</option>
                             <option value="onlineStore">Tienda en Línea (E-Commerce)</option>
                             <option value="posSystem">Sistema de Inventario y Punto de Venta (POS)</option>
@@ -694,12 +694,18 @@
                             <option value="agendaCitas">Agenda de Citas y Reservas Online</option>
                             <option value="redesSociales">Publicidad en Redes Sociales</option>
                             <option value="webApi">Desarrollo e Integración de APIs</option>
+                            <option value="otro">Otro (Especificar proyecto a medida)</option>
                         </select>
                     </div>
                     <div>
                         <label for="input-presupuesto">Presupuesto Estimado ($ MXN)</label>
                         <input type="number" id="input-presupuesto" placeholder="Ej. 3500" step="0.01" required>
                     </div>
+                </div>
+                <div id="campo-servicio-otro" class="hidden" style="margin-bottom: 1rem;">
+                    <label for="input-servicio-otro">¿Qué proyecto o sistema te gustaría crear?</label>
+                    <input type="text" id="input-servicio-otro" maxlength="80"
+                        placeholder="Ej. Sistema de citas médicas, App móvil, ERP interno...">
                 </div>
                 <div>
                     <label for="input-mensaje">Detalles del Proyecto</label>
@@ -814,7 +820,7 @@
         </div>
     </div>
 
-    <script src="./app.js?v=22"></script>
+    <script src="./app.js?v=23"></script>
 </body>
 
 </html>

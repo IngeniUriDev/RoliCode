@@ -97,14 +97,29 @@
                         </div>
                     `;
                 } else {
-                    contenedor.innerHTML = solicitudes.map(sol => `
-                        <div class="card">
-                            <span class="card-code">Ticket SQL #${sol.id} • ${sol.servicioInteres}</span>
-                            <h3>${sol.nombreCliente} (${sol.email})</h3>
-                            <p>${sol.mensaje}</p>
-                            <span class="status-tag status-ready">Presupuesto: $${sol.presupuesto} MXN</span>
-                        </div>
-                    `).join('');
+                    // Construcción segura con textContent (evita XSS almacenado al renderizar entradas de usuarios)
+                    contenedor.innerHTML = '';
+                    solicitudes.forEach(sol => {
+                        const card = document.createElement('div');
+                        card.className = 'card';
+
+                        const code = document.createElement('span');
+                        code.className = 'card-code';
+                        code.textContent = `Ticket SQL #${sol.id} • ${sol.servicioInteres || ''}`;
+
+                        const h3 = document.createElement('h3');
+                        h3.textContent = `${sol.nombreCliente || ''} (${sol.email || ''})`;
+
+                        const p = document.createElement('p');
+                        p.textContent = sol.mensaje || '';
+
+                        const tag = document.createElement('span');
+                        tag.className = 'status-tag status-ready';
+                        tag.textContent = `Presupuesto: $${sol.presupuesto ?? 0} MXN`;
+
+                        card.append(code, h3, p, tag);
+                        contenedor.appendChild(card);
+                    });
                 }
             } else {
                 const errData = await res.json().catch(() => ({}));
