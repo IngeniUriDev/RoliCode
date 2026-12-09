@@ -106,11 +106,16 @@ async function iniciarSesionStudio(evento) {
     errorEl.textContent = '';
 
     try {
-        const res = await fetch('/api/portafolio/studio/auth', {
+        let res = await fetch('/api/portafolio/studio/auth', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ clave })
         });
+
+        // Fallback automático si Railway aún tiene un despliegue anterior sin /studio/auth
+        if (res.status === 404) {
+            res = await fetch(`/api/portafolio/contacto?clave=${encodeURIComponent(clave)}`);
+        }
 
         if (res.ok) {
             sessionStorage.setItem('rolicode_studio_ok', '1');
