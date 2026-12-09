@@ -158,7 +158,7 @@ async function cargarDatosDesdeSpringBoot() {
                 cont.innerHTML = servicios.map(s => {
                     const icono = ICONOS_SERVICIO[s.codigo] || ICONO_SERVICIO_DEFAULT;
                     return `
-                        <div class="card service-card" onclick="alternarDetalleServicio(${s.id}, this)">
+                        <div class="card service-card" data-act="servicio" data-arg="${s.id}">
                             <div class="service-top">
                                 <div class="service-icon">${icono}</div>
                                 <span class="service-chevron">▼</span>
@@ -186,7 +186,7 @@ async function cargarDatosDesdeSpringBoot() {
             const contDemos = document.getElementById('contenedor-demos');
             if (contDemos && demos.length > 0) {
                 contDemos.innerHTML = demos.map(d => `
-                    <div class="card" style="cursor: pointer;" onclick="seleccionarDemo(${d.id}, ${d.activo})">
+                    <div class="card" style="cursor: pointer;" data-act="demo" data-arg="${d.id}" data-active="${d.activo}">
                         <span class="card-code">Demo #${d.id} • Interactivo</span>
                         <h3>${d.nombre}</h3>
                         <p>${d.descripcion}</p>
@@ -515,10 +515,10 @@ function pintarTablaProductos(productos) {
             <td>
                 <div class="action-group">
                     <input type="number" id="qty-${p.id}" class="qty-input" value="1" min="1">
-                    <button class="btn-sm btn-in" onclick="ejecutarMovimiento(${p.id}, 'entrada')">+ Entrada</button>
-                    <button class="btn-sm btn-out" onclick="ejecutarMovimiento(${p.id}, 'salida')">- Salida</button>
-                    <button class="btn-sm btn-sell" onclick="ejecutarMovimiento(${p.id}, 'venta')">Vender</button>
-                    <button class="btn-sm btn-del" onclick="eliminarProducto(${p.id})" title="Eliminar producto">Eliminar</button>
+                    <button class="btn-sm btn-in" data-act="mov" data-arg="${p.id}" data-tipo="entrada">+ Entrada</button>
+                    <button class="btn-sm btn-out" data-act="mov" data-arg="${p.id}" data-tipo="salida">- Salida</button>
+                    <button class="btn-sm btn-sell" data-act="mov" data-arg="${p.id}" data-tipo="venta">Vender</button>
+                    <button class="btn-sm btn-del" data-act="del-prod" data-arg="${p.id}" title="Eliminar producto">Eliminar</button>
                 </div>
             </td>
         </tr>
@@ -765,7 +765,7 @@ function abrirModalLegal(seccion) {
         titulo.textContent = 'Baja de Correos y Eliminación de Datos (Derecho al Olvido)';
         contenido.innerHTML = `
             <p style="margin-bottom: 0.75rem;">Si enviaste una solicitud de cotización y deseas eliminar tus registros de nuestra base de datos SQL, ingresa tu correo:</p>
-            <form onsubmit="ejecutarBajaDeCorreo(event)" style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+            <form data-submit="baja-correo" style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
                 <input type="email" id="input-email-baja" placeholder="Ingresa tu correo registrado (ej. ana@empresa.com)" style="max-width: 340px;" required>
                 <button type="submit" class="btn-sm btn-del" style="padding: 0.6rem 1.1rem;">Dar de Baja mi Correo</button>
             </form>
@@ -1075,3 +1075,52 @@ inicializarEfectosScroll();
 inicializarScrollReveal();
 activarSpotlightTarjetas();
 cargarDatosDesdeSpringBoot();
+
+
+// =========================================================================
+// DELEGACIÓN DE EVENTOS (100% COMPATIBLE CON CSP ESTRICTO script-src 'self')
+// =========================================================================
+
+document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    const act = el.dataset.act;
+    const arg = el.dataset.arg;
+
+    if (el.tagName === 'A' && el.getAttribute('href') === '#') {
+        e.preventDefault();
+    }
+
+    if (act === 'tab') mostrarPestana(arg, el);
+    else if (act === 'goto') irAPestana(arg);
+    else if (act === 'theme') alternarTemaPrincipal();
+    else if (act === 'crecimiento') entrarACrecimiento(document.querySelector('.hero-img'));
+    else if (act === 'servicio') alternarDetalleServicio(Number(arg), el);
+    else if (act === 'flip') voltearTarjetaProceso(el);
+    else if (act === 'blog-filter') filtrarBlog(arg, el);
+    else if (act === 'blog-read') leerArticuloBlog(arg);
+    else if (act === 'blog-close') cerrarArticuloBlog();
+    else if (act === 'legal') abrirModalLegal(arg);
+    else if (act === 'legal-close') cerrarModalLegal();
+    else if (act === 'cookies') aceptarCookies(arg);
+    else if (act === 'mov') ejecutarMovimiento(Number(arg), el.dataset.tipo);
+    else if (act === 'del-prod') eliminarProducto(Number(arg));
+});
+
+document.addEventListener('keydown', (e) => {
+    const el = e.target.closest('[data-act="flip"]');
+    if (el) manejarTeclaFlip(e, el);
+});
+
+document.addEventListener('change', (e) => {
+    if (e.target.matches('[data-change="servicio-otro"]')) {
+        alternarServicioOtro();
+    }
+});
+
+document.addEventListener('submit', (e) => {
+    const form = e.target.closest('[data-submit]');
+    if (!form) return;
+    if (form.dataset.submit === 'contacto') enviarFormularioContacto(e);
+    else if (form.dataset.submit === 'baja-correo') ejecutarBajaDeCorreo(e);
+});

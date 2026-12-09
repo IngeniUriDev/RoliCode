@@ -22,7 +22,7 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
         // y bloquea cualquier intento de incrustar tu sitio dentro de un iframe malicioso (frame-ancestors 'none')
         response.setHeader("Content-Security-Policy",
                 "default-src 'self'; " +
-                "script-src 'self' 'unsafe-inline'; " +
+                "script-src 'self'; " +
                 "style-src 'self' 'unsafe-inline'; " +
                 "img-src 'self' data:; " +
                 "font-src 'self'; " +

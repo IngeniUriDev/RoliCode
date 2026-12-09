@@ -507,7 +507,7 @@ function iniciarResizeBloque(evento, id) {
     if (!b) return;
     bloqueSeleccionadoId = id;
 
-    const canvasBlock = evento.currentTarget.closest('.canvas-block');
+    const canvasBlock = (evento._target || evento.currentTarget).closest('.canvas-block');
     const seccionEl = canvasBlock?.querySelector('section, footer');
     const startY = evento.clientY;
     const startPad = Number(b.paddingY || 46);
@@ -544,11 +544,11 @@ function iniciarDragImagenBloque(evento, id) {
     if (bloqueSeleccionadoId !== id) {
         bloqueSeleccionadoId = id;
         document.querySelectorAll('.canvas-block.selected').forEach(el => el.classList.remove('selected'));
-        evento.currentTarget.closest('.canvas-block')?.classList.add('selected');
+        (evento._target || evento.currentTarget).closest('.canvas-block')?.classList.add('selected');
         renderInspector();
     }
 
-    const imgEl = evento.currentTarget;
+    const imgEl = (evento._target || evento.currentTarget);
     const contenedor = imgEl.closest('.canvas-block');
     const rect = contenedor.getBoundingClientRect();
     const startClientX = evento.clientX;
@@ -598,11 +598,11 @@ function iniciarDragCuadroTexto(evento, id, boxIdx) {
     if (bloqueSeleccionadoId !== id) {
         bloqueSeleccionadoId = id;
         document.querySelectorAll('.canvas-block.selected').forEach(el => el.classList.remove('selected'));
-        evento.currentTarget.closest('.canvas-block')?.classList.add('selected');
+        (evento._target || evento.currentTarget).closest('.canvas-block')?.classList.add('selected');
         renderInspector();
     }
 
-    const boxEl = evento.currentTarget;
+    const boxEl = (evento._target || evento.currentTarget);
     const cx = b.boxes[boxIdx];
     const startClientX = evento.clientX;
     const startClientY = evento.clientY;
@@ -643,11 +643,11 @@ function iniciarDragElementoLibre(evento, blockId, elemIdx) {
     if (bloqueSeleccionadoId !== blockId) {
         bloqueSeleccionadoId = blockId;
         document.querySelectorAll('.canvas-block.selected').forEach(el => el.classList.remove('selected'));
-        evento.currentTarget.closest('.canvas-block')?.classList.add('selected');
+        (evento._target || evento.currentTarget).closest('.canvas-block')?.classList.add('selected');
         renderInspector();
     }
 
-    const domEl = evento.currentTarget;
+    const domEl = (evento._target || evento.currentTarget);
     const stage = domEl.closest('section');
     const rect = stage.getBoundingClientRect();
     const item = b.elements[elemIdx];
@@ -682,11 +682,11 @@ function iniciarDragFormaBloque(evento, blockId, shapeIdx) {
     if (bloqueSeleccionadoId !== blockId) {
         bloqueSeleccionadoId = blockId;
         document.querySelectorAll('.canvas-block.selected').forEach(el => el.classList.remove('selected'));
-        evento.currentTarget.closest('.canvas-block')?.classList.add('selected');
+        (evento._target || evento.currentTarget).closest('.canvas-block')?.classList.add('selected');
         renderInspector();
     }
 
-    const domEl = evento.currentTarget;
+    const domEl = (evento._target || evento.currentTarget);
     const stage = domEl.closest('.canvas-block');
     const rect = stage.getBoundingClientRect();
     const sh = b.shapes[shapeIdx];
@@ -719,7 +719,7 @@ function iniciarResizeElementoLibre(evento, blockId, elemIdx, modo) {
     if (!b || !b.elements || !b.elements[elemIdx]) return;
 
     const item = b.elements[elemIdx];
-    const domEl = evento.currentTarget.parentElement;
+    const domEl = (evento._target || evento.currentTarget).parentElement;
     const startX = evento.clientX;
     const startY = evento.clientY;
     const startW = Number(item.width || domEl.offsetWidth || 220);
@@ -777,7 +777,7 @@ function iniciarResizeFormaBloque(evento, blockId, shapeIdx, modo) {
     if (!b || !b.shapes || !b.shapes[shapeIdx]) return;
 
     const sh = b.shapes[shapeIdx];
-    const domEl = evento.currentTarget.parentElement;
+    const domEl = (evento._target || evento.currentTarget).parentElement;
     const startX = evento.clientX;
     const startY = evento.clientY;
     const startW = Number(sh.w || 120);
@@ -812,7 +812,7 @@ function iniciarResizeCapaImagen(evento, blockId) {
     const b = proyecto?.blocks.find(x => x.id === blockId);
     if (!b || !b.image) return;
 
-    const wrapEl = evento.currentTarget.parentElement;
+    const wrapEl = (evento._target || evento.currentTarget).parentElement;
     const stage = wrapEl.closest('.canvas-block');
     const stageW = Math.max(stage.getBoundingClientRect().width, 1);
     const startX = evento.clientX;
@@ -842,7 +842,7 @@ function iniciarResizeBotonBloque(evento, blockId) {
     const b = proyecto?.blocks.find(x => x.id === blockId);
     if (!b) return;
 
-    const btnWrap = evento.currentTarget.parentElement;
+    const btnWrap = (evento._target || evento.currentTarget).parentElement;
     const btnEl = btnWrap.querySelector('a, button');
     const startX = evento.clientX;
     const startY = evento.clientY;
@@ -876,7 +876,7 @@ function iniciarResizeCuadroTextoBloque(evento, blockId, boxIdx, modo) {
     if (!b || !b.boxes || !b.boxes[boxIdx]) return;
 
     const cx = b.boxes[boxIdx];
-    const boxEl = evento.currentTarget.parentElement;
+    const boxEl = (evento._target || evento.currentTarget).parentElement;
     const gridEl = boxEl.parentElement;
     const stageW = Math.max(gridEl.parentElement.getBoundingClientRect().width, 1);
     const startX = evento.clientX;
@@ -914,7 +914,7 @@ function iniciarResizeImagenCard(evento, blockId, itemIdx) {
     if (!b || !b.items || !b.items[itemIdx]) return;
 
     const it = b.items[itemIdx];
-    const wrapEl = evento.currentTarget.parentElement;
+    const wrapEl = (evento._target || evento.currentTarget).parentElement;
     const imgEl = wrapEl.querySelector('img');
     const startY = evento.clientY;
     const startH = Number(it.imgH || imgEl?.offsetHeight || 160);
@@ -1042,7 +1042,7 @@ function claseAnimacion(anim) {
 function renderCapaImagenBloque(b, esPreview = true) {
     if (!b.image) return '';
     const op = (Number(b.imgOpacity ?? 100) / 100).toFixed(2);
-    const dragAttr = esPreview ? ` class="studio-free-img" title="Arrastra para mover la imagen" onmousedown="iniciarDragImagenBloque(event, '${b.id}')"` : '';
+    const dragAttr = esPreview ? ` class="studio-free-img" title="Arrastra para mover la imagen" data-st-down="drag-img" data-a="${b.id}"` : '';
 
     if (b.imgLayer === 'background') {
         return `<img src="${escHtml(b.image)}" alt=""${dragAttr} style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:${b.imgX}% ${b.imgY}%; opacity:${op}; z-index:0; pointer-events:${esPreview ? 'auto' : 'none'};">`;
@@ -1051,7 +1051,7 @@ function renderCapaImagenBloque(b, esPreview = true) {
     const zIndex = b.imgLayer === 'behind' ? 1 : 6;
     const rad = `${b.radius}px`;
     if (esPreview) {
-        return `<div class="studio-img-wrap" title="Arrastra para mover • Esquina verde para escalar sin deformar" onmousedown="iniciarDragImagenBloque(event, '${b.id}')" style="position:absolute; left:${b.imgX}%; top:${b.imgY}%; transform:translate(-50%, -50%); width:${b.imgScale}%; opacity:${op}; z-index:${zIndex};"><img src="${escHtml(b.image)}" alt="" style="border-radius:${rad};"><span class="st-handle st-handle-se" title="Escalar proporcionalmente" onmousedown="iniciarResizeCapaImagen(event, '${b.id}')"></span></div>`;
+        return `<div class="studio-img-wrap" title="Arrastra para mover • Esquina verde para escalar sin deformar" data-st-down="drag-img" data-a="${b.id}" style="position:absolute; left:${b.imgX}%; top:${b.imgY}%; transform:translate(-50%, -50%); width:${b.imgScale}%; opacity:${op}; z-index:${zIndex};"><img src="${escHtml(b.image)}" alt="" style="border-radius:${rad};"><span class="st-handle st-handle-se" title="Escalar proporcionalmente" data-st-down="resize-capa-img" data-a="${b.id}"></span></div>`;
     }
     return `<img src="${escHtml(b.image)}" alt="" style="position:absolute; left:${b.imgX}%; top:${b.imgY}%; transform:translate(-50%, -50%); width:${b.imgScale}%; height:auto; border-radius:${rad}; opacity:${op}; z-index:${zIndex};">`;
 }
@@ -1063,7 +1063,7 @@ function renderFormasBloque(b, esPreview = true) {
         const op = (Number(sh.opacity ?? 100) / 100).toFixed(2);
         const z = sh.layer === 'front' ? 7 : 1;
         const dragAttr = esPreview
-            ? ` class="studio-free-box" title="Arrastra para mover la forma" onmousedown="iniciarDragFormaBloque(event, '${b.id}', ${idx})"`
+            ? ` class="studio-free-box" title="Arrastra para mover la forma" data-st-down="drag-shape" data-a="${b.id}" data-b="${idx}"`
             : '';
         let extra = `border-radius:10px;`;
         if (sh.shape === 'circle') extra = `border-radius:50%;`;
@@ -1077,7 +1077,7 @@ function renderFormasBloque(b, esPreview = true) {
             : `border:2px solid ${sh.borderColor || 'transparent'};`;
 
         const handles = esPreview
-            ? `<span class="st-handle st-handle-e" title="Más ancho / más angosto" onmousedown="iniciarResizeFormaBloque(event, '${b.id}', ${idx}, 'e')"></span><span class="st-handle st-handle-se" title="Cambiar tamaño desde esquina" onmousedown="iniciarResizeFormaBloque(event, '${b.id}', ${idx}, 'se')"></span>`
+            ? `<span class="st-handle st-handle-e" title="Más ancho / más angosto" data-st-down="resize-shape" data-a="${b.id}" data-b="${idx}" data-c="e"></span><span class="st-handle st-handle-se" title="Cambiar tamaño desde esquina" data-st-down="resize-shape" data-a="${b.id}" data-b="${idx}" data-c="se"></span>`
             : '';
 
         return `<div${dragAttr} style="position:absolute; left:${sh.x}%; top:${sh.y}%; width:${sh.w}px; height:${sh.h}px; transform:translate(-50%, -50%) rotate(${Number(sh.rotate || 0)}deg); background:${sh.color}; ${borderCss} ${extra} opacity:${op}; z-index:${z};">${handles}</div>`;
@@ -1111,21 +1111,21 @@ function renderBloqueHTML(b, conAnimacion = false) {
             ? `<div style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:80%; max-width:520px; text-align:center; border:1.5px dashed rgba(150,186,0,0.45); border-radius:${rad}; padding:1.5rem; color:${blkMuted}; font-size:0.88rem; pointer-events:none;">Contenedor en blanco libre — agrega textos, botones, imágenes o formas y arrástralos donde quieras.</div>`
             : elems.map((el, idx) => {
                 const pos = `position:absolute; left:${Number(el.x ?? 50)}%; top:${Number(el.y ?? 50)}%; transform:translate(-50%, -50%); z-index:5;`;
-                const drag = `class="studio-free-box" title="Arrastra para mover" onmousedown="iniciarDragElementoLibre(event, '${b.id}', ${idx})"`;
+                const drag = `class="studio-free-box" title="Arrastra para mover" data-st-down="drag-free" data-a="${b.id}" data-b="${idx}"`;
                 if (el.kind === 'text') {
                     const mh = el.minH ? `min-height:${Number(el.minH)}px;` : '';
-                    return `<div ${drag} style="${pos} width:${Number(el.width || 280)}px; ${mh} max-width:92%; background:${el.bg || '#271D3B'}; color:${el.color || blkText}; border:2px solid ${el.borderColor || blkAccent}; border-radius:${rad}; padding:${Number(el.pad || 14)}px; text-align:${el.align || 'left'}; word-wrap:break-word;">${el.title ? `<strong style="display:block;font-size:${Math.round((el.fontSize || 16) * 1.2)}px;margin-bottom:0.35rem;">${escHtml(el.title)}</strong>` : ''}<span style="font-size:${Number(el.fontSize || 16)}px; line-height:1.5; white-space:pre-line;">${escHtml(el.text)}</span><span class="st-handle st-handle-e" title="Más ancho / angosto" onmousedown="iniciarResizeElementoLibre(event, '${b.id}', ${idx}, 'e')"></span><span class="st-handle st-handle-se" title="Cambiar tamaño desde esquina" onmousedown="iniciarResizeElementoLibre(event, '${b.id}', ${idx}, 'se')"></span></div>`;
+                    return `<div ${drag} style="${pos} width:${Number(el.width || 280)}px; ${mh} max-width:92%; background:${el.bg || '#271D3B'}; color:${el.color || blkText}; border:2px solid ${el.borderColor || blkAccent}; border-radius:${rad}; padding:${Number(el.pad || 14)}px; text-align:${el.align || 'left'}; word-wrap:break-word;">${el.title ? `<strong style="display:block;font-size:${Math.round((el.fontSize || 16) * 1.2)}px;margin-bottom:0.35rem;">${escHtml(el.title)}</strong>` : ''}<span style="font-size:${Number(el.fontSize || 16)}px; line-height:1.5; white-space:pre-line;">${escHtml(el.text)}</span><span class="st-handle st-handle-e" title="Más ancho / angosto" data-st-down="resize-free" data-a="${b.id}" data-b="${idx}" data-c="e"></span><span class="st-handle st-handle-se" title="Cambiar tamaño desde esquina" data-st-down="resize-free" data-a="${b.id}" data-b="${idx}" data-c="se"></span></div>`;
                 }
                 if (el.kind === 'button') {
                     const fs = Number(el.btnSize || 15);
                     const py = Math.round(fs * 0.62);
                     const px = Math.round(fs * 1.35);
                     const mwBtn = el.minW ? `min-width:${Number(el.minW)}px; text-align:center;` : '';
-                    return `<a ${drag} href="${escHtml(el.href || '#')}" onclick="event.preventDefault()" style="${pos} display:inline-block; ${mwBtn} background:${el.bg || primary}; color:${el.color || '#ffffff'}; font-size:${fs}px; padding:${py}px ${px}px; border-radius:${rad}; font-weight:700; text-decoration:none; white-space:nowrap;">${escHtml(el.label || 'Botón')}<span class="st-handle st-handle-e" title="Más ancho / angosto" onmousedown="iniciarResizeElementoLibre(event, '${b.id}', ${idx}, 'e')"></span><span class="st-handle st-handle-se" title="Cambiar tamaño del botón" onmousedown="iniciarResizeElementoLibre(event, '${b.id}', ${idx}, 'se')"></span></a>`;
+                    return `<a ${drag} href="${escHtml(el.href || '#')}" data-st-prevent="1" style="${pos} display:inline-block; ${mwBtn} background:${el.bg || primary}; color:${el.color || '#ffffff'}; font-size:${fs}px; padding:${py}px ${px}px; border-radius:${rad}; font-weight:700; text-decoration:none; white-space:nowrap;">${escHtml(el.label || 'Botón')}<span class="st-handle st-handle-e" title="Más ancho / angosto" data-st-down="resize-free" data-a="${b.id}" data-b="${idx}" data-c="e"></span><span class="st-handle st-handle-se" title="Cambiar tamaño del botón" data-st-down="resize-free" data-a="${b.id}" data-b="${idx}" data-c="se"></span></a>`;
                 }
                 if (el.kind === 'image') {
                     return el.src
-                        ? `<div class="studio-img-wrap" title="Arrastra para mover • Esquina verde para escalar sin deformar" onmousedown="iniciarDragElementoLibre(event, '${b.id}', ${idx})" style="${pos} width:${Number(el.width || 220)}px; max-width:92%;"><img src="${escHtml(el.src)}" alt="" style="border-radius:${rad};"><span class="st-handle st-handle-se" title="Escalar proporcionalmente" onmousedown="iniciarResizeElementoLibre(event, '${b.id}', ${idx}, 'se')"></span></div>`
+                        ? `<div class="studio-img-wrap" title="Arrastra para mover • Esquina verde para escalar sin deformar" data-st-down="drag-free" data-a="${b.id}" data-b="${idx}" style="${pos} width:${Number(el.width || 220)}px; max-width:92%;"><img src="${escHtml(el.src)}" alt="" style="border-radius:${rad};"><span class="st-handle st-handle-se" title="Escalar proporcionalmente" data-st-down="resize-free" data-a="${b.id}" data-b="${idx}" data-c="se"></span></div>`
                         : `<div ${drag} style="${pos} padding:0.7rem 1rem; border:1px dashed ${blkAccent}; border-radius:${rad}; color:${blkMuted}; font-size:0.8rem;">Sube una imagen en el panel derecho</div>`;
                 }
                 return '';
@@ -1140,13 +1140,13 @@ function renderBloqueHTML(b, conAnimacion = false) {
     }
 
     if (b.type === 'navbar') {
-        const linksHtml = (b.links || []).map(l => `<a class="st-nav-link" href="${escHtml(l.href)}" onclick="event.preventDefault()" style="color:${blkMuted}; text-decoration:none; font-weight:600; font-size:0.88rem; transition:font-size 0.2s ease;">${escHtml(l.label)}</a>`).join('');
+        const linksHtml = (b.links || []).map(l => `<a class="st-nav-link" href="${escHtml(l.href)}" data-st-prevent="1" style="color:${blkMuted}; text-decoration:none; font-weight:600; font-size:0.88rem; transition:font-size 0.2s ease;">${escHtml(l.label)}</a>`).join('');
         return `
             <nav class="st-nav-block ${animClass}" data-automin="${b.autoMinimize ? '1' : '0'}" style="background:${b.customBg || '#090612'}; color:${blkText}; padding:${b.paddingY}px 1.6rem; border-bottom:2px solid ${blkAccent}; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
                 <strong class="st-nav-brand" style="font-size:1.12rem; color:${blkText}; transition:font-size 0.2s ease;">${escHtml(b.brand || siteName)}</strong>
                 <div style="display:flex; align-items:center; gap:1.1rem; flex-wrap:wrap;">
                     ${linksHtml}
-                    ${b.ctaText ? `<span class="studio-btn-wrap"><a href="${escHtml(b.ctaHref)}" onclick="event.preventDefault()" style="${estiloBotonBloque(b)}">${escHtml(b.ctaText)}</a><span class="st-handle st-handle-se" title="Cambiar tamaño del botón" onmousedown="iniciarResizeBotonBloque(event, '${b.id}')"></span></span>` : ''}
+                    ${b.ctaText ? `<span class="studio-btn-wrap"><a href="${escHtml(b.ctaHref)}" data-st-prevent="1" style="${estiloBotonBloque(b)}">${escHtml(b.ctaText)}</a><span class="st-handle st-handle-se" title="Cambiar tamaño del botón" data-st-down="resize-btn" data-a="${b.id}"></span></span>` : ''}
                 </div>
             </nav>
         `;
@@ -1164,10 +1164,10 @@ function renderBloqueHTML(b, conAnimacion = false) {
                     <h1 style="font-size:2.1rem; line-height:1.18; max-width:680px; margin:0 auto 0.9rem; color:${blkText};">${escHtml(b.title)}</h1>
                     <p style="font-size:1rem; color:${blkMuted}; max-width:580px; margin:0 auto 1.5rem; line-height:1.6;">${escHtml(b.subtitle)}</p>
                     <span class="studio-btn-wrap">
-                        <a href="${escHtml(b.ctaHref)}" onclick="event.preventDefault()" style="${estiloBotonBloque(b)}">
+                        <a href="${escHtml(b.ctaHref)}" data-st-prevent="1" style="${estiloBotonBloque(b)}">
                             ${escHtml(b.ctaText)}
                         </a>
-                        <span class="st-handle st-handle-se" title="Cambiar tamaño del botón" onmousedown="iniciarResizeBotonBloque(event, '${b.id}')"></span>
+                        <span class="st-handle st-handle-se" title="Cambiar tamaño del botón" data-st-down="resize-btn" data-a="${b.id}"></span>
                     </span>
                 </div>
             </section>
@@ -1185,11 +1185,11 @@ function renderBloqueHTML(b, conAnimacion = false) {
             const oy = Number(cx.offsetY || 0);
             const mh = cx.minH ? `min-height:${Number(cx.minH)}px;` : '';
             return `
-            <div class="studio-free-box" title="Arrastra para mover • Pestañas verdes para cambiar tamaño" onmousedown="iniciarDragCuadroTexto(event, '${b.id}', ${idx})" style="position:relative; display:flex; flex-direction:column; height:100%; ${mh} transform:translate3d(${ox}px, ${oy}px, 0); background:${cx.bg || b.customBg || '#271D3B'}; color:${cx.textColor || blkText}; border:2px solid ${cx.borderColor || blkAccent}; border-radius:${rad}; padding:${b.boxPadding}px; text-align:${b.textAlign}; word-wrap:break-word; overflow-wrap:break-word;">
+            <div class="studio-free-box" title="Arrastra para mover • Pestañas verdes para cambiar tamaño" data-st-down="drag-textbox" data-a="${b.id}" data-b="${idx}" style="position:relative; display:flex; flex-direction:column; height:100%; ${mh} transform:translate3d(${ox}px, ${oy}px, 0); background:${cx.bg || b.customBg || '#271D3B'}; color:${cx.textColor || blkText}; border:2px solid ${cx.borderColor || blkAccent}; border-radius:${rad}; padding:${b.boxPadding}px; text-align:${b.textAlign}; word-wrap:break-word; overflow-wrap:break-word;">
                 ${cx.title ? `<h2 style="font-size:${titleSize}px; line-height:1.22; margin:0 0 0.6rem; color:${cx.textColor || blkText};">${escHtml(cx.title)}</h2>` : ''}
                 <p style="font-size:${b.fontSize}px; line-height:1.6; margin:0; color:${cx.mutedColor || blkMuted}; white-space:pre-line; flex:1;">${escHtml(cx.body || '')}</p>
-                <span class="st-handle st-handle-e" title="Más ancho / angosto" onmousedown="iniciarResizeCuadroTextoBloque(event, '${b.id}', ${idx}, 'e')"></span>
-                <span class="st-handle st-handle-se" title="Cambiar tamaño desde esquina" onmousedown="iniciarResizeCuadroTextoBloque(event, '${b.id}', ${idx}, 'se')"></span>
+                <span class="st-handle st-handle-e" title="Más ancho / angosto" data-st-down="resize-textbox" data-a="${b.id}" data-b="${idx}" data-c="e"></span>
+                <span class="st-handle st-handle-se" title="Cambiar tamaño desde esquina" data-st-down="resize-textbox" data-a="${b.id}" data-b="${idx}" data-c="se"></span>
             </div>`;
         }).join('');
         return `
@@ -1207,7 +1207,7 @@ function renderBloqueHTML(b, conAnimacion = false) {
     if (b.type === 'features') {
         const cards = (b.items || []).map((it, idx) => `
             <div style="background:#1e293b; border:1px solid rgba(255,255,255,0.12); border-top:3px solid ${blkAccent}; border-radius:${rad}; overflow:hidden; text-align:left;">
-                ${it.image ? `<div class="studio-card-img-wrap"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 145)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño sin deformar" onmousedown="iniciarResizeImagenCard(event, '${b.id}', ${idx})"></span></div>` : ''}
+                ${it.image ? `<div class="studio-card-img-wrap"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 145)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>` : ''}
                 <div style="padding:1.2rem;">
                     <h3 style="color:${blkText}; font-size:1.05rem; margin-bottom:0.45rem;">${escHtml(it.title)}</h3>
                     <p style="color:${blkMuted}; font-size:0.88rem; line-height:1.5; margin:0;">${escHtml(it.desc)}</p>
@@ -1230,12 +1230,12 @@ function renderBloqueHTML(b, conAnimacion = false) {
     if (b.type === 'catalog') {
         const cards = (b.items || []).map((it, idx) => `
             <div style="background:#1e293b; border:1px solid rgba(255,255,255,0.12); border-radius:${rad}; overflow:hidden; display:flex; flex-direction:column;">
-                ${it.image ? `<div class="studio-card-img-wrap"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 160)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño sin deformar" onmousedown="iniciarResizeImagenCard(event, '${b.id}', ${idx})"></span></div>` : ''}
+                ${it.image ? `<div class="studio-card-img-wrap"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 160)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>` : ''}
                 <div style="padding:1.2rem; display:flex; flex-direction:column; gap:0.5rem; flex:1;">
                     <h3 style="color:${blkText}; font-size:1.05rem; margin:0;">${escHtml(it.title)}</h3>
                     <p style="color:${blkMuted}; font-size:0.86rem; margin:0; flex:1;">${escHtml(it.desc)}</p>
                     <div style="font-size:1.2rem; font-weight:800; color:${blkAccent};">$${Number(it.price || 0).toFixed(2)} MXN</div>
-                    <span class="studio-btn-wrap"><button type="button" style="${estiloBotonBloque(b)}">Agregar al carrito</button><span class="st-handle st-handle-se" title="Cambiar tamaño del botón" onmousedown="iniciarResizeBotonBloque(event, '${b.id}')"></span></span>
+                    <span class="studio-btn-wrap"><button type="button" style="${estiloBotonBloque(b)}">Agregar al carrito</button><span class="st-handle st-handle-se" title="Cambiar tamaño del botón" data-st-down="resize-btn" data-a="${b.id}"></span></span>
                 </div>
             </div>
         `).join('');
@@ -1256,7 +1256,7 @@ function renderBloqueHTML(b, conAnimacion = false) {
         const photos = (b.items || []).map((it, idx) => `
             <figure style="background:#1e293b; border:1px solid rgba(255,255,255,0.12); border-radius:${rad}; overflow:hidden; margin:0;">
                 ${it.image
-                    ? `<div class="studio-card-img-wrap"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 190)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño sin deformar" onmousedown="iniciarResizeImagenCard(event, '${b.id}', ${idx})"></span></div>`
+                    ? `<div class="studio-card-img-wrap"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 190)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>`
                     : `<div style="height:190px; display:flex; align-items:center; justify-content:center; color:#94a3b8; font-size:0.82rem;">Sube o pega una imagen (Ctrl+V)</div>`
                 }
                 <figcaption style="padding:0.65rem 0.85rem; font-size:0.85rem; color:${blkText}; font-weight:600;">${escHtml(it.title)}</figcaption>
@@ -1283,10 +1283,10 @@ function renderBloqueHTML(b, conAnimacion = false) {
                     <h2 style="font-size:1.55rem; margin-bottom:0.5rem; color:${blkText};">${escHtml(b.title)}</h2>
                     <p style="font-size:0.95rem; color:${blkMuted}; max-width:560px; margin:0 auto 1.25rem;">${escHtml(b.subtitle)}</p>
                     <span class="studio-btn-wrap">
-                        <a href="${escHtml(b.buttonHref)}" onclick="event.preventDefault()" style="${estiloBotonBloque(b)}">
+                        <a href="${escHtml(b.buttonHref)}" data-st-prevent="1" style="${estiloBotonBloque(b)}">
                             ${escHtml(b.buttonText)}
                         </a>
-                        <span class="st-handle st-handle-se" title="Cambiar tamaño del botón" onmousedown="iniciarResizeBotonBloque(event, '${b.id}')"></span>
+                        <span class="st-handle st-handle-se" title="Cambiar tamaño del botón" data-st-down="resize-btn" data-a="${b.id}"></span>
                     </span>
                 </div>
             </section>
@@ -1311,14 +1311,14 @@ function renderCanvas(conAnimacion = false) {
     }
 
     frame.innerHTML = proyecto.blocks.map(b => `
-        <div class="canvas-block ${b.id === bloqueSeleccionadoId ? 'selected' : ''}" onclick="seleccionarBloque('${b.id}')">
+        <div class="canvas-block ${b.id === bloqueSeleccionadoId ? 'selected' : ''}" data-st-click="select-block" data-a="${b.id}">
             <div class="block-toolbar">
-                <button type="button" class="tb-mini" title="Subir" onclick="moverBloque('${b.id}', -1, event)">↑</button>
-                <button type="button" class="tb-mini" title="Bajar" onclick="moverBloque('${b.id}', 1, event)">↓</button>
-                <button type="button" class="tb-mini del" title="Eliminar" onclick="eliminarBloque('${b.id}', event)">Eliminar</button>
+                <button type="button" class="tb-mini" title="Subir" data-st-click="move-block" data-a="${b.id}" data-b="-1">↑</button>
+                <button type="button" class="tb-mini" title="Bajar" data-st-click="move-block" data-a="${b.id}" data-b="1">↓</button>
+                <button type="button" class="tb-mini del" title="Eliminar" data-st-click="del-block" data-a="${b.id}">Eliminar</button>
             </div>
             ${renderBloqueHTML(b, conAnimacion && b.id === bloqueSeleccionadoId)}
-            <div class="resize-handle" title="Arrastra arriba o abajo para cambiar el alto" onmousedown="iniciarResizeBloque(event, '${b.id}')"></div>
+            <div class="resize-handle" title="Arrastra arriba o abajo para cambiar el alto" data-st-down="resize-blk" data-a="${b.id}"></div>
         </div>
     `).join('');
 }
@@ -1426,14 +1426,14 @@ function renderControlesTamanoYAnimacion(b) {
             <div class="field-group">
                 <label>Alto / Espaciado Vertical (o arrastra la barra verde inferior)</label>
                 <div class="range-row">
-                    <input type="range" id="range-paddingY" min="16" max="140" value="${b.paddingY}" oninput="actualizarEstiloNum('paddingY', this.value)">
+                    <input type="range" id="range-paddingY" min="16" max="140" value="${b.paddingY}" data-st-input="blk-num" data-a="paddingY" data-b="px">
                     <span class="range-val" id="val-paddingY">${b.paddingY}px</span>
                 </div>
             </div>
             <div class="field-group">
                 <label>Ancho Máximo del Contenido</label>
                 <div class="range-row">
-                    <input type="range" min="520" max="1200" step="20" value="${b.maxWidth}" oninput="actualizarEstiloNum('maxWidth', this.value)">
+                    <input type="range" min="520" max="1200" step="20" value="${b.maxWidth}" data-st-input="blk-num" data-a="maxWidth" data-b="px">
                     <span class="range-val" id="val-maxWidth">${b.maxWidth}px</span>
                 </div>
             </div>
@@ -1441,14 +1441,14 @@ function renderControlesTamanoYAnimacion(b) {
             <div class="field-group">
                 <label>Tamaño de cada Cuadro / Tarjeta</label>
                 <div class="range-row">
-                    <input type="range" min="160" max="360" step="10" value="${b.cardSize}" oninput="actualizarEstiloNum('cardSize', this.value)">
+                    <input type="range" min="160" max="360" step="10" value="${b.cardSize}" data-st-input="blk-num" data-a="cardSize" data-b="px">
                     <span class="range-val" id="val-cardSize">${b.cardSize}px</span>
                 </div>
             </div>` : ''}
             <div class="field-group" style="margin-bottom:0;">
                 <label>Esquinas Redondeadas</label>
                 <div class="range-row">
-                    <input type="range" min="0" max="24" value="${b.radius}" oninput="actualizarEstiloNum('radius', this.value)">
+                    <input type="range" min="0" max="24" value="${b.radius}" data-st-input="blk-num" data-a="radius" data-b="px">
                     <span class="range-val" id="val-radius">${b.radius}px</span>
                 </div>
             </div>
@@ -1457,7 +1457,7 @@ function renderControlesTamanoYAnimacion(b) {
         <div class="item-editor-box" style="margin-bottom:0.9rem;">
             <strong style="display:block; font-size:0.78rem; color:var(--st-lime); margin-bottom:0.45rem;">Animación del Bloque (Librería Integrada)</strong>
             <div class="field-group" style="margin-bottom:0.45rem;">
-                <select onchange="actualizarAnimacionBloque(this.value)">
+                <select data-st-change="blk-anim">
                     <option value="none" ${b.animation === 'none' ? 'selected' : ''}>Sin animación</option>
                     <option value="fade-up" ${b.animation === 'fade-up' ? 'selected' : ''}>Aparecer subiendo (Fade Up)</option>
                     <option value="zoom-in" ${b.animation === 'zoom-in' ? 'selected' : ''}>Acercamiento suave (Zoom In)</option>
@@ -1469,7 +1469,7 @@ function renderControlesTamanoYAnimacion(b) {
             <small id="anim-desc" style="display:block; font-size:0.73rem; color:#e6d173; line-height:1.38; margin-bottom:0.5rem;">
                 ${ANIMACIONES_INFO[b.animation] || ''}
             </small>
-            <button type="button" class="st-btn st-btn-outline" style="width:100%; justify-content:center; padding:0.35rem;" onclick="repetirAnimacionBloque()">
+            <button type="button" class="st-btn st-btn-outline" style="width:100%; justify-content:center; padding:0.35rem;" data-st-click="replay-anim">
                 Probar Animación
             </button>
         </div>
@@ -1481,15 +1481,15 @@ function renderControlesTamanoYAnimacion(b) {
                 <div class="img-upload-actions">
                     <label class="st-btn st-btn-outline" style="padding:0.28rem 0.65rem; font-size:0.74rem; margin:0; cursor:pointer;">
                         Elegir Imagen
-                        <input type="file" accept="image/*" style="display:none;" onchange="subirImagenBloque(this)">
+                        <input type="file" accept="image/*" style="display:none;" data-st-change="upload-blk-img">
                     </label>
-                    ${b.image ? `<button type="button" class="st-btn st-btn-danger" style="padding:0.28rem 0.6rem; font-size:0.74rem;" onclick="quitarImagenBloque()">Quitar</button>` : ''}
+                    ${b.image ? `<button type="button" class="st-btn st-btn-danger" style="padding:0.28rem 0.6rem; font-size:0.74rem;" data-st-click="clear-blk-img">Quitar</button>` : ''}
                 </div>
             </div>
             ${b.image ? `
             <div class="field-group">
                 <label>Ubicación de Capa</label>
-                <select onchange="actualizarCapaImagen(this.value)">
+                <select data-st-change="img-layer">
                     <option value="front" ${b.imgLayer === 'front' ? 'selected' : ''}>Al frente (encima del contenido)</option>
                     <option value="behind" ${b.imgLayer === 'behind' ? 'selected' : ''}>Detrás del texto (posición libre)</option>
                     <option value="background" ${b.imgLayer === 'background' ? 'selected' : ''}>De fondo completo (rellena el bloque)</option>
@@ -1498,14 +1498,14 @@ function renderControlesTamanoYAnimacion(b) {
             <div class="field-group">
                 <label>Posición Horizontal X (o arrastra la foto)</label>
                 <div class="range-row">
-                    <input type="range" id="range-imgX" min="0" max="100" value="${b.imgX}" oninput="actualizarEstiloNum('imgX', this.value, '%')">
+                    <input type="range" id="range-imgX" min="0" max="100" value="${b.imgX}" data-st-input="blk-num" data-a="imgX" data-b="%">
                     <span class="range-val" id="val-imgX">${b.imgX}%</span>
                 </div>
             </div>
             <div class="field-group">
                 <label>Posición Vertical Y</label>
                 <div class="range-row">
-                    <input type="range" id="range-imgY" min="0" max="100" value="${b.imgY}" oninput="actualizarEstiloNum('imgY', this.value, '%')">
+                    <input type="range" id="range-imgY" min="0" max="100" value="${b.imgY}" data-st-input="blk-num" data-a="imgY" data-b="%">
                     <span class="range-val" id="val-imgY">${b.imgY}%</span>
                 </div>
             </div>
@@ -1513,14 +1513,14 @@ function renderControlesTamanoYAnimacion(b) {
             <div class="field-group">
                 <label>Tamaño de la Imagen</label>
                 <div class="range-row">
-                    <input type="range" min="15" max="100" value="${b.imgScale}" oninput="actualizarEstiloNum('imgScale', this.value, '%')">
+                    <input type="range" min="15" max="100" value="${b.imgScale}" data-st-input="blk-num" data-a="imgScale" data-b="%">
                     <span class="range-val" id="val-imgScale">${b.imgScale}%</span>
                 </div>
             </div>` : ''}
             <div class="field-group" style="margin-bottom:0;">
                 <label>Opacidad / Transparencia</label>
                 <div class="range-row">
-                    <input type="range" min="15" max="100" value="${b.imgOpacity}" oninput="actualizarEstiloNum('imgOpacity', this.value, '%')">
+                    <input type="range" min="15" max="100" value="${b.imgOpacity}" data-st-input="blk-num" data-a="imgOpacity" data-b="%">
                     <span class="range-val" id="val-imgOpacity">${b.imgOpacity}%</span>
                 </div>
             </div>` : ''}
@@ -1685,23 +1685,23 @@ function renderPestanaFormas(b) {
         <div class="item-editor-box">
             <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.45rem;">Forma #${i + 1} (${sh.shape}) — arrastra sobre el lienzo</strong>
             <div class="color-grid-2" style="margin-bottom:0.45rem;">
-                <div class="field-group" style="margin:0;"><label>Color</label><input type="color" value="${sh.color}" oninput="actualizarFormaBloque(${i}, 'color', this.value)"></div>
-                <div class="field-group" style="margin:0;"><label>Borde</label><input type="color" value="${sh.borderColor || '#3C00B9'}" oninput="actualizarFormaBloque(${i}, 'borderColor', this.value)"></div>
+                <div class="field-group" style="margin:0;"><label>Color</label><input type="color" value="${sh.color}" data-st-input="shape-field" data-a="${i}" data-b="color"></div>
+                <div class="field-group" style="margin:0;"><label>Borde</label><input type="color" value="${sh.borderColor || '#3C00B9'}" data-st-input="shape-field" data-a="${i}" data-b="borderColor"></div>
             </div>
             <div class="color-grid-2" style="margin-bottom:0.45rem;">
-                <div class="field-group" style="margin:0;"><label>Ancho (px)</label><input type="number" min="8" max="800" value="${sh.w}" oninput="actualizarFormaBloque(${i}, 'w', this.value)"></div>
-                <div class="field-group" style="margin:0;"><label>Alto (px)</label><input type="number" min="2" max="600" value="${sh.h}" oninput="actualizarFormaBloque(${i}, 'h', this.value)"></div>
+                <div class="field-group" style="margin:0;"><label>Ancho (px)</label><input type="number" min="8" max="800" value="${sh.w}" data-st-input="shape-field" data-a="${i}" data-b="w"></div>
+                <div class="field-group" style="margin:0;"><label>Alto (px)</label><input type="number" min="2" max="600" value="${sh.h}" data-st-input="shape-field" data-a="${i}" data-b="h"></div>
             </div>
-            <div class="field-group"><label>Rotación (${sh.rotate}°)</label><input type="range" min="0" max="360" value="${sh.rotate}" oninput="actualizarFormaBloque(${i}, 'rotate', this.value)"></div>
-            <div class="field-group"><label>Opacidad (${sh.opacity}%)</label><input type="range" min="10" max="100" value="${sh.opacity}" oninput="actualizarFormaBloque(${i}, 'opacity', this.value)"></div>
+            <div class="field-group"><label>Rotación (${sh.rotate}°)</label><input type="range" min="0" max="360" value="${sh.rotate}" data-st-input="shape-field" data-a="${i}" data-b="rotate"></div>
+            <div class="field-group"><label>Opacidad (${sh.opacity}%)</label><input type="range" min="10" max="100" value="${sh.opacity}" data-st-input="shape-field" data-a="${i}" data-b="opacity"></div>
             <div class="field-group">
                 <label>Capa</label>
-                <select onchange="actualizarFormaBloque(${i}, 'layer', this.value)">
+                <select data-st-change="shape-field" data-a="${i}" data-b="layer">
                     <option value="behind" ${sh.layer !== 'front' ? 'selected' : ''}>Detrás del contenido</option>
                     <option value="front" ${sh.layer === 'front' ? 'selected' : ''}>Al frente</option>
                 </select>
             </div>
-            <button type="button" class="st-btn st-btn-danger" style="padding:0.24rem 0.55rem;font-size:0.72rem;" onclick="eliminarFormaBloque(${i})">Quitar forma</button>
+            <button type="button" class="st-btn st-btn-danger" style="padding:0.24rem 0.55rem;font-size:0.72rem;" data-st-click="del-shape" data-a="${i}">Quitar forma</button>
         </div>
     `).join('');
 
@@ -1709,12 +1709,12 @@ function renderPestanaFormas(b) {
         <div class="field-group">
             <label>Insertar forma editable en este bloque:</label>
             <div class="shape-palette">
-                <button type="button" class="shape-add-btn" onclick="agregarFormaAlBloque('rect')">Rectángulo</button>
-                <button type="button" class="shape-add-btn" onclick="agregarFormaAlBloque('circle')">Círculo</button>
-                <button type="button" class="shape-add-btn" onclick="agregarFormaAlBloque('pill')">Cápsula</button>
-                <button type="button" class="shape-add-btn" onclick="agregarFormaAlBloque('triangle')">Triángulo</button>
-                <button type="button" class="shape-add-btn" onclick="agregarFormaAlBloque('hexagon')">Hexágono</button>
-                <button type="button" class="shape-add-btn" onclick="agregarFormaAlBloque('line')">Línea</button>
+                <button type="button" class="shape-add-btn" data-st-click="add-shape" data-a="rect">Rectángulo</button>
+                <button type="button" class="shape-add-btn" data-st-click="add-shape" data-a="circle">Círculo</button>
+                <button type="button" class="shape-add-btn" data-st-click="add-shape" data-a="pill">Cápsula</button>
+                <button type="button" class="shape-add-btn" data-st-click="add-shape" data-a="triangle">Triángulo</button>
+                <button type="button" class="shape-add-btn" data-st-click="add-shape" data-a="hexagon">Hexágono</button>
+                <button type="button" class="shape-add-btn" data-st-click="add-shape" data-a="line">Línea</button>
             </div>
         </div>
         ${lista || '<p style="font-size:0.8rem;color:var(--st-muted);">Aún no hay formas en este bloque. Elige una arriba y arrástrala donde quieras.</p>'}
@@ -1755,17 +1755,17 @@ function renderControlesBoton(b) {
             <div class="color-grid-2" style="margin-bottom:0.55rem;">
                 <div class="field-group" style="margin:0;">
                     <label>Color Botón</label>
-                    <input type="color" value="${b.btnBg || proyecto.primary}" oninput="actualizarCampoBloque('btnBg', this.value)">
+                    <input type="color" value="${b.btnBg || proyecto.primary}" data-st-input="blk-field" data-a="btnBg">
                 </div>
                 <div class="field-group" style="margin:0;">
                     <label>Texto Botón</label>
-                    <input type="color" value="${b.btnTextColor || '#ffffff'}" oninput="actualizarCampoBloque('btnTextColor', this.value)">
+                    <input type="color" value="${b.btnTextColor || '#ffffff'}" data-st-input="blk-field" data-a="btnTextColor">
                 </div>
             </div>
             <div class="field-group" style="margin-bottom:0;">
                 <label>Tamaño del Botón</label>
                 <div class="range-row">
-                    <input type="range" min="12" max="24" value="${b.btnSize || 15}" oninput="actualizarEstiloNum('btnSize', this.value, 'px')">
+                    <input type="range" min="12" max="24" value="${b.btnSize || 15}" data-st-input="blk-num" data-a="btnSize" data-b="px">
                     <span class="range-val" id="val-btnSize">${b.btnSize || 15}px</span>
                 </div>
             </div>
@@ -1785,22 +1785,22 @@ function renderPestanaColores(b) {
             <div class="color-grid-2">
                 <div class="field-group">
                     <label>Fondo del Bloque</label>
-                    <input type="color" value="${bgVal}" oninput="actualizarCampoBloque('customBg', this.value)">
+                    <input type="color" value="${bgVal}" data-st-input="blk-field" data-a="customBg">
                 </div>
                 <div class="field-group">
                     <label>Color del Título / Texto</label>
-                    <input type="color" value="${textVal}" oninput="actualizarCampoBloque('textColor', this.value)">
+                    <input type="color" value="${textVal}" data-st-input="blk-field" data-a="textColor">
                 </div>
                 <div class="field-group">
                     <label>Color del Subtítulo</label>
-                    <input type="color" value="${mutedVal}" oninput="actualizarCampoBloque('mutedColor', this.value)">
+                    <input type="color" value="${mutedVal}" data-st-input="blk-field" data-a="mutedColor">
                 </div>
                 <div class="field-group">
                     <label>Borde / Acento</label>
-                    <input type="color" value="${borderVal}" oninput="actualizarCampoBloque('borderColor', this.value)">
+                    <input type="color" value="${borderVal}" data-st-input="blk-field" data-a="borderColor">
                 </div>
             </div>
-            <button type="button" class="st-btn st-btn-outline" style="width:100%; justify-content:center; margin-top:0.35rem; font-size:0.76rem;" onclick="restaurarColoresBloque()">
+            <button type="button" class="st-btn st-btn-outline" style="width:100%; justify-content:center; margin-top:0.35rem; font-size:0.76rem;" data-st-click="reset-colors">
                 Restaurar Colores Globales
             </button>
         </div>
@@ -1818,10 +1818,10 @@ function renderInspector() {
 
     const tabsHtml = `
         <div class="inspector-tabs" role="tablist">
-            <button type="button" class="insp-tab-btn ${pestanaInspector === 'texto' ? 'active' : ''}" onclick="cambiarPestanaInspector('texto')">Texto</button>
-            <button type="button" class="insp-tab-btn ${pestanaInspector === 'colores' ? 'active' : ''}" onclick="cambiarPestanaInspector('colores')">Colores</button>
-            <button type="button" class="insp-tab-btn ${pestanaInspector === 'formas' ? 'active' : ''}" onclick="cambiarPestanaInspector('formas')">Formas</button>
-            <button type="button" class="insp-tab-btn ${pestanaInspector === 'diseno' ? 'active' : ''}" onclick="cambiarPestanaInspector('diseno')">Diseño</button>
+            <button type="button" class="insp-tab-btn ${pestanaInspector === 'texto' ? 'active' : ''}" data-st-click="insp-tab" data-a="texto">Texto</button>
+            <button type="button" class="insp-tab-btn ${pestanaInspector === 'colores' ? 'active' : ''}" data-st-click="insp-tab" data-a="colores">Colores</button>
+            <button type="button" class="insp-tab-btn ${pestanaInspector === 'formas' ? 'active' : ''}" data-st-click="insp-tab" data-a="formas">Formas</button>
+            <button type="button" class="insp-tab-btn ${pestanaInspector === 'diseno' ? 'active' : ''}" data-st-click="insp-tab" data-a="diseno">Diseño</button>
         </div>
     `;
 
@@ -1849,31 +1849,31 @@ function renderInspector() {
                 return `
                     <div class="item-editor-box">
                         <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.4rem;">Cuadro de Texto #${i + 1} (arrastra en el lienzo)</strong>
-                        <div class="field-group"><label>Título</label><input type="text" value="${escHtml(el.title || '')}" oninput="actualizarElementoLibre(${i}, 'title', this.value)"></div>
-                        <div class="field-group"><label>Texto</label><textarea rows="2" oninput="actualizarElementoLibre(${i}, 'text', this.value)">${escHtml(el.text)}</textarea></div>
+                        <div class="field-group"><label>Título</label><input type="text" value="${escHtml(el.title || '')}" data-st-input="free-field" data-a="${i}" data-b="title"></div>
+                        <div class="field-group"><label>Texto</label><textarea rows="2" data-st-input="free-field" data-a="${i}" data-b="text">${escHtml(el.text)}</textarea></div>
                         <div class="color-grid-2" style="margin-bottom:0.45rem;">
-                            <div class="field-group" style="margin:0;"><label>Tamaño letra</label><input type="number" min="12" max="48" value="${el.fontSize || 16}" oninput="actualizarElementoLibre(${i}, 'fontSize', this.value)"></div>
-                            <div class="field-group" style="margin:0;"><label>Ancho (px)</label><input type="number" min="120" max="800" value="${el.width || 280}" oninput="actualizarElementoLibre(${i}, 'width', this.value)"></div>
+                            <div class="field-group" style="margin:0;"><label>Tamaño letra</label><input type="number" min="12" max="48" value="${el.fontSize || 16}" data-st-input="free-field" data-a="${i}" data-b="fontSize"></div>
+                            <div class="field-group" style="margin:0;"><label>Ancho (px)</label><input type="number" min="120" max="800" value="${el.width || 280}" data-st-input="free-field" data-a="${i}" data-b="width"></div>
                         </div>
                         <div class="color-grid-2" style="margin-bottom:0.45rem;">
-                            <div class="field-group" style="margin:0;"><label>Fondo</label><input type="color" value="${el.bg || '#271D3B'}" oninput="actualizarElementoLibre(${i}, 'bg', this.value)"></div>
-                            <div class="field-group" style="margin:0;"><label>Texto</label><input type="color" value="${el.color || '#f8fafc'}" oninput="actualizarElementoLibre(${i}, 'color', this.value)"></div>
+                            <div class="field-group" style="margin:0;"><label>Fondo</label><input type="color" value="${el.bg || '#271D3B'}" data-st-input="free-field" data-a="${i}" data-b="bg"></div>
+                            <div class="field-group" style="margin:0;"><label>Texto</label><input type="color" value="${el.color || '#f8fafc'}" data-st-input="free-field" data-a="${i}" data-b="color"></div>
                         </div>
-                        <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" onclick="eliminarElementoLibre(${i})">Quitar</button>
+                        <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" data-st-click="del-free" data-a="${i}">Quitar</button>
                     </div>`;
             }
             if (el.kind === 'button') {
                 return `
                     <div class="item-editor-box">
                         <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.4rem;">Botón #${i + 1}</strong>
-                        <div class="field-group"><label>Texto</label><input type="text" value="${escHtml(el.label)}" oninput="actualizarElementoLibre(${i}, 'label', this.value)"></div>
-                        <div class="field-group"><label>Enlace</label><input type="text" value="${escHtml(el.href)}" oninput="actualizarElementoLibre(${i}, 'href', this.value)"></div>
+                        <div class="field-group"><label>Texto</label><input type="text" value="${escHtml(el.label)}" data-st-input="free-field" data-a="${i}" data-b="label"></div>
+                        <div class="field-group"><label>Enlace</label><input type="text" value="${escHtml(el.href)}" data-st-input="free-field" data-a="${i}" data-b="href"></div>
                         <div class="color-grid-2" style="margin-bottom:0.45rem;">
-                            <div class="field-group" style="margin:0;"><label>Color Botón</label><input type="color" value="${el.bg || proyecto.primary}" oninput="actualizarElementoLibre(${i}, 'bg', this.value)"></div>
-                            <div class="field-group" style="margin:0;"><label>Color Texto</label><input type="color" value="${el.color || '#ffffff'}" oninput="actualizarElementoLibre(${i}, 'color', this.value)"></div>
+                            <div class="field-group" style="margin:0;"><label>Color Botón</label><input type="color" value="${el.bg || proyecto.primary}" data-st-input="free-field" data-a="${i}" data-b="bg"></div>
+                            <div class="field-group" style="margin:0;"><label>Color Texto</label><input type="color" value="${el.color || '#ffffff'}" data-st-input="free-field" data-a="${i}" data-b="color"></div>
                         </div>
-                        <div class="field-group"><label>Tamaño (${el.btnSize || 15}px)</label><input type="range" min="12" max="24" value="${el.btnSize || 15}" oninput="actualizarElementoLibre(${i}, 'btnSize', this.value)"></div>
-                        <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" onclick="eliminarElementoLibre(${i})">Quitar</button>
+                        <div class="field-group"><label>Tamaño (${el.btnSize || 15}px)</label><input type="range" min="12" max="24" value="${el.btnSize || 15}" data-st-input="free-field" data-a="${i}" data-b="btnSize"></div>
+                        <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" data-st-click="del-free" data-a="${i}">Quitar</button>
                     </div>`;
             }
             return `
@@ -1881,89 +1881,89 @@ function renderInspector() {
                     <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.4rem;">Imagen #${i + 1}</strong>
                     <div class="img-upload-box" style="margin-bottom:0.45rem;">
                         ${el.src ? `<img src="${escHtml(el.src)}" alt="">` : '<small style="color:var(--st-muted);display:block;margin-bottom:0.35rem;">Sin imagen</small>'}
-                        <label class="st-btn st-btn-outline" style="padding:0.24rem 0.55rem;font-size:0.72rem;margin:0;cursor:pointer;">Subir Imagen<input type="file" accept="image/*" style="display:none;" onchange="subirImagenElementoLibre(${i}, this)"></label>
+                        <label class="st-btn st-btn-outline" style="padding:0.24rem 0.55rem;font-size:0.72rem;margin:0;cursor:pointer;">Subir Imagen<input type="file" accept="image/*" style="display:none;" data-st-change="upload-free-img" data-a="${i}"></label>
                     </div>
-                    <div class="field-group"><label>Ancho (${el.width || 60}%)</label><input type="range" min="15" max="100" value="${el.width || 60}" oninput="actualizarElementoLibre(${i}, 'width', this.value)"></div>
-                    <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" onclick="eliminarElementoLibre(${i})">Quitar</button>
+                    <div class="field-group"><label>Ancho (${el.width || 60}%)</label><input type="range" min="15" max="100" value="${el.width || 60}" data-st-input="free-field" data-a="${i}" data-b="width"></div>
+                    <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" data-st-click="del-free" data-a="${i}">Quitar</button>
                 </div>`;
         }).join('');
         contenidoHtml = `
             <div class="field-group">
                 <label>Agregar elementos a este contenedor:</label>
                 <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:0.4rem;">
-                    <button type="button" class="st-btn st-btn-lime" style="justify-content:center;padding:0.4rem 0.3rem;font-size:0.74rem;" onclick="agregarElementoContenedorLibre('text')">+ Texto</button>
-                    <button type="button" class="st-btn st-btn-primary" style="justify-content:center;padding:0.4rem 0.3rem;font-size:0.74rem;" onclick="agregarElementoContenedorLibre('button')">+ Botón</button>
-                    <button type="button" class="st-btn st-btn-outline" style="justify-content:center;padding:0.4rem 0.3rem;font-size:0.74rem;" onclick="agregarElementoContenedorLibre('image')">+ Imagen</button>
+                    <button type="button" class="st-btn st-btn-lime" style="justify-content:center;padding:0.4rem 0.3rem;font-size:0.74rem;" data-st-click="add-free" data-a="text">+ Texto</button>
+                    <button type="button" class="st-btn st-btn-primary" style="justify-content:center;padding:0.4rem 0.3rem;font-size:0.74rem;" data-st-click="add-free" data-a="button">+ Botón</button>
+                    <button type="button" class="st-btn st-btn-outline" style="justify-content:center;padding:0.4rem 0.3rem;font-size:0.74rem;" data-st-click="add-free" data-a="image">+ Imagen</button>
                 </div>
             </div>
             <div class="field-group">
                 <label>Alto del Contenedor (${Number(b.minHeight || 340)}px)</label>
-                <input type="range" min="180" max="760" step="10" value="${Number(b.minHeight || 340)}" oninput="actualizarEstiloNum('minHeight', this.value, 'px')">
+                <input type="range" min="180" max="760" step="10" value="${Number(b.minHeight || 340)}" data-st-input="blk-num" data-a="minHeight" data-b="px">
             </div>
             ${elemsHtml}
         `;
     } else if (b.type === 'navbar') {
         const linksHtml = (b.links || []).map((l, i) => `
             <div class="item-editor-box">
-                <div class="field-group"><label>Enlace #${i + 1}</label><input type="text" value="${escHtml(l.label)}" oninput="actualizarLinkNavbar(${i}, 'label', this.value)"></div>
-                <div class="field-group"><label>Destino (ej. #contacto)</label><input type="text" value="${escHtml(l.href)}" oninput="actualizarLinkNavbar(${i}, 'href', this.value)"></div>
-                <button type="button" class="st-btn st-btn-danger" style="padding:0.24rem 0.55rem; font-size:0.72rem;" onclick="eliminarLinkNavbar(${i})">Quitar enlace</button>
+                <div class="field-group"><label>Enlace #${i + 1}</label><input type="text" value="${escHtml(l.label)}" data-st-input="navlink-field" data-a="${i}" data-b="label"></div>
+                <div class="field-group"><label>Destino (ej. #contacto)</label><input type="text" value="${escHtml(l.href)}" data-st-input="navlink-field" data-a="${i}" data-b="href"></div>
+                <button type="button" class="st-btn st-btn-danger" style="padding:0.24rem 0.55rem; font-size:0.72rem;" data-st-click="del-navlink" data-a="${i}">Quitar enlace</button>
             </div>
         `).join('');
         contenidoHtml = `
-            <div class="field-group"><label>Nombre / Marca en la Barra</label><input type="text" value="${escHtml(b.brand || '')}" oninput="actualizarCampoBloque('brand', this.value)"></div>
-            <div class="field-group"><label>Botón Principal (opcional)</label><input type="text" value="${escHtml(b.ctaText || '')}" oninput="actualizarCampoBloque('ctaText', this.value)"></div>
-            <div class="field-group"><label>Destino del Botón</label><input type="text" value="${escHtml(b.ctaHref || '')}" oninput="actualizarCampoBloque('ctaHref', this.value)"></div>
+            <div class="field-group"><label>Nombre / Marca en la Barra</label><input type="text" value="${escHtml(b.brand || '')}" data-st-input="blk-field" data-a="brand"></div>
+            <div class="field-group"><label>Botón Principal (opcional)</label><input type="text" value="${escHtml(b.ctaText || '')}" data-st-input="blk-field" data-a="ctaText"></div>
+            <div class="field-group"><label>Destino del Botón</label><input type="text" value="${escHtml(b.ctaHref || '')}" data-st-input="blk-field" data-a="ctaHref"></div>
             <div class="field-group">
                 <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; color:var(--st-text);">
-                    <input type="checkbox" style="width:auto;" ${b.autoMinimize ? 'checked' : ''} onchange="actualizarCampoBloque('autoMinimize', this.checked)">
+                    <input type="checkbox" style="width:auto;" ${b.autoMinimize ? 'checked' : ''} data-st-change="blk-bool" data-a="autoMinimize">
                     Minimizar barra automáticamente al desplazarse
                 </label>
             </div>
             ${linksHtml}
-            <button type="button" class="st-btn st-btn-outline" style="width:100%; justify-content:center;" onclick="agregarLinkNavbar()">+ Agregar Enlace al Menú</button>
+            <button type="button" class="st-btn st-btn-outline" style="width:100%; justify-content:center;" data-st-click="add-navlink">+ Agregar Enlace al Menú</button>
         `;
     } else if (b.type === 'hero') {
         contenidoHtml = `
-            <div class="field-group"><label>Título Principal</label><input type="text" value="${escHtml(b.title)}" oninput="actualizarCampoBloque('title', this.value)"></div>
-            <div class="field-group"><label>Subtítulo</label><textarea rows="3" oninput="actualizarCampoBloque('subtitle', this.value)">${escHtml(b.subtitle)}</textarea></div>
-            <div class="field-group"><label>Texto del Botón</label><input type="text" value="${escHtml(b.ctaText)}" oninput="actualizarCampoBloque('ctaText', this.value)"></div>
-            <div class="field-group"><label>Enlace del Botón</label><input type="text" value="${escHtml(b.ctaHref)}" oninput="actualizarCampoBloque('ctaHref', this.value)"></div>
+            <div class="field-group"><label>Título Principal</label><input type="text" value="${escHtml(b.title)}" data-st-input="blk-field" data-a="title"></div>
+            <div class="field-group"><label>Subtítulo</label><textarea rows="3" data-st-input="blk-field" data-a="subtitle">${escHtml(b.subtitle)}</textarea></div>
+            <div class="field-group"><label>Texto del Botón</label><input type="text" value="${escHtml(b.ctaText)}" data-st-input="blk-field" data-a="ctaText"></div>
+            <div class="field-group"><label>Enlace del Botón</label><input type="text" value="${escHtml(b.ctaHref)}" data-st-input="blk-field" data-a="ctaHref"></div>
         `;
     } else if (b.type === 'textbox') {
         const boxes = Array.isArray(b.boxes) ? b.boxes : [];
         const boxesEdit = boxes.map((cx, i) => `
             <div class="item-editor-box">
                 <strong style="display:block; font-size:0.76rem; color:var(--st-lime); margin-bottom:0.45rem;">Cuadro #${i + 1} (arrastra sobre el lienzo para moverlo)</strong>
-                <div class="field-group"><label>Título</label><input type="text" value="${escHtml(cx.title || '')}" oninput="actualizarBoxTexto(${i}, 'title', this.value)"></div>
-                <div class="field-group"><label>Texto</label><textarea rows="3" oninput="actualizarBoxTexto(${i}, 'body', this.value)">${escHtml(cx.body || '')}</textarea></div>
+                <div class="field-group"><label>Título</label><input type="text" value="${escHtml(cx.title || '')}" data-st-input="box-field" data-a="${i}" data-b="title"></div>
+                <div class="field-group"><label>Texto</label><textarea rows="3" data-st-input="box-field" data-a="${i}" data-b="body">${escHtml(cx.body || '')}</textarea></div>
                 <div class="field-group">
                     <label>Mover Horizontal (X)</label>
                     <div class="range-row">
-                        <input type="range" id="range-boxX-${i}" min="-400" max="400" value="${Number(cx.offsetX || 0)}" oninput="actualizarBoxTexto(${i}, 'offsetX', this.value)">
+                        <input type="range" id="range-boxX-${i}" min="-400" max="400" value="${Number(cx.offsetX || 0)}" data-st-input="box-field" data-a="${i}" data-b="offsetX">
                         <span class="range-val" id="val-boxX-${i}">${Number(cx.offsetX || 0)}px</span>
                     </div>
                 </div>
                 <div class="field-group">
                     <label>Mover Vertical (Y)</label>
                     <div class="range-row">
-                        <input type="range" id="range-boxY-${i}" min="-250" max="250" value="${Number(cx.offsetY || 0)}" oninput="actualizarBoxTexto(${i}, 'offsetY', this.value)">
+                        <input type="range" id="range-boxY-${i}" min="-250" max="250" value="${Number(cx.offsetY || 0)}" data-st-input="box-field" data-a="${i}" data-b="offsetY">
                         <span class="range-val" id="val-boxY-${i}">${Number(cx.offsetY || 0)}px</span>
                     </div>
                 </div>
                 <div class="color-grid-2" style="margin-bottom:0.45rem;">
-                    <div class="field-group" style="margin:0;"><label>Fondo</label><input type="color" value="${cx.bg || '#271D3B'}" oninput="actualizarBoxTexto(${i}, 'bg', this.value)"></div>
-                    <div class="field-group" style="margin:0;"><label>Borde</label><input type="color" value="${cx.borderColor || proyecto.accent}" oninput="actualizarBoxTexto(${i}, 'borderColor', this.value)"></div>
+                    <div class="field-group" style="margin:0;"><label>Fondo</label><input type="color" value="${cx.bg || '#271D3B'}" data-st-input="box-field" data-a="${i}" data-b="bg"></div>
+                    <div class="field-group" style="margin:0;"><label>Borde</label><input type="color" value="${cx.borderColor || proyecto.accent}" data-st-input="box-field" data-a="${i}" data-b="borderColor"></div>
                 </div>
                 <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
-                    <button type="button" class="st-btn st-btn-outline" style="padding:0.24rem 0.55rem; font-size:0.72rem;" onclick="resetearPosicionBoxTexto(${i})">Centrar posición</button>
-                    ${boxes.length > 1 ? `<button type="button" class="st-btn st-btn-danger" style="padding:0.24rem 0.55rem; font-size:0.72rem;" onclick="eliminarBoxTexto(${i})">Quitar cuadro</button>` : ''}
+                    <button type="button" class="st-btn st-btn-outline" style="padding:0.24rem 0.55rem; font-size:0.72rem;" data-st-click="reset-textbox" data-a="${i}">Centrar posición</button>
+                    ${boxes.length > 1 ? `<button type="button" class="st-btn st-btn-danger" style="padding:0.24rem 0.55rem; font-size:0.72rem;" data-st-click="del-textbox" data-a="${i}">Quitar cuadro</button>` : ''}
                 </div>
             </div>
         `).join('');
         contenidoHtml = `
             <div class="field-group">
-                <button type="button" class="st-btn st-btn-lime" style="width:100%; justify-content:center;" onclick="agregarBoxTextoAlLado()">
+                <button type="button" class="st-btn st-btn-lime" style="width:100%; justify-content:center;" data-st-click="add-textbox">
                     + Agregar otro cuadro a la misma altura (${boxes.length}/4)
                 </button>
             </div>
@@ -1971,27 +1971,27 @@ function renderInspector() {
             <div class="field-group">
                 <label>Tamaño de Letra</label>
                 <div class="range-row">
-                    <input type="range" min="12" max="44" value="${b.fontSize}" oninput="actualizarEstiloNum('fontSize', this.value, 'px')">
+                    <input type="range" min="12" max="44" value="${b.fontSize}" data-st-input="blk-num" data-a="fontSize" data-b="px">
                     <span class="range-val" id="val-fontSize">${b.fontSize}px</span>
                 </div>
             </div>
             <div class="field-group">
                 <label>Ancho de la Fila</label>
                 <div class="range-row">
-                    <input type="range" min="30" max="100" step="5" value="${b.boxWidth}" oninput="actualizarEstiloNum('boxWidth', this.value, '%')">
+                    <input type="range" min="30" max="100" step="5" value="${b.boxWidth}" data-st-input="blk-num" data-a="boxWidth" data-b="%">
                     <span class="range-val" id="val-boxWidth">${b.boxWidth}%</span>
                 </div>
             </div>
             <div class="field-group">
                 <label>Margen Interno</label>
                 <div class="range-row">
-                    <input type="range" min="10" max="60" value="${b.boxPadding}" oninput="actualizarEstiloNum('boxPadding', this.value, 'px')">
+                    <input type="range" min="10" max="60" value="${b.boxPadding}" data-st-input="blk-num" data-a="boxPadding" data-b="px">
                     <span class="range-val" id="val-boxPadding">${b.boxPadding}px</span>
                 </div>
             </div>
             <div class="field-group">
                 <label>Alineación</label>
-                <select onchange="actualizarCampoBloque('textAlign', this.value)">
+                <select data-st-change="blk-field" data-a="textAlign">
                     <option value="left" ${b.textAlign === 'left' ? 'selected' : ''}>Izquierda</option>
                     <option value="center" ${b.textAlign === 'center' ? 'selected' : ''}>Centrado</option>
                     <option value="right" ${b.textAlign === 'right' ? 'selected' : ''}>Derecha</option>
@@ -2003,9 +2003,9 @@ function renderInspector() {
         const esGal = b.type === 'gallery';
         const itemsHtml = (b.items || []).map((it, i) => `
             <div class="item-editor-box">
-                <div class="field-group"><label>${esCat ? 'Producto' : esGal ? 'Foto' : 'Tarjeta'} #${i + 1}</label><input type="text" value="${escHtml(it.title)}" oninput="actualizarItemBloque(${i}, 'title', this.value)"></div>
-                ${!esGal ? `<div class="field-group"><label>Descripción</label><input type="text" value="${escHtml(it.desc || '')}" oninput="actualizarItemBloque(${i}, 'desc', this.value)"></div>` : ''}
-                ${esCat ? `<div class="field-group"><label>Precio ($ MXN)</label><input type="number" step="0.01" value="${Number(it.price || 0)}" oninput="actualizarItemBloque(${i}, 'price', this.value)"></div>` : ''}
+                <div class="field-group"><label>${esCat ? 'Producto' : esGal ? 'Foto' : 'Tarjeta'} #${i + 1}</label><input type="text" value="${escHtml(it.title)}" data-st-input="item-field" data-a="${i}" data-b="title"></div>
+                ${!esGal ? `<div class="field-group"><label>Descripción</label><input type="text" value="${escHtml(it.desc || '')}" data-st-input="item-field" data-a="${i}" data-b="desc"></div>` : ''}
+                ${esCat ? `<div class="field-group"><label>Precio ($ MXN)</label><input type="number" step="0.01" value="${Number(it.price || 0)}" data-st-input="item-field" data-a="${i}" data-b="price"></div>` : ''}
                 <div class="field-group">
                     <label>Imagen (galería o Ctrl+V)</label>
                     <div class="img-upload-box">
@@ -2013,36 +2013,36 @@ function renderInspector() {
                         <div class="img-upload-actions">
                             <label class="st-btn st-btn-outline" style="padding:0.26rem 0.58rem; font-size:0.72rem; margin:0; cursor:pointer;">
                                 Subir Foto
-                                <input type="file" accept="image/*" style="display:none;" onchange="subirImagenItem(${i}, this)">
+                                <input type="file" accept="image/*" style="display:none;" data-st-change="upload-item-img" data-a="${i}">
                             </label>
-                            ${it.image ? `<button type="button" class="st-btn st-btn-danger" style="padding:0.26rem 0.55rem; font-size:0.72rem;" onclick="quitarImagenItem(${i})">Quitar</button>` : ''}
+                            ${it.image ? `<button type="button" class="st-btn st-btn-danger" style="padding:0.26rem 0.55rem; font-size:0.72rem;" data-st-click="clear-item-img" data-a="${i}">Quitar</button>` : ''}
                         </div>
                     </div>
                 </div>
-                <button type="button" class="st-btn st-btn-danger" style="padding:0.25rem 0.6rem; font-size:0.74rem;" onclick="eliminarItemDelBloque(${i})">Eliminar ${esCat ? 'producto' : esGal ? 'foto' : 'tarjeta'}</button>
+                <button type="button" class="st-btn st-btn-danger" style="padding:0.25rem 0.6rem; font-size:0.74rem;" data-st-click="del-item" data-a="${i}">Eliminar ${esCat ? 'producto' : esGal ? 'foto' : 'tarjeta'}</button>
             </div>
         `).join('');
         contenidoHtml = `
-            <div class="field-group"><label>Título de Sección</label><input type="text" value="${escHtml(b.heading)}" oninput="actualizarCampoBloque('heading', this.value)"></div>
+            <div class="field-group"><label>Título de Sección</label><input type="text" value="${escHtml(b.heading)}" data-st-input="blk-field" data-a="heading"></div>
             ${itemsHtml}
-            <button type="button" class="st-btn st-btn-outline" style="width:100%; justify-content:center;" onclick="agregarItemAlBloque()">+ Agregar ${esCat ? 'Producto' : esGal ? 'Foto' : 'Tarjeta'}</button>
+            <button type="button" class="st-btn st-btn-outline" style="width:100%; justify-content:center;" data-st-click="add-item">+ Agregar ${esCat ? 'Producto' : esGal ? 'Foto' : 'Tarjeta'}</button>
         `;
     } else if (b.type === 'cta') {
         contenidoHtml = `
-            <div class="field-group"><label>Título</label><input type="text" value="${escHtml(b.title)}" oninput="actualizarCampoBloque('title', this.value)"></div>
-            <div class="field-group"><label>Subtítulo</label><textarea rows="2" oninput="actualizarCampoBloque('subtitle', this.value)">${escHtml(b.subtitle)}</textarea></div>
-            <div class="field-group"><label>Texto del Botón</label><input type="text" value="${escHtml(b.buttonText)}" oninput="actualizarCampoBloque('buttonText', this.value)"></div>
-            <div class="field-group"><label>Enlace / WhatsApp</label><input type="text" value="${escHtml(b.buttonHref)}" oninput="actualizarCampoBloque('buttonHref', this.value)"></div>
+            <div class="field-group"><label>Título</label><input type="text" value="${escHtml(b.title)}" data-st-input="blk-field" data-a="title"></div>
+            <div class="field-group"><label>Subtítulo</label><textarea rows="2" data-st-input="blk-field" data-a="subtitle">${escHtml(b.subtitle)}</textarea></div>
+            <div class="field-group"><label>Texto del Botón</label><input type="text" value="${escHtml(b.buttonText)}" data-st-input="blk-field" data-a="buttonText"></div>
+            <div class="field-group"><label>Enlace / WhatsApp</label><input type="text" value="${escHtml(b.buttonHref)}" data-st-input="blk-field" data-a="buttonHref"></div>
         `;
     } else {
         contenidoHtml = `
-            <div class="field-group"><label>Texto del Pie de Página</label><input type="text" value="${escHtml(b.text)}" oninput="actualizarCampoBloque('text', this.value)"></div>
+            <div class="field-group"><label>Texto del Pie de Página</label><input type="text" value="${escHtml(b.text)}" data-st-input="blk-field" data-a="text"></div>
         `;
     }
 
     cont.innerHTML = tabsHtml + contenidoHtml + `
         <div style="margin-top:1rem; padding-top:0.8rem; border-top:1px solid var(--st-border);">
-            <button type="button" class="st-btn st-btn-danger" style="width:100%; justify-content:center;" onclick="eliminarBloque('${b.id}')">
+            <button type="button" class="st-btn st-btn-danger" style="width:100%; justify-content:center;" data-st-click="del-block" data-a="${b.id}">
                 Eliminar este Bloque
             </button>
         </div>
@@ -2342,3 +2342,113 @@ aplicarTemaStudio(localStorage.getItem('rolicode_studio_theme') || 'dark');
 if (sessionStorage.getItem('rolicode_studio_ok') === '1') {
     mostrarWorkspace();
 }
+
+
+// =========================================================================
+// DELEGACIÓN DE EVENTOS DE STUDIO (CSP ESTRICTO script-src 'self')
+// =========================================================================
+
+document.addEventListener('submit', (e) => {
+    const form = e.target.closest('[data-st-submit]');
+    if (form && form.dataset.stSubmit === 'auth') iniciarSesionStudio(e);
+});
+
+document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-st-prevent]')) {
+        e.preventDefault();
+    }
+    const el = e.target.closest('[data-st-click]');
+    if (!el) return;
+    const act = el.dataset.stClick;
+    const a = el.dataset.a;
+    const b = el.dataset.b;
+
+    if (act === 'viewport') cambiarViewport(a, el);
+    else if (act === 'theme-studio') alternarTemaStudio();
+    else if (act === 'open-export') abrirModalExportar();
+    else if (act === 'close-export') cerrarModalExportar();
+    else if (act === 'logout') cerrarSesionStudio();
+    else if (act === 'download-zip') descargarProyectoZip();
+    else if (act === 'load-tpl') cargarPlantilla(a, el);
+    else if (act === 'add-block') agregarBloque(a);
+    else if (act === 'preview-theme') cambiarTemaPreviewSitio(a);
+    else if (act === 'select-stack') seleccionarStack(a, el);
+    else if (act === 'select-block') seleccionarBloque(a);
+    else if (act === 'move-block') moverBloque(a, Number(b), e);
+    else if (act === 'del-block') eliminarBloque(a, e);
+    else if (act === 'replay-anim') repetirAnimacionBloque();
+    else if (act === 'clear-blk-img') quitarImagenBloque();
+    else if (act === 'clear-item-img') quitarImagenItem(Number(a));
+    else if (act === 'del-item') eliminarItemDelBloque(Number(a));
+    else if (act === 'add-item') agregarItemAlBloque();
+    else if (act === 'add-textbox') agregarBoxTextoAlLado();
+    else if (act === 'del-textbox') eliminarBoxTexto(Number(a));
+    else if (act === 'reset-textbox') resetearPosicionBoxTexto(Number(a));
+    else if (act === 'add-navlink') agregarLinkNavbar();
+    else if (act === 'del-navlink') eliminarLinkNavbar(Number(a));
+    else if (act === 'reset-colors') restaurarColoresBloque();
+    else if (act === 'insp-tab') cambiarPestanaInspector(a);
+    else if (act === 'add-free') agregarElementoContenedorLibre(a);
+    else if (act === 'del-free') eliminarElementoLibre(Number(a));
+    else if (act === 'add-shape') agregarFormaAlBloque(a);
+    else if (act === 'del-shape') eliminarFormaBloque(Number(a));
+});
+
+document.addEventListener('input', (e) => {
+    const el = e.target.closest('[data-st-input]');
+    if (!el) return;
+    const act = el.dataset.stInput;
+    const a = el.dataset.a;
+    const b = el.dataset.b;
+
+    if (act === 'global') actualizarGlobal(a, el.value);
+    else if (act === 'scroll-style') actualizarScrollEstilo();
+    else if (act === 'blk-field') actualizarCampoBloque(a, el.value);
+    else if (act === 'blk-num') actualizarEstiloNum(a, el.value, b || 'px');
+    else if (act === 'item-field') actualizarItemBloque(Number(a), b, el.value);
+    else if (act === 'box-field') actualizarBoxTexto(Number(a), b, el.value);
+    else if (act === 'navlink-field') actualizarLinkNavbar(Number(a), b, el.value);
+    else if (act === 'free-field') actualizarElementoLibre(Number(a), b, el.value);
+    else if (act === 'shape-field') actualizarFormaBloque(Number(a), b, el.value);
+});
+
+document.addEventListener('change', (e) => {
+    const el = e.target.closest('[data-st-change]');
+    if (!el) return;
+    const act = el.dataset.stChange;
+    const a = el.dataset.a;
+    const b = el.dataset.b;
+
+    if (act === 'global-bool') actualizarGlobal(a, el.checked);
+    else if (act === 'scroll-style') actualizarScrollEstilo();
+    else if (act === 'blk-anim') actualizarAnimacionBloque(el.value);
+    else if (act === 'img-layer') actualizarCapaImagen(el.value);
+    else if (act === 'blk-field') actualizarCampoBloque(a, el.value);
+    else if (act === 'blk-bool') actualizarCampoBloque(a, el.checked);
+    else if (act === 'shape-field') actualizarFormaBloque(Number(a), b, el.value);
+    else if (act === 'upload-blk-img') subirImagenBloque(el);
+    else if (act === 'upload-item-img') subirImagenItem(Number(a), el);
+    else if (act === 'upload-free-img') subirImagenElementoLibre(Number(a), el);
+});
+
+document.addEventListener('mousedown', (e) => {
+    const el = e.target.closest('[data-st-down]');
+    if (!el) return;
+    e._target = el;
+    const act = el.dataset.stDown;
+    const a = el.dataset.a;
+    const b = el.dataset.b;
+    const c = el.dataset.c;
+
+    if (act === 'resize-blk') iniciarResizeBloque(e, a);
+    else if (act === 'drag-img') iniciarDragImagenBloque(e, a);
+    else if (act === 'resize-capa-img') iniciarResizeCapaImagen(e, a);
+    else if (act === 'resize-btn') iniciarResizeBotonBloque(e, a);
+    else if (act === 'drag-textbox') iniciarDragCuadroTexto(e, a, Number(b));
+    else if (act === 'resize-textbox') iniciarResizeCuadroTextoBloque(e, a, Number(b), c);
+    else if (act === 'drag-free') iniciarDragElementoLibre(e, a, Number(b));
+    else if (act === 'resize-free') iniciarResizeElementoLibre(e, a, Number(b), c);
+    else if (act === 'drag-shape') iniciarDragFormaBloque(e, a, Number(b));
+    else if (act === 'resize-shape') iniciarResizeFormaBloque(e, a, Number(b), c);
+    else if (act === 'resize-card-img') iniciarResizeImagenCard(e, a, Number(b));
+});

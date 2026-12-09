@@ -28,7 +28,7 @@
     <!-- BARRA DE NAVEGACIÓN SUPERIOR CON LOGO ANIMADO ROLICODE -->
     <header class="navbar-animada" id="main-header">
         <div class="brand-wrapper">
-            <div class="rolicode-logo" onclick="irAPestana('servicios')" title="Inicio — RoliCode">
+            <div class="rolicode-logo" data-act="goto" data-arg="servicios" title="Inicio — RoliCode">
                 <svg class="rolicode-espiral" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
                     <circle cx="50" cy="50" r="47" fill="#c6ff40" />
                     <path d="M 50,50
@@ -48,14 +48,14 @@
         </div>
 
         <nav aria-label="Navegación principal">
-            <button class="tab-btn active" onclick="mostrarPestana('servicios', this)">Inicio</button>
-            <button class="tab-btn" onclick="mostrarPestana('productos', this)">Productos</button>
-            <button class="tab-btn" onclick="mostrarPestana('mision-vision', this)">Misión y Visión</button>
-            <button class="tab-btn" onclick="mostrarPestana('blog', this)">Blog</button>
-            <button class="tab-btn" onclick="mostrarPestana('nosotros', this)">Nosotros</button>
-            <button class="tab-btn" onclick="mostrarPestana('contacto', this)">Contacto</button>
+            <button class="tab-btn active" data-act="tab" data-arg="servicios">Inicio</button>
+            <button class="tab-btn" data-act="tab" data-arg="productos">Productos</button>
+            <button class="tab-btn" data-act="tab" data-arg="mision-vision">Misión y Visión</button>
+            <button class="tab-btn" data-act="tab" data-arg="blog">Blog</button>
+            <button class="tab-btn" data-act="tab" data-arg="nosotros">Nosotros</button>
+            <button class="tab-btn" data-act="tab" data-arg="contacto">Contacto</button>
         </nav>
-        <button type="button" id="btn-theme-main" class="theme-toggle-btn" onclick="alternarTemaPrincipal()" title="Cambiar entre modo claro y oscuro">
+        <button type="button" id="btn-theme-main" class="theme-toggle-btn" data-act="theme" title="Cambiar entre modo claro y oscuro">
             Modo Claro
         </button>
     </header>
@@ -75,10 +75,10 @@
                         </p>
 
                         <div class="hero-actions">
-                            <button class="btn-primary" onclick="irAPestana('productos')">
+                            <button class="btn-primary" data-act="goto" data-arg="productos">
                                 Explorar Productos →
                             </button>
-                            <button class="btn-secondary" onclick="irAPestana('contacto')">
+                            <button class="btn-secondary" data-act="goto" data-arg="contacto">
                                 Solicitar Cotización
                             </button>
                         </div>
@@ -130,10 +130,10 @@
                             <img src="./images/imagenDev1.png" alt="Desarrollo de Software RoliCode" class="hero-img"
                                 id="hero-main-img"
                                 title="Haz clic para ver cómo hacer crecer tu negocio"
-                                onclick="entrarACrecimiento(this)">
+                                data-act="crecimiento">
                         </div>
                         <button type="button" class="hero-img-caption"
-                            onclick="entrarACrecimiento(document.querySelector('.hero-img'))">
+                            data-act="crecimiento">
                             Ver cómo impulsar tu negocio →
                         </button>
                     </div>
@@ -167,11 +167,11 @@
                     <h2 class="section-title">Servicios de Desarrollo</h2>
                     <p class="section-desc">Haz clic en cualquier tarjeta para desplegar el alcance técnico y entregables.</p>
                 </div>
-                <button class="btn-secondary" onclick="irAPestana('productos')">Ver Soluciones y Productos →</button>
+                <button class="btn-secondary" data-act="goto" data-arg="productos">Ver Soluciones y Productos →</button>
             </div>
 
             <div id="contenedor-servicios" class="grid grid-2 reveal">
-                <div class="card service-card" onclick="alternarDetalleServicio(1, this)">
+                <div class="card service-card" data-act="servicio" data-arg="1">
                     <div class="service-top">
                         <div class="service-icon" aria-hidden="true">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -194,7 +194,7 @@
                     </div>
                 </div>
 
-                <div class="card service-card" onclick="alternarDetalleServicio(2, this)">
+                <div class="card service-card" data-act="servicio" data-arg="2">
                     <div class="service-top">
                         <div class="service-icon" aria-hidden="true">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -217,7 +217,7 @@
                     </div>
                 </div>
 
-                <div class="card service-card" onclick="alternarDetalleServicio(3, this)">
+                <div class="card service-card" data-act="servicio" data-arg="3">
                     <div class="service-top">
                         <div class="service-icon" aria-hidden="true">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -241,7 +241,7 @@
                     </div>
                 </div>
 
-                <div class="card service-card" onclick="alternarDetalleServicio(4, this)">
+                <div class="card service-card" data-act="servicio" data-arg="4">
                     <div class="service-top">
                         <div class="service-icon" aria-hidden="true">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -283,7 +283,7 @@
             <div class="process-grid reveal">
                 <!-- Fase 1 -->
                 <div class="flip-card" role="button" tabindex="0" aria-pressed="false"
-                    onclick="voltearTarjetaProceso(this)" onkeydown="manejarTeclaFlip(event, this)">
+                    data-act="flip">
                     <div class="flip-card-inner">
                         <div class="flip-face flip-front">
                             <img src="./images/diagno1.jpg" alt="Descubrimiento y Diseño" class="flip-front-img" loading="lazy">
@@ -316,7 +316,7 @@
 
                 <!-- Fase 2 -->
                 <div class="flip-card" role="button" tabindex="0" aria-pressed="false"
-                    onclick="voltearTarjetaProceso(this)" onkeydown="manejarTeclaFlip(event, this)">
+                    data-act="flip">
                     <div class="flip-card-inner">
                         <div class="flip-face flip-front">
                             <img src="./images/estrategia1.jpg" alt="Desarrollo e Ingeniería" class="flip-front-img" loading="lazy">
@@ -349,7 +349,7 @@
 
                 <!-- Fase 3 -->
                 <div class="flip-card" role="button" tabindex="0" aria-pressed="false"
-                    onclick="voltearTarjetaProceso(this)" onkeydown="manejarTeclaFlip(event, this)">
+                    data-act="flip">
                     <div class="flip-card-inner">
                         <div class="flip-face flip-front">
                             <img src="./images/crecimiento1.webp" alt="Despliegue y Transición" class="flip-front-img" loading="lazy">
@@ -388,8 +388,8 @@
                     <p>Explora nuestros artículos técnicos en el blog o solicita una cotización a medida hoy mismo.</p>
                 </div>
                 <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-                    <button class="btn-primary" onclick="irAPestana('contacto')">Cotizar Ahora</button>
-                    <button class="btn-secondary" onclick="irAPestana('blog')">Leer Blog</button>
+                    <button class="btn-primary" data-act="goto" data-arg="contacto">Cotizar Ahora</button>
+                    <button class="btn-secondary" data-act="goto" data-arg="blog">Leer Blog</button>
                 </div>
             </div>
         </section>
@@ -415,7 +415,7 @@
                         <span class="card-code">Producto Estrella • A Medida</span>
                         <h3>Sistema de Inventario y Ventas (POS)</h3>
                         <p>Control de piezas por modelo, entradas y salidas de almacén, alertas de pocas existencias y reporte de ganancias en tiempo real.</p>
-                        <button class="btn-sm btn-in" onclick="irAPestana('contacto')">Solicitar Demostración →</button>
+                        <button class="btn-sm btn-in" data-act="goto" data-arg="contacto">Solicitar Demostración →</button>
                     </div>
                 </div>
 
@@ -439,7 +439,7 @@
                         <span class="card-code">Automatización • A Medida</span>
                         <h3>Agenda de Citas y Reservas Online</h3>
                         <p>Calendario web automatizado para consultorios, talleres y prestadores de servicios con confirmación directa por WhatsApp.</p>
-                        <button class="btn-sm btn-in" onclick="irAPestana('contacto')">Solicitar Propuesta →</button>
+                        <button class="btn-sm btn-in" data-act="goto" data-arg="contacto">Solicitar Propuesta →</button>
                     </div>
                 </div>
 
@@ -451,7 +451,7 @@
                         <span class="card-code">Desarrollo Enterprise • A Medida</span>
                         <h3>Aplicaciones Web, Móviles y APIs</h3>
                         <p>Desarrollo Full-Stack con Java 21, Spring Boot, Next.js, TypeScript, SQLite/PostgreSQL y seguridad auditada bajo estándares OWASP.</p>
-                        <button class="btn-sm btn-in" onclick="irAPestana('contacto')">Cotizar Proyecto →</button>
+                        <button class="btn-sm btn-in" data-act="goto" data-arg="contacto">Cotizar Proyecto →</button>
                     </div>
                 </div>
 
@@ -463,7 +463,7 @@
                         <span class="card-code">Cumplimiento LFT 2027 • A Medida</span>
                         <h3>Checador Biométrico de Asistencia (STPS)</h3>
                         <p>Sistema local + reloj físico de huella (ZKTeco) con bitácora inmutable SHA-256, cálculo de jornada 46h a 40h y exportación inmediata STPS.</p>
-                        <button class="btn-sm btn-in" onclick="irAPestana('contacto')">Cotizar Implementación →</button>
+                        <button class="btn-sm btn-in" data-act="goto" data-arg="contacto">Cotizar Implementación →</button>
                     </div>
                 </div>
             </div>
@@ -552,10 +552,10 @@
             </div>
 
             <div class="blog-filters" role="group" aria-label="Filtrar artículos por categoría">
-                <button class="blog-filter-btn active" onclick="filtrarBlog('todos', this)">Todos</button>
-                <button class="blog-filter-btn" onclick="filtrarBlog('Cumplimiento LFT', this)">Cumplimiento LFT</button>
-                <button class="blog-filter-btn" onclick="filtrarBlog('Negocio', this)">Negocio</button>
-                <button class="blog-filter-btn" onclick="filtrarBlog('Arquitectura', this)">Arquitectura</button>
+                <button class="blog-filter-btn active" data-act="blog-filter" data-arg="todos">Todos</button>
+                <button class="blog-filter-btn" data-act="blog-filter" data-arg="Cumplimiento LFT">Cumplimiento LFT</button>
+                <button class="blog-filter-btn" data-act="blog-filter" data-arg="Negocio">Negocio</button>
+                <button class="blog-filter-btn" data-act="blog-filter" data-arg="Arquitectura">Arquitectura</button>
             </div>
 
             <div class="grid">
@@ -570,7 +570,7 @@
                         </div>
                         <h3>Cumplimiento LFT 2027: Cómo preparar tu control de asistencia biométrico</h3>
                         <p>Claves para operar checadores ZKTeco en red local, bitácoras inmutables SHA-256 y control de jornada gradual.</p>
-                        <button class="btn-sm btn-in" onclick="leerArticuloBlog('lft-2027')">Leer artículo →</button>
+                        <button class="btn-sm btn-in" data-act="blog-read" data-arg="lft-2027">Leer artículo →</button>
                     </div>
                 </article>
 
@@ -585,7 +585,7 @@
                         </div>
                         <h3>¿Por qué dejar las hojas de cálculo y pasar a un sistema de inventario propio?</h3>
                         <p>Cómo controlar existencias en tiempo real, evitar mermas y medir tu ganancia neta diaria sin capturas manuales.</p>
-                        <button class="btn-sm btn-in" onclick="leerArticuloBlog('inventario-pos')">Leer artículo →</button>
+                        <button class="btn-sm btn-in" data-act="blog-read" data-arg="inventario-pos">Leer artículo →</button>
                     </div>
                 </article>
 
@@ -600,7 +600,7 @@
                         </div>
                         <h3>Arquitectura en 4 capas con Java 21 y Spring Boot: software hecho para crecer</h3>
                         <p>Cómo estructurar proyectos empresariales con seguridad OWASP, Docker y bases de datos PostgreSQL.</p>
-                        <button class="btn-sm btn-in" onclick="leerArticuloBlog('arquitectura-java')">Leer artículo →</button>
+                        <button class="btn-sm btn-in" data-act="blog-read" data-arg="arquitectura-java">Leer artículo →</button>
                     </div>
                 </article>
             </div>
@@ -612,7 +612,7 @@
                         <span id="blog-reader-meta" class="card-code"></span>
                         <h3 id="blog-reader-title" style="font-size: 1.4rem; margin-top: 0.25rem;"></h3>
                     </div>
-                    <button class="btn-sm btn-del" onclick="cerrarArticuloBlog()">Cerrar</button>
+                    <button class="btn-sm btn-del" data-act="blog-close">Cerrar</button>
                 </div>
                 <div id="blog-reader-body" class="blog-reader-body"></div>
             </article>
@@ -677,7 +677,7 @@
                 </div>
             </div>
 
-            <form id="form-contacto" class="form-card" onsubmit="enviarFormularioContacto(event)" style="margin-bottom: 2rem;">
+            <form id="form-contacto" class="form-card" data-submit="contacto" style="margin-bottom: 2rem;">
                 <div class="form-grid">
                     <div>
                         <label for="input-nombre">Tu Nombre / Empresa</label>
@@ -689,7 +689,7 @@
                     </div>
                     <div>
                         <label for="input-servicio">Servicio o Producto de Interés</label>
-                        <select id="input-servicio" onchange="alternarServicioOtro()">
+                        <select id="input-servicio" data-change="servicio-otro">
                             <option value="landingpage">Landing Page Profesional</option>
                             <option value="onlineStore">Tienda en Línea (E-Commerce)</option>
                             <option value="posSystem">Sistema de Inventario y Punto de Venta (POS)</option>
@@ -719,9 +719,9 @@
                 <div style="margin-top: 0.85rem; display: flex; align-items: center; gap: 0.55rem;">
                     <input type="checkbox" id="check-privacidad" style="width: auto;" required>
                     <label for="check-privacidad" style="margin: 0; font-size: 0.85rem; font-weight: 400;">
-                        He leído y acepto la <a href="javascript:void(0)" onclick="abrirModalLegal('privacidad')"
-                            style="color: var(--accent);">Política de Privacidad</a> y los <a href="javascript:void(0)"
-                            onclick="abrirModalLegal('terminos')" style="color: var(--accent);">Términos y Condiciones</a>.
+                        He leído y acepto la <a href="#" data-act="legal" data-arg="privacidad"
+                            style="color: var(--accent);">Política de Privacidad</a> y los <a href="#"
+                            data-act="legal" data-arg="terminos" style="color: var(--accent);">Términos y Condiciones</a>.
                     </label>
                 </div>
                 <button type="submit" class="btn-submit">Enviar Solicitud</button>
@@ -756,7 +756,7 @@
         <section id="modal-legal" class="form-card hidden" style="margin-top: 2rem; border-color: var(--border-strong);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
                 <h3 id="titulo-modal-legal" style="color: var(--accent-soft);">Información Legal</h3>
-                <button class="btn-sm btn-del" onclick="cerrarModalLegal()">✕ Cerrar</button>
+                <button class="btn-sm btn-del" data-act="legal-close">✕ Cerrar</button>
             </div>
             <div id="contenido-modal-legal" style="font-size: 0.92rem; color: var(--text-secondary);"></div>
         </section>
@@ -794,10 +794,10 @@
         </div>
 
         <div class="footer-links">
-            <a href="javascript:void(0)" onclick="abrirModalLegal('privacidad')">Política de Privacidad</a>
-            <a href="javascript:void(0)" onclick="abrirModalLegal('terminos')">Términos y Condiciones</a>
-            <a href="javascript:void(0)" onclick="abrirModalLegal('baja')" style="color: var(--accent-red);">Baja de Correos (Opt-Out / ARCO)</a>
-            <a href="javascript:void(0)" onclick="abrirModalLegal('licencias')" style="color: var(--accent-green);">Licencias</a>
+            <a href="#" data-act="legal" data-arg="privacidad">Política de Privacidad</a>
+            <a href="#" data-act="legal" data-arg="terminos">Términos y Condiciones</a>
+            <a href="#" data-act="legal" data-arg="baja" style="color: var(--accent-red);">Baja de Correos (Opt-Out / ARCO)</a>
+            <a href="#" data-act="legal" data-arg="licencias" style="color: var(--accent-green);">Licencias</a>
         </div>
         <div>© 2026 <strong>RoliCode</strong> (Uriel) • Activos gráficos propios (SVG/CSS) y tipografía nativa 100% libres para uso comercial.</div>
     </footer>
@@ -815,15 +815,15 @@
     <div id="banner-cookies" class="hidden">
         <div style="flex: 1; font-size: 0.85rem; color: var(--text-secondary);">
             <strong style="color: var(--text);">Aviso de Cookies:</strong> Usamos solo almacenamiento técnico local (sin rastreadores publicitarios) para recordar tus preferencias.
-            <a href="javascript:void(0)" onclick="abrirModalLegal('privacidad')" style="color: var(--accent);">Ver Política</a>.
+            <a href="#" data-act="legal" data-arg="privacidad" style="color: var(--accent);">Ver Política</a>.
         </div>
         <div style="display: flex; gap: 0.5rem;">
-            <button class="btn-sm btn-sell" onclick="aceptarCookies('todas')">Aceptar</button>
-            <button class="btn-sm btn-in" onclick="aceptarCookies('esenciales')">Solo Esenciales</button>
+            <button class="btn-sm btn-sell" data-act="cookies" data-arg="todas">Aceptar</button>
+            <button class="btn-sm btn-in" data-act="cookies" data-arg="esenciales">Solo Esenciales</button>
         </div>
     </div>
 
-    <script src="./app.js?v=24"></script>
+    <script src="./app.js?v=25"></script>
 </body>
 
 </html>
