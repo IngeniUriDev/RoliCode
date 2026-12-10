@@ -445,6 +445,31 @@ function agregarBloque(tipo) {
                 }
             ]
         };
+    } else if (tipo === 'restaurant-pos') {
+        nuevo = {
+            id: nuevoId(),
+            type: 'restaurant-pos',
+            heading: 'Calculadora y Comanda de Restaurante',
+            ivaPct: 16,
+            propinaPct: 10,
+            dishes: [
+                { sku: 'PLT-01', nombre: 'Tacos al Pastor (Orden)', categoria: 'Platos Fuertes', costo: 38, precio: 95, cantidad: 0 },
+                { sku: 'PLT-02', nombre: 'Hamburguesa Artesanal', categoria: 'Platos Fuertes', costo: 52, precio: 145, cantidad: 0 },
+                { sku: 'BEB-01', nombre: 'Agua Fresca 1L', categoria: 'Bebidas', costo: 12, precio: 45, cantidad: 0 },
+                { sku: 'POS-01', nombre: 'Pay de Queso', categoria: 'Postres', costo: 22, precio: 70, cantidad: 0 }
+            ]
+        };
+    } else if (tipo === 'inventory-pos') {
+        nuevo = {
+            id: nuevoId(),
+            type: 'inventory-pos',
+            heading: 'Control de Inventario Contable',
+            products: [
+                { sku: 'SKU-01', nombre: 'Producto Estrella A', costo: 120, precio: 250, stock: 14, vendidos: 0 },
+                { sku: 'SKU-02', nombre: 'Accesorio Premium B', costo: 65, precio: 150, stock: 5, vendidos: 0 },
+                { sku: 'SKU-03', nombre: 'Kit Completo C', costo: 240, precio: 490, stock: 9, vendidos: 0 }
+            ]
+        };
     } else if (tipo === 'cta') {
         nuevo = {
             id: nuevoId(),
@@ -1275,6 +1300,101 @@ function renderBloqueHTML(b, conAnimacion = false) {
         `;
     }
 
+    if (b.type === 'restaurant-pos') {
+        const dishes = b.dishes || [];
+        let subtotal = 0;
+        let costoTotal = 0;
+        dishes.forEach(d => {
+            const q = Number(d.cantidad || 0);
+            subtotal += q * Number(d.precio || 0);
+            costoTotal += q * Number(d.costo || 0);
+        });
+        const iva = subtotal * (Number(b.ivaPct || 0) / 100);
+        const propina = subtotal * (Number(b.propinaPct || 0) / 100);
+        const total = subtotal + iva + propina;
+        const ganancia = subtotal - costoTotal;
+
+        const cards = dishes.map((d, idx) => `
+            <div style="background:${esClaro ? (proyecto.lightCard || '#fff') : '#1e293b'}; border:1px solid rgba(150,186,0,0.28); border-radius:${rad}; padding:1rem; display:flex; flex-direction:column; gap:0.4rem;">
+                <span style="font-size:0.7rem; font-weight:700; color:${blkAccent}; text-transform:uppercase;">${escHtml(d.categoria || 'Menú')} • ${escHtml(d.sku || '')}</span>
+                <strong style="font-size:1rem; color:${blkText};">${escHtml(d.nombre)}</strong>
+                <div style="font-size:0.78rem; color:${blkMuted};">Precio: <strong style="color:${blkText};">$${Number(d.precio).toFixed(2)}</strong> • Costo: $${Number(d.costo).toFixed(2)}</div>
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-top:0.4rem;">
+                    <div style="display:flex; align-items:center; gap:0.45rem;">
+                        <button type="button" data-st-click="dish-qty" data-a="${b.id}" data-b="${idx}" data-c="-1" style="background:#334155; color:#fff; border:none; width:28px; height:28px; border-radius:6px; font-weight:800; cursor:pointer;">-</button>
+                        <strong style="min-width:22px; text-align:center; color:${blkText};">${Number(d.cantidad || 0)}</strong>
+                        <button type="button" data-st-click="dish-qty" data-a="${b.id}" data-b="${idx}" data-c="1" style="background:${primary}; color:#fff; border:none; width:28px; height:28px; border-radius:6px; font-weight:800; cursor:pointer;">+</button>
+                    </div>
+                    <strong style="color:${blkAccent};">$${(Number(d.cantidad || 0) * Number(d.precio || 0)).toFixed(2)}</strong>
+                </div>
+            </div>
+        `).join('');
+
+        return `
+            <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; padding:${pad};">
+                ${capaImg}
+                ${capaFormas}
+                <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
+                    <h2 style="text-align:center; font-size:1.55rem; margin-bottom:1.2rem; color:${blkText};">${escHtml(b.heading)}</h2>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(${csize}, 1fr)); gap:0.9rem; margin-bottom:1.2rem;">
+                        ${cards}
+                    </div>
+                    <div style="background:${esClaro ? (proyecto.lightCard || '#fff') : '#161124'}; border:2px solid ${blkAccent}; border-radius:${rad}; padding:1.1rem 1.3rem; display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:0.8rem; align-items:center;">
+                        <div><small style="color:${blkMuted};display:block;">Subtotal</small><strong style="font-size:1.1rem;">$${subtotal.toFixed(2)}</strong></div>
+                        <div><small style="color:${blkMuted};display:block;">IVA (${b.ivaPct}%)</small><strong style="font-size:1.1rem;">$${iva.toFixed(2)}</strong></div>
+                        <div><small style="color:${blkMuted};display:block;">Propina (${b.propinaPct}%)</small><strong style="font-size:1.1rem;">$${propina.toFixed(2)}</strong></div>
+                        <div><small style="color:${blkMuted};display:block;">Total Cuenta</small><strong style="font-size:1.3rem; color:${blkAccent};">$${total.toFixed(2)} MXN</strong></div>
+                        <div><small style="color:${blkMuted};display:block;">Utilidad Neta</small><strong style="font-size:1.1rem; color:#BA9800;">+$${ganancia.toFixed(2)}</strong></div>
+                        <div><button type="button" data-st-click="dish-reset" data-a="${b.id}" style="background:${primary}; color:#fff; border:none; padding:0.55rem 0.9rem; border-radius:8px; font-weight:700; cursor:pointer; width:100%;">Limpiar Cuenta</button></div>
+                    </div>
+                </div>
+            </section>
+        `;
+    }
+
+    if (b.type === 'inventory-pos') {
+        const prods = b.products || [];
+        const totalPzs = prods.reduce((s, p) => s + Number(p.stock || 0), 0);
+        const ingresos = prods.reduce((s, p) => s + Number(p.vendidos || 0) * Number(p.precio || 0), 0);
+        const ganancia = prods.reduce((s, p) => s + Number(p.vendidos || 0) * (Number(p.precio || 0) - Number(p.costo || 0)), 0);
+
+        const rows = prods.map((p, idx) => `
+            <tr style="border-bottom:1px solid rgba(150,186,0,0.18);">
+                <td style="padding:0.65rem;"><strong>${escHtml(p.sku)}</strong></td>
+                <td style="padding:0.65rem;">${escHtml(p.nombre)}</td>
+                <td style="padding:0.65rem;">$${Number(p.costo).toFixed(2)}</td>
+                <td style="padding:0.65rem;"><strong>$${Number(p.precio).toFixed(2)}</strong></td>
+                <td style="padding:0.65rem;"><span style="padding:0.2rem 0.55rem; border-radius:6px; font-size:0.78rem; font-weight:700; background:${p.stock <= 5 ? 'rgba(248,113,113,0.2)' : 'rgba(150,186,0,0.2)'}; color:${p.stock <= 5 ? '#f87171' : blkAccent};">${p.stock} pzs</span></td>
+                <td style="padding:0.65rem; display:flex; gap:0.35rem; flex-wrap:wrap;">
+                    <button type="button" data-st-click="inv-act" data-a="${b.id}" data-b="${idx}" data-c="in" style="background:#334155;color:#fff;border:none;padding:0.3rem 0.55rem;border-radius:6px;font-size:0.75rem;font-weight:700;cursor:pointer;">+1</button>
+                    <button type="button" data-st-click="inv-act" data-a="${b.id}" data-b="${idx}" data-c="out" style="background:#BA9800;color:#130e20;border:none;padding:0.3rem 0.55rem;border-radius:6px;font-size:0.75rem;font-weight:700;cursor:pointer;">-1</button>
+                    <button type="button" data-st-click="inv-act" data-a="${b.id}" data-b="${idx}" data-c="sell" style="background:${blkAccent};color:#130e20;border:none;padding:0.3rem 0.65rem;border-radius:6px;font-size:0.75rem;font-weight:800;cursor:pointer;">Vender</button>
+                </td>
+            </tr>
+        `).join('');
+
+        return `
+            <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; padding:${pad};">
+                ${capaImg}
+                ${capaFormas}
+                <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
+                    <h2 style="text-align:center; font-size:1.55rem; margin-bottom:1.1rem; color:${blkText};">${escHtml(b.heading)}</h2>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:0.75rem; margin-bottom:1rem;">
+                        <div style="background:${esClaro ? (proyecto.lightCard || '#fff') : '#1e293b'}; border:1px solid rgba(150,186,0,0.28); border-radius:${rad}; padding:0.85rem;"><small style="color:${blkMuted};display:block;">Piezas en Bodega</small><strong style="font-size:1.25rem;">${totalPzs} pzs</strong></div>
+                        <div style="background:${esClaro ? (proyecto.lightCard || '#fff') : '#1e293b'}; border:1px solid rgba(150,186,0,0.28); border-radius:${rad}; padding:0.85rem;"><small style="color:${blkMuted};display:block;">Ingresos Ventas</small><strong style="font-size:1.25rem; color:${blkAccent};">$${ingresos.toFixed(2)}</strong></div>
+                        <div style="background:${esClaro ? (proyecto.lightCard || '#fff') : '#1e293b'}; border:1px solid rgba(150,186,0,0.28); border-radius:${rad}; padding:0.85rem;"><small style="color:${blkMuted};display:block;">Ganancia Neta</small><strong style="font-size:1.25rem; color:#BA9800;">+$${ganancia.toFixed(2)}</strong></div>
+                    </div>
+                    <div style="overflow-x:auto; background:${esClaro ? (proyecto.lightCard || '#fff') : '#161124'}; border:1px solid rgba(150,186,0,0.28); border-radius:${rad};">
+                        <table style="width:100%; border-collapse:collapse; text-align:left; font-size:0.85rem;">
+                            <thead><tr style="border-bottom:1px solid rgba(150,186,0,0.3); color:${blkMuted};"><th style="padding:0.65rem;">SKU</th><th style="padding:0.65rem;">Producto</th><th style="padding:0.65rem;">Costo</th><th style="padding:0.65rem;">Precio</th><th style="padding:0.65rem;">Stock</th><th style="padding:0.65rem;">Acciones</th></tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        `;
+    }
+
     if (b.type === 'cta') {
         return `
             <section id="contacto" class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; padding:${pad}; text-align:center;">
@@ -1773,6 +1893,82 @@ function renderControlesBoton(b) {
     `;
 }
 
+// Acciones en vivo de Calculadora de Restaurante e Inventario Contable
+function cambiarCantidadPlatillo(blockId, dishIdx, delta) {
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b || !b.dishes || !b.dishes[dishIdx]) return;
+    b.dishes[dishIdx].cantidad = Math.max(0, Number(b.dishes[dishIdx].cantidad || 0) + delta);
+    renderCanvas();
+}
+
+function limpiarCuentaRestaurante(blockId) {
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b || !b.dishes) return;
+    b.dishes.forEach(d => { d.cantidad = 0; });
+    renderCanvas();
+}
+
+function actualizarPlatillo(idx, campo, valor) {
+    const b = obtenerBloqueActual();
+    if (!b || !b.dishes || !b.dishes[idx]) return;
+    const nums = ['costo', 'precio', 'cantidad'];
+    b.dishes[idx][campo] = nums.includes(campo) ? (parseFloat(valor) || 0) : valor;
+    renderCanvas();
+}
+
+function agregarPlatillo() {
+    const b = obtenerBloqueActual();
+    if (!b || !b.dishes) return;
+    b.dishes.push({ sku: `PLT-0${b.dishes.length + 1}`, nombre: 'Nuevo Platillo', categoria: 'Menú', costo: 30, precio: 85, cantidad: 0 });
+    renderCanvas();
+    renderInspector();
+}
+
+function eliminarPlatillo(idx) {
+    const b = obtenerBloqueActual();
+    if (!b || !b.dishes) return;
+    b.dishes.splice(idx, 1);
+    renderCanvas();
+    renderInspector();
+}
+
+function ejecutarAccionInventario(blockId, prodIdx, accion) {
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b || !b.products || !b.products[prodIdx]) return;
+    const p = b.products[prodIdx];
+    if (accion === 'in') p.stock = Number(p.stock || 0) + 1;
+    else if (accion === 'out' && p.stock > 0) p.stock = Number(p.stock) - 1;
+    else if (accion === 'sell' && p.stock > 0) {
+        p.stock = Number(p.stock) - 1;
+        p.vendidos = Number(p.vendidos || 0) + 1;
+    }
+    renderCanvas();
+}
+
+function actualizarProductoInv(idx, campo, valor) {
+    const b = obtenerBloqueActual();
+    if (!b || !b.products || !b.products[idx]) return;
+    const nums = ['costo', 'precio', 'stock'];
+    b.products[idx][campo] = nums.includes(campo) ? (parseFloat(valor) || 0) : valor;
+    renderCanvas();
+}
+
+function agregarProductoInv() {
+    const b = obtenerBloqueActual();
+    if (!b || !b.products) return;
+    b.products.push({ sku: `SKU-0${b.products.length + 1}`, nombre: 'Nuevo Producto', costo: 80, precio: 180, stock: 10, vendidos: 0 });
+    renderCanvas();
+    renderInspector();
+}
+
+function eliminarProductoInv(idx) {
+    const b = obtenerBloqueActual();
+    if (!b || !b.products) return;
+    b.products.splice(idx, 1);
+    renderCanvas();
+    renderInspector();
+}
+
 function renderPestanaColores(b) {
     const bgVal = b.customBg || proyecto.bg;
     const textVal = b.textColor || '#f8fafc';
@@ -2027,6 +2223,52 @@ function renderInspector() {
             ${itemsHtml}
             <button type="button" class="st-btn st-btn-outline" style="width:100%; justify-content:center;" data-st-click="add-item">+ Agregar ${esCat ? 'Producto' : esGal ? 'Foto' : 'Tarjeta'}</button>
         `;
+    } else if (b.type === 'restaurant-pos') {
+        const dishesHtml = (b.dishes || []).map((d, i) => `
+            <div class="item-editor-box">
+                <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.4rem;">Platillo #${i + 1}</strong>
+                <div class="field-group"><label>Nombre</label><input type="text" value="${escHtml(d.nombre)}" data-st-input="dish-field" data-a="${i}" data-b="nombre"></div>
+                <div class="color-grid-2" style="margin-bottom:0.45rem;">
+                    <div class="field-group" style="margin:0;"><label>Categoría</label><input type="text" value="${escHtml(d.categoria)}" data-st-input="dish-field" data-a="${i}" data-b="categoria"></div>
+                    <div class="field-group" style="margin:0;"><label>SKU</label><input type="text" value="${escHtml(d.sku)}" data-st-input="dish-field" data-a="${i}" data-b="sku"></div>
+                </div>
+                <div class="color-grid-2" style="margin-bottom:0.45rem;">
+                    <div class="field-group" style="margin:0;"><label>Costo ($)</label><input type="number" step="0.5" value="${Number(d.costo)}" data-st-input="dish-field" data-a="${i}" data-b="costo"></div>
+                    <div class="field-group" style="margin:0;"><label>Precio ($)</label><input type="number" step="0.5" value="${Number(d.precio)}" data-st-input="dish-field" data-a="${i}" data-b="precio"></div>
+                </div>
+                <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" data-st-click="del-dish" data-a="${i}">Quitar platillo</button>
+            </div>
+        `).join('');
+        contenidoHtml = `
+            <div class="field-group"><label>Título del Módulo</label><input type="text" value="${escHtml(b.heading)}" data-st-input="blk-field" data-a="heading"></div>
+            <div class="color-grid-2" style="margin-bottom:0.6rem;">
+                <div class="field-group" style="margin:0;"><label>IVA (%)</label><input type="number" min="0" max="30" value="${Number(b.ivaPct)}" data-st-input="blk-num" data-a="ivaPct" data-b="%"></div>
+                <div class="field-group" style="margin:0;"><label>Propina (%)</label><input type="number" min="0" max="30" value="${Number(b.propinaPct)}" data-st-input="blk-num" data-a="propinaPct" data-b="%"></div>
+            </div>
+            ${dishesHtml}
+            <button type="button" class="st-btn st-btn-lime" style="width:100%;justify-content:center;" data-st-click="add-dish">+ Agregar Platillo</button>
+        `;
+    } else if (b.type === 'inventory-pos') {
+        const prodsHtml = (b.products || []).map((p, i) => `
+            <div class="item-editor-box">
+                <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.4rem;">Producto #${i + 1}</strong>
+                <div class="color-grid-2" style="margin-bottom:0.45rem;">
+                    <div class="field-group" style="margin:0;"><label>SKU</label><input type="text" value="${escHtml(p.sku)}" data-st-input="inv-field" data-a="${i}" data-b="sku"></div>
+                    <div class="field-group" style="margin:0;"><label>Stock</label><input type="number" min="0" value="${Number(p.stock)}" data-st-input="inv-field" data-a="${i}" data-b="stock"></div>
+                </div>
+                <div class="field-group"><label>Nombre</label><input type="text" value="${escHtml(p.nombre)}" data-st-input="inv-field" data-a="${i}" data-b="nombre"></div>
+                <div class="color-grid-2" style="margin-bottom:0.45rem;">
+                    <div class="field-group" style="margin:0;"><label>Costo ($)</label><input type="number" step="0.5" value="${Number(p.costo)}" data-st-input="inv-field" data-a="${i}" data-b="costo"></div>
+                    <div class="field-group" style="margin:0;"><label>Precio ($)</label><input type="number" step="0.5" value="${Number(p.precio)}" data-st-input="inv-field" data-a="${i}" data-b="precio"></div>
+                </div>
+                <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" data-st-click="del-inv" data-a="${i}">Quitar producto</button>
+            </div>
+        `).join('');
+        contenidoHtml = `
+            <div class="field-group"><label>Título del Inventario</label><input type="text" value="${escHtml(b.heading)}" data-st-input="blk-field" data-a="heading"></div>
+            ${prodsHtml}
+            <button type="button" class="st-btn st-btn-lime" style="width:100%;justify-content:center;" data-st-click="add-inv">+ Agregar Producto</button>
+        `;
     } else if (b.type === 'cta') {
         contenidoHtml = `
             <div class="field-group"><label>Título</label><input type="text" value="${escHtml(b.title)}" data-st-input="blk-field" data-a="title"></div>
@@ -2150,6 +2392,12 @@ function generarArchivosProyecto(stack) {
             if (b.type === 'features') return `<section class="section ${anim}" style="position:relative;overflow:hidden;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<div class="card" style="border-radius:${b.radius}px">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="card-pad"><h3>${escHtml(i.title)}</h3><p>${escHtml(i.desc)}</p></div></div>`).join('')}</div></div></section>`;
             if (b.type === 'catalog') return `<section id="catalogo" class="section ${anim}" style="position:relative;overflow:hidden;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<div class="card" style="border-radius:${b.radius}px">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="card-pad"><h3>${escHtml(i.title)}</h3><p>${escHtml(i.desc)}</p><div class="price">$${Number(i.price).toFixed(2)} MXN</div><button class="btn" style="border-radius:${b.radius}px" onclick="agregarAlCarrito('${escHtml(i.title)}', ${Number(i.price)})">Agregar al carrito</button></div></div>`).join('')}</div></div></section>`;
             if (b.type === 'gallery') return `<section class="section ${anim}" style="position:relative;overflow:hidden;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<figure class="card" style="border-radius:${b.radius}px">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<figcaption class="card-pad"><strong>${escHtml(i.title)}</strong></figcaption></figure>`).join('')}</div></div></section>`;
+            if (b.type === 'restaurant-pos') {
+                return `<section class="section ${anim}" data-mod="restaurant-pos" data-config='${escHtml(JSON.stringify({ ivaPct: b.ivaPct, propinaPct: b.propinaPct, dishes: b.dishes }))}' style="padding:${pad};max-width:${b.maxWidth}px"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="pos-root" style="margin-top:1.2rem"></div></section>`;
+            }
+            if (b.type === 'inventory-pos') {
+                return `<section class="section ${anim}" data-mod="inventory-pos" data-config='${escHtml(JSON.stringify({ products: b.products }))}' style="padding:${pad};max-width:${b.maxWidth}px"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="inv-root" style="margin-top:1.2rem"></div></section>`;
+            }
             if (b.type === 'cta') return `<section id="contacto" class="cta-band ${anim}" style="position:relative;overflow:hidden;padding:${pad}">${capaImg}<div style="position:relative;z-index:3;max-width:${b.maxWidth}px;margin:0 auto"><h2>${escHtml(b.title)}</h2><p style="margin:0.5rem auto 1.2rem;max-width:560px">${escHtml(b.subtitle)}</p><a class="btn btn-accent" style="border-radius:${b.radius}px" href="${escHtml(b.buttonHref)}">${escHtml(b.buttonText)}</a></div></section>`;
             return `<footer class="${anim}" style="position:relative;overflow:hidden;padding:${pad}">${capaImg}<div style="position:relative;z-index:3">${escHtml(b.text)}</div></footer>`;
         }).join('\n  ');
@@ -2160,7 +2408,87 @@ function generarArchivosProyecto(stack) {
         return {
             'index.html': `<!DOCTYPE html>\n<html lang="es">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>${escHtml(proyecto.siteName)}</title>\n  <link rel="stylesheet" href="./styles.css">\n</head>\n<body>\n  ${cartBar}${bodyHtml}${themeBtn}\n  <script src="./app.js"></script>\n</body>\n</html>\n`,
             'styles.css': css,
-            'app.js': `let carrito = [];\nfunction agregarAlCarrito(nombre, precio) {\n  carrito.push({ nombre, precio });\n  const total = carrito.reduce((acc, item) => acc + item.precio, 0);\n  const el = document.getElementById('cart-info');\n  if (el) el.textContent = \`Carrito: \${carrito.length} productos ($\${total.toFixed(2)} MXN)\`;\n}\nfunction alternarTemaSitio() {\n  const esClaro = document.body.classList.toggle('light-mode');\n  localStorage.setItem('site_theme', esClaro ? 'light' : 'dark');\n  const b = document.getElementById('site-theme-btn');\n  if (b) b.textContent = esClaro ? 'Modo Oscuro' : 'Modo Claro';\n}\nif (localStorage.getItem('site_theme') === 'light') alternarTemaSitio();\nwindow.addEventListener('scroll', () => {\n  document.querySelectorAll('.site-nav[data-automin="1"]').forEach(nav => {\n    nav.style.padding = window.scrollY > 30 ? '8px 1.6rem' : '';\n  });\n});\n`,
+            'app.js': `let carrito = [];
+function agregarAlCarrito(nombre, precio) {
+  carrito.push({ nombre, precio });
+  const total = carrito.reduce((acc, item) => acc + item.precio, 0);
+  const el = document.getElementById('cart-info');
+  if (el) el.textContent = \`Carrito: \${carrito.length} productos ($\${total.toFixed(2)} MXN)\`;
+}
+function alternarTemaSitio() {
+  const esClaro = document.body.classList.toggle('light-mode');
+  localStorage.setItem('site_theme', esClaro ? 'light' : 'dark');
+  const b = document.getElementById('site-theme-btn');
+  if (b) b.textContent = esClaro ? 'Modo Oscuro' : 'Modo Claro';
+}
+if (localStorage.getItem('site_theme') === 'light') alternarTemaSitio();
+window.addEventListener('scroll', () => {
+  document.querySelectorAll('.site-nav[data-automin="1"]').forEach(nav => {
+    nav.style.padding = window.scrollY > 30 ? '8px 1.6rem' : '';
+  });
+});
+
+// Lógica Orientada a Objetos para módulos contables exportados
+class PlatilloContable {
+  constructor(d) { Object.assign(this, { cantidad: 0 }, d); }
+  subtotal() { return this.cantidad * this.precio; }
+  utilidad() { return this.cantidad * (this.precio - this.costo); }
+}
+class ProductoInventario {
+  constructor(p) { Object.assign(this, { vendidos: 0 }, p); }
+  entrada(n = 1) { this.stock += n; }
+  salida(n = 1) { if (this.stock >= n) this.stock -= n; }
+  vender(n = 1) { if (this.stock >= n) { this.stock -= n; this.vendidos += n; } }
+  ingresos() { return this.vendidos * this.precio; }
+  ganancia() { return this.vendidos * (this.precio - this.costo); }
+}
+
+document.querySelectorAll('[data-mod="restaurant-pos"]').forEach(sec => {
+  const cfg = JSON.parse(sec.dataset.config);
+  const platillos = cfg.dishes.map(d => new PlatilloContable(d));
+  const root = sec.querySelector('.pos-root');
+  function pintar() {
+    const sub = platillos.reduce((s, d) => s + d.subtotal(), 0);
+    const iva = sub * (cfg.ivaPct / 100);
+    const prop = sub * (cfg.propinaPct / 100);
+    const gan = platillos.reduce((s, d) => s + d.utilidad(), 0);
+    root.innerHTML = '<div class="grid">' + platillos.map((d, i) =>
+      \`<div class="card"><div class="card-pad"><h3>\${d.nombre}</h3><p>$\${d.precio.toFixed(2)} (Costo: $\${d.costo.toFixed(2)})</p><button class="btn" data-d="\${i}" data-q="-1">-</button> <strong style="margin:0 8px">\${d.cantidad}</strong> <button class="btn" data-d="\${i}" data-q="1">+</button></div></div>\`
+    ).join('') + \`</div><div class="card" style="margin-top:1rem"><div class="card-pad"><strong>Subtotal:</strong> $\${sub.toFixed(2)} • <strong>IVA:</strong> $\${iva.toFixed(2)} • <strong>Propina:</strong> $\${prop.toFixed(2)} • <strong>Total:</strong> $\${(sub + iva + prop).toFixed(2)} MXN • <strong>Utilidad:</strong> +$\${gan.toFixed(2)}</div></div>\`;
+  }
+  root.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-d]');
+    if (!btn) return;
+    const p = platillos[Number(btn.dataset.d)];
+    p.cantidad = Math.max(0, p.cantidad + Number(btn.dataset.q));
+    pintar();
+  });
+  pintar();
+});
+
+document.querySelectorAll('[data-mod="inventory-pos"]').forEach(sec => {
+  const cfg = JSON.parse(sec.dataset.config);
+  const prods = cfg.products.map(p => new ProductoInventario(p));
+  const root = sec.querySelector('.inv-root');
+  function pintar() {
+    const ing = prods.reduce((s, p) => s + p.ingresos(), 0);
+    const gan = prods.reduce((s, p) => s + p.ganancia(), 0);
+    root.innerHTML = \`<div class="card" style="margin-bottom:1rem"><div class="card-pad"><strong>Ingresos:</strong> $\${ing.toFixed(2)} • <strong>Ganancia Neta:</strong> +$\${gan.toFixed(2)}</div></div><div class="grid">\` + prods.map((p, i) =>
+      \`<div class="card"><div class="card-pad"><h3>\${p.nombre} (\${p.sku})</h3><p>Stock: <strong>\${p.stock}</strong> • Precio: $\${p.precio.toFixed(2)}</p><button class="btn" data-p="\${i}" data-a="in">+1</button> <button class="btn" data-p="\${i}" data-a="out">-1</button> <button class="btn btn-accent" data-p="\${i}" data-a="sell">Vender</button></div></div>\`
+    ).join('') + '</div>';
+  }
+  root.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-p]');
+    if (!btn) return;
+    const p = prods[Number(btn.dataset.p)];
+    if (btn.dataset.a === 'in') p.entrada(1);
+    else if (btn.dataset.a === 'out') p.salida(1);
+    else p.vender(1);
+    pintar();
+  });
+  pintar();
+});
+`,
             'README.md': `# ${proyecto.siteName}\nGenerado con RoliCode Studio (HTML5 + CSS3 + JS puro + Animaciones).\nAbre \`index.html\` directamente en tu navegador.\n`
         };
     }
@@ -2392,6 +2720,15 @@ document.addEventListener('click', (e) => {
     else if (act === 'del-free') eliminarElementoLibre(Number(a));
     else if (act === 'add-shape') agregarFormaAlBloque(a);
     else if (act === 'del-shape') eliminarFormaBloque(Number(a));
+    else if (act === 'toggle-acc') el.closest('.sidebar-acc')?.classList.toggle('is-open');
+    else if (act === 'close-color-pop') cerrarSelectorColorInterno();
+    else if (act === 'dish-qty') cambiarCantidadPlatillo(a, Number(b), Number(el.dataset.c));
+    else if (act === 'dish-reset') limpiarCuentaRestaurante(a);
+    else if (act === 'add-dish') agregarPlatillo();
+    else if (act === 'del-dish') eliminarPlatillo(Number(a));
+    else if (act === 'inv-act') ejecutarAccionInventario(a, Number(b), el.dataset.c);
+    else if (act === 'add-inv') agregarProductoInv();
+    else if (act === 'del-inv') eliminarProductoInv(Number(a));
 });
 
 document.addEventListener('input', (e) => {
@@ -2410,6 +2747,8 @@ document.addEventListener('input', (e) => {
     else if (act === 'navlink-field') actualizarLinkNavbar(Number(a), b, el.value);
     else if (act === 'free-field') actualizarElementoLibre(Number(a), b, el.value);
     else if (act === 'shape-field') actualizarFormaBloque(Number(a), b, el.value);
+    else if (act === 'dish-field') actualizarPlatillo(Number(a), b, el.value);
+    else if (act === 'inv-field') actualizarProductoInv(Number(a), b, el.value);
 });
 
 document.addEventListener('change', (e) => {
@@ -2451,4 +2790,108 @@ document.addEventListener('mousedown', (e) => {
     else if (act === 'drag-shape') iniciarDragFormaBloque(e, a, Number(b));
     else if (act === 'resize-shape') iniciarResizeFormaBloque(e, a, Number(b), c);
     else if (act === 'resize-card-img') iniciarResizeImagenCard(e, a, Number(b));
+});
+
+// =========================================================================
+// SELECTOR DE COLOR INTERNO (SIEMPRE VISIBLE DENTRO DEL VIEWPORT, SIN CORTES)
+// =========================================================================
+
+const PALETA_RAPIDA = [
+    '#3C00B9', '#96BA00', '#BA9800', '#271D3B', '#353B1D', '#130e20',
+    '#ffffff', '#f5f3fa', '#cbd5e1', '#1e293b', '#0f172a', '#090612',
+    '#2563eb', '#0ea5e9', '#16a34a', '#eab308', '#f97316', '#ef4444'
+];
+
+let inputColorActivo = null;
+
+function hslToHex(h, s, l) {
+    l /= 100;
+    const a = (s * Math.min(l, 1 - l)) / 100;
+    const f = n => {
+        const k = (n + h / 30) % 12;
+        const c = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+        return Math.round(255 * c).toString(16).padStart(2, '0');
+    };
+    return `#${f(0)}${f(8)}${f(4)}`;
+}
+
+function aplicarColorDesdePopover(hex) {
+    if (!inputColorActivo || !/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+    inputColorActivo.value = hex;
+    document.getElementById('pop-color-preview').style.background = hex;
+    document.getElementById('pop-hex-input').value = hex.toUpperCase();
+    inputColorActivo.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function abrirSelectorColorInterno(inputEl) {
+    const pop = document.getElementById('studio-color-popover');
+    if (!pop) return;
+    inputColorActivo = inputEl;
+
+    const swatches = document.getElementById('color-swatches-grid');
+    if (swatches && swatches.children.length === 0) {
+        swatches.innerHTML = PALETA_RAPIDA.map(c =>
+            `<button type="button" class="color-swatch" data-swatch="${c}" style="background:${c};" title="${c}"></button>`
+        ).join('');
+    }
+
+    const actual = inputEl.value || '#96BA00';
+    document.getElementById('pop-color-preview').style.background = actual;
+    document.getElementById('pop-hex-input').value = actual.toUpperCase();
+
+    pop.classList.remove('hidden');
+
+    // Posiciona el cuadro siempre completamente dentro de la pantalla (hacia el centro/izquierda del inspector derecho)
+    const rect = inputEl.getBoundingClientRect();
+    const popW = pop.offsetWidth || 248;
+    const popH = pop.offsetHeight || 260;
+    let left = rect.left - popW - 12;
+    if (left < 12) left = Math.min(window.innerWidth - popW - 12, rect.right + 12);
+    if (left < 12) left = 12;
+    let top = rect.top - 20;
+    if (top + popH > window.innerHeight - 12) top = window.innerHeight - popH - 12;
+    if (top < 12) top = 12;
+
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+}
+
+function cerrarSelectorColorInterno() {
+    document.getElementById('studio-color-popover')?.classList.add('hidden');
+    inputColorActivo = null;
+}
+
+// Intercepta cualquier clic en <input type="color"> para abrir nuestro selector interno en lugar del nativo cortado
+document.addEventListener('click', (e) => {
+    const colorInput = e.target.closest('input[type="color"]');
+    if (colorInput) {
+        e.preventDefault();
+        abrirSelectorColorInterno(colorInput);
+        return;
+    }
+    const swatch = e.target.closest('[data-swatch]');
+    if (swatch) {
+        aplicarColorDesdePopover(swatch.dataset.swatch);
+        return;
+    }
+    if (inputColorActivo && !e.target.closest('#studio-color-popover')) {
+        cerrarSelectorColorInterno();
+    }
+});
+
+document.getElementById('pop-hue')?.addEventListener('input', () => {
+    const h = Number(document.getElementById('pop-hue').value);
+    const l = Number(document.getElementById('pop-light').value);
+    aplicarColorDesdePopover(hslToHex(h, 88, l));
+});
+
+document.getElementById('pop-light')?.addEventListener('input', () => {
+    const h = Number(document.getElementById('pop-hue').value);
+    const l = Number(document.getElementById('pop-light').value);
+    aplicarColorDesdePopover(hslToHex(h, 88, l));
+});
+
+document.getElementById('pop-hex-input')?.addEventListener('input', (e) => {
+    const v = e.target.value.trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(v)) aplicarColorDesdePopover(v);
 });
