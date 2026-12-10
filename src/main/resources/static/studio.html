@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>RoliCode Studio — Constructor Visual Privado</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-    <link rel="stylesheet" href="./studio.css?v=15">
+    <link rel="stylesheet" href="./studio.css?v=16">
 </head>
 
 <body>
@@ -49,6 +49,11 @@
             </div>
 
             <div class="topbar-actions">
+                <button type="button" id="btn-undo-studio" class="st-btn st-btn-outline" data-st-click="undo" title="Deshacer (Ctrl + Z)">↩</button>
+                <button type="button" id="btn-redo-studio" class="st-btn st-btn-outline" data-st-click="redo" title="Rehacer (Ctrl + Y)">↪</button>
+                <button type="button" class="st-btn st-btn-outline" data-st-click="open-checkpoints" title="Guardar o restaurar checkpoints locales (tipo Git)">
+                    Checkpoints
+                </button>
                 <button type="button" id="btn-theme-studio" class="theme-switch-btn" data-st-click="theme-studio" aria-label="Cambiar entre modo claro y oscuro" title="Cambiar a modo claro">
                     <span class="theme-switch-thumb" aria-hidden="true">
                         <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -182,6 +187,7 @@
                             <button type="button" class="code-tab-btn" data-st-click="code-stack" data-a="react">React</button>
                             <button type="button" class="code-tab-btn" data-st-click="code-stack" data-a="react-ts">React + TS</button>
                             <button type="button" class="code-tab-btn" data-st-click="code-stack" data-a="vue">Vue 3</button>
+                            <button type="button" class="code-tab-btn" data-st-click="code-stack" data-a="json-edit">Editar JSON</button>
                         </div>
                         <div style="display:flex; align-items:center; gap:0.45rem;">
                             <small id="code-insp-meta" style="color:var(--st-muted); font-size:0.73rem;"></small>
@@ -191,6 +197,13 @@
                     </div>
                     <div class="code-insp-files" id="code-insp-files"></div>
                     <pre id="code-insp-pre" class="code-insp-pre"></pre>
+                    <div id="code-json-edit-wrap" class="hidden">
+                        <textarea id="code-insp-editor" class="code-insp-editor" spellcheck="false"></textarea>
+                        <div class="code-edit-bar">
+                            <small id="code-edit-status" style="color:var(--st-muted); font-size:0.76rem;">Edita el JSON del proyecto y pulsa Aplicar para reflejar cambios en el lienzo (puedes deshacer con Ctrl+Z).</small>
+                            <button type="button" class="st-btn st-btn-lime" style="padding:0.35rem 0.85rem; font-size:0.76rem;" data-st-click="apply-json">Aplicar cambios al lienzo</button>
+                        </div>
+                    </div>
                 </section>
             </main>
 
@@ -349,7 +362,29 @@
         </div>
     </div>
 
-    <script src="./studio.js?v=18"></script>
+    <!-- MODAL DE CHECKPOINTS LOCALES (HISTORIAL TIPO GIT EN LOCALSTORAGE, 0 NUBE) -->
+    <div id="modal-checkpoints" class="modal-backdrop hidden">
+        <div class="modal-box" style="max-width: 640px;">
+            <div class="modal-header">
+                <div>
+                    <h2 style="font-size: 1.2rem;">Checkpoints Locales (Tipo Git)</h2>
+                    <p style="font-size: 0.82rem; color: var(--st-muted); margin-top: 0.2rem;">
+                        Se guardan únicamente en tu navegador (<code>localStorage</code>) sin gastar memoria ni almacenamiento en la nube.
+                    </p>
+                </div>
+                <button type="button" class="st-btn st-btn-danger" data-st-click="close-checkpoints">Cerrar</button>
+            </div>
+
+            <div style="display:flex; gap:0.55rem; margin-bottom:1.1rem; flex-wrap:wrap;">
+                <input type="text" id="checkpoint-msg" placeholder="Ej. Versión antes de cambiar colores o menú" style="flex:1; min-width:220px; padding:0.55rem 0.75rem; border-radius:8px; border:1px solid var(--st-border); background:var(--st-bg); color:var(--st-text);">
+                <button type="button" class="st-btn st-btn-lime" data-st-click="save-checkpoint">Guardar Checkpoint</button>
+            </div>
+
+            <div id="lista-checkpoints"></div>
+        </div>
+    </div>
+
+    <script src="./studio.js?v=19"></script>
 </body>
 
 </html>

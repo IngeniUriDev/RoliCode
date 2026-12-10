@@ -10,7 +10,72 @@ let previewSiteTheme = 'dark';  // 'dark' | 'light' para previsualizar el sitio 
 let codeInspectorAbierto = false;
 let codeInspectorStack = 'html';
 let codeInspectorArchivo = 'index.html';
+let historialUndo = [];
+let historialRedo = [];
+let ultimoSnapshotJson = '';
 let contadorId = 1;
+
+const KEY_DRAFT_LOCAL = 'rolicode_studio_draft_v1';
+const KEY_CHECKPOINTS_LOCAL = 'rolicode_studio_checkpoints_v1';
+
+function guardarEstadoHistorial(forzar = false) {
+    if (!proyecto) return;
+    const snap = JSON.stringify(proyecto);
+    if (!forzar && snap === ultimoSnapshotJson) return;
+    if (ultimoSnapshotJson) {
+        historialUndo.push(ultimoSnapshotJson);
+        if (historialUndo.length > 40) historialUndo.shift();
+        historialRedo = [];
+    }
+    ultimoSnapshotJson = snap;
+    try {
+        localStorage.setItem(KEY_DRAFT_LOCAL, snap);
+    } catch (_) {}
+    actualizarBotonesHistorial();
+}
+
+function actualizarBotonesHistorial() {
+    const bUndo = document.getElementById('btn-undo-studio');
+    const bRedo = document.getElementById('btn-redo-studio');
+    if (bUndo) bUndo.style.opacity = historialUndo.length ? '1' : '0.45';
+    if (bRedo) bRedo.style.opacity = historialRedo.length ? '1' : '0.45';
+}
+
+function deshacerCambio() {
+    if (!historialUndo.length) return;
+    historialRedo.push(JSON.stringify(proyecto));
+    const prev = historialUndo.pop();
+    proyecto = JSON.parse(prev);
+    ultimoSnapshotJson = prev;
+    if (!proyecto.blocks.some(b => b.id === bloqueSeleccionadoId)) {
+        bloqueSeleccionadoId = proyecto.blocks[0]?.id || null;
+    }
+    try { localStorage.setItem(KEY_DRAFT_LOCAL, prev); } catch (_) {}
+    sincronizarControlesGlobales();
+    renderCanvas();
+    renderInspector();
+    actualizarBotonesHistorial();
+}
+
+function rehacerCambio() {
+    if (!historialRedo.length) return;
+    historialUndo.push(JSON.stringify(proyecto));
+    const next = historialRedo.pop();
+    proyecto = JSON.parse(next);
+    ultimoSnapshotJson = next;
+    try { localStorage.setItem(KEY_DRAFT_LOCAL, next); } catch (_) {}
+    sincronizarControlesGlobales();
+    renderCanvas();
+    renderInspector();
+    actualizarBotonesHistorial();
+}
+
+function finalizarInteraccionDirecta() {
+    guardarEstadoHistorial();
+    if (codeInspectorAbierto) {
+        renderInspectorCodigoVivo();
+    }
+}
 
 const ANIMACIONES_INFO = {
     none: 'Sin animación: aparece al instante de forma estática.',
@@ -136,6 +201,19 @@ function mostrarWorkspace() {
     document.getElementById('studio-auth-screen').classList.add('hidden');
     document.getElementById('studio-app').classList.remove('hidden');
     if (!proyecto) {
+        const guardado = localStorage.getItem(KEY_DRAFT_LOCAL);
+        if (guardado) {
+            try {
+                proyecto = JSON.parse(guardado);
+                bloqueSeleccionadoId = proyecto.blocks?.[0]?.id || null;
+                ultimoSnapshotJson = guardado;
+                sincronizarControlesGlobales();
+                renderCanvas();
+                renderInspector();
+                actualizarBotonesHistorial();
+                return;
+            } catch (_) {}
+        }
         cargarPlantilla('landing', document.querySelector('.tpl-card[data-tpl="landing"]'));
     }
 }
@@ -556,6 +634,7 @@ function iniciarResizeBloque(evento, id) {
     function onUp() {
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
+        finalizarInteraccionDirecta();
     }
 
     window.addEventListener('mousemove', onMove);
@@ -610,6 +689,7 @@ function iniciarDragImagenBloque(evento, id) {
     function onUp() {
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
+        finalizarInteraccionDirecta();
     }
 
     window.addEventListener('mousemove', onMove);
@@ -655,6 +735,7 @@ function iniciarDragCuadroTexto(evento, id, boxIdx) {
     function onUp() {
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
+        finalizarInteraccionDirecta();
     }
 
     window.addEventListener('mousemove', onMove);
@@ -694,6 +775,7 @@ function iniciarDragElementoLibre(evento, blockId, elemIdx) {
     function onUp() {
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
+        finalizarInteraccionDirecta();
     }
 
     window.addEventListener('mousemove', onMove);
@@ -733,6 +815,7 @@ function iniciarDragFormaBloque(evento, blockId, shapeIdx) {
     function onUp() {
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
+        finalizarInteraccionDirecta();
     }
 
     window.addEventListener('mousemove', onMove);
@@ -792,6 +875,7 @@ function iniciarResizeElementoLibre(evento, blockId, elemIdx, modo) {
     function onUp() {
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
+        finalizarInteraccionDirecta();
     }
 
     window.addEventListener('mousemove', onMove);
@@ -827,6 +911,7 @@ function iniciarResizeFormaBloque(evento, blockId, shapeIdx, modo) {
     function onUp() {
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
+        finalizarInteraccionDirecta();
     }
 
     window.addEventListener('mousemove', onMove);
@@ -857,6 +942,7 @@ function iniciarResizeCapaImagen(evento, blockId) {
     function onUp() {
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
+        finalizarInteraccionDirecta();
     }
 
     window.addEventListener('mousemove', onMove);
@@ -890,6 +976,7 @@ function iniciarResizeBotonBloque(evento, blockId) {
     function onUp() {
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
+        finalizarInteraccionDirecta();
     }
 
     window.addEventListener('mousemove', onMove);
@@ -928,6 +1015,7 @@ function iniciarResizeCuadroTextoBloque(evento, blockId, boxIdx, modo) {
     function onUp() {
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
+        finalizarInteraccionDirecta();
     }
 
     window.addEventListener('mousemove', onMove);
@@ -955,6 +1043,7 @@ function iniciarResizeImagenCard(evento, blockId, itemIdx) {
     function onUp() {
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
+        finalizarInteraccionDirecta();
     }
 
     window.addEventListener('mousemove', onMove);
@@ -1448,6 +1537,7 @@ function renderCanvas(conAnimacion = false) {
     if (codeInspectorAbierto) {
         renderInspectorCodigoVivo();
     }
+    guardarEstadoHistorial();
 }
 
 function alternarInspectorCodigo() {
@@ -1476,13 +1566,33 @@ function cambiarArchivoCodigoVivo(nombreArchivo) {
 
 function renderInspectorCodigoVivo() {
     if (!proyecto) return;
+    const filesBar = document.getElementById('code-insp-files');
+    const pre = document.getElementById('code-insp-pre');
+    const editWrap = document.getElementById('code-json-edit-wrap');
+    const editor = document.getElementById('code-insp-editor');
+    const meta = document.getElementById('code-insp-meta');
+
+    if (codeInspectorStack === 'json-edit') {
+        if (filesBar) filesBar.innerHTML = '<span style="font-size:0.74rem; color:var(--st-muted);">proyecto.json (Editable en vivo)</span>';
+        if (pre) pre.classList.add('hidden');
+        if (editWrap) editWrap.classList.remove('hidden');
+        const jsonStr = JSON.stringify(proyecto, null, 2);
+        if (editor && document.activeElement !== editor) {
+            editor.value = jsonStr;
+        }
+        if (meta) meta.textContent = `proyecto.json • ${jsonStr.split('\n').length} líneas`;
+        return;
+    }
+
+    if (pre) pre.classList.remove('hidden');
+    if (editWrap) editWrap.classList.add('hidden');
+
     const files = generarArchivosProyecto(codeInspectorStack);
     const nombres = Object.keys(files);
     if (!nombres.includes(codeInspectorArchivo)) {
         codeInspectorArchivo = nombres[0] || '';
     }
 
-    const filesBar = document.getElementById('code-insp-files');
     if (filesBar) {
         filesBar.innerHTML = nombres.map(n =>
             `<button type="button" class="code-tab-btn ${n === codeInspectorArchivo ? 'active' : ''}" data-st-click="code-file" data-a="${escHtml(n)}">${escHtml(n)}</button>`
@@ -1490,14 +1600,121 @@ function renderInspectorCodigoVivo() {
     }
 
     const codigo = files[codeInspectorArchivo] || '';
-    const pre = document.getElementById('code-insp-pre');
     if (pre) pre.textContent = codigo;
 
-    const meta = document.getElementById('code-insp-meta');
     if (meta) {
         const lineas = codigo.split('\n').length;
         meta.textContent = `${codeInspectorArchivo} • ${lineas} líneas`;
     }
+}
+
+function aplicarCambiosJsonVivo() {
+    const editor = document.getElementById('code-insp-editor');
+    const status = document.getElementById('code-edit-status');
+    if (!editor) return;
+    try {
+        const parsed = JSON.parse(editor.value);
+        if (!parsed || !Array.isArray(parsed.blocks)) {
+            throw new Error('El JSON debe contener un arreglo "blocks".');
+        }
+        proyecto = parsed;
+        if (!proyecto.blocks.some(b => b.id === bloqueSeleccionadoId)) {
+            bloqueSeleccionadoId = proyecto.blocks[0]?.id || null;
+        }
+        sincronizarControlesGlobales();
+        renderCanvas();
+        renderInspector();
+        if (status) {
+            status.style.color = 'var(--st-lime)';
+            status.textContent = 'Cambios aplicados al lienzo correctamente (usa Ctrl+Z para deshacer).';
+        }
+    } catch (err) {
+        if (status) {
+            status.style.color = 'var(--st-red)';
+            status.textContent = 'Error en el JSON: ' + err.message;
+        }
+    }
+}
+
+// Checkpoints locales (mini-Git en localStorage, sin usar memoria de la nube)
+function obtenerCheckpointsLocales() {
+    try {
+        return JSON.parse(localStorage.getItem(KEY_CHECKPOINTS_LOCAL) || '[]');
+    } catch (_) {
+        return [];
+    }
+}
+
+function abrirModalCheckpoints() {
+    document.getElementById('modal-checkpoints')?.classList.remove('hidden');
+    renderListaCheckpoints();
+}
+
+function cerrarModalCheckpoints() {
+    document.getElementById('modal-checkpoints')?.classList.add('hidden');
+}
+
+function guardarCheckpointLocal() {
+    if (!proyecto) return;
+    const input = document.getElementById('checkpoint-msg');
+    const titulo = (input?.value || '').trim() || `Checkpoint ${new Date().toLocaleTimeString('es-MX')}`;
+    const lista = obtenerCheckpointsLocales();
+    lista.unshift({
+        id: 'cp-' + Date.now(),
+        titulo,
+        fecha: new Date().toLocaleString('es-MX'),
+        bloques: proyecto.blocks.length,
+        data: JSON.stringify(proyecto)
+    });
+    if (lista.length > 15) lista.pop();
+    try {
+        localStorage.setItem(KEY_CHECKPOINTS_LOCAL, JSON.stringify(lista));
+    } catch (_) {
+        alert('El almacenamiento local del navegador está lleno. Elimina checkpoints antiguos.');
+        return;
+    }
+    if (input) input.value = '';
+    renderListaCheckpoints();
+}
+
+function restaurarCheckpointLocal(cpId) {
+    const lista = obtenerCheckpointsLocales();
+    const cp = lista.find(c => c.id === cpId);
+    if (!cp) return;
+    proyecto = JSON.parse(cp.data);
+    bloqueSeleccionadoId = proyecto.blocks?.[0]?.id || null;
+    sincronizarControlesGlobales();
+    renderCanvas();
+    renderInspector();
+    cerrarModalCheckpoints();
+}
+
+function eliminarCheckpointLocal(cpId) {
+    const lista = obtenerCheckpointsLocales().filter(c => c.id !== cpId);
+    localStorage.setItem(KEY_CHECKPOINTS_LOCAL, JSON.stringify(lista));
+    renderListaCheckpoints();
+}
+
+function renderListaCheckpoints() {
+    const cont = document.getElementById('lista-checkpoints');
+    if (!cont) return;
+    const lista = obtenerCheckpointsLocales();
+    if (!lista.length) {
+        cont.innerHTML = '<p style="font-size:0.84rem; color:var(--st-muted);">Aún no hay checkpoints guardados. Escribe un nombre arriba y guarda tu primera versión local.</p>';
+        return;
+    }
+    cont.innerHTML = lista.map(cp => `
+        <div class="checkpoint-item">
+            <div>
+                <strong>${escHtml(cp.titulo)}</strong>
+                <small>${escHtml(cp.fecha)} • ${cp.bloques} bloques</small>
+            </div>
+            <div style="display:flex; gap:0.4rem;">
+                <button type="button" class="st-btn st-btn-lime" style="padding:0.3rem 0.65rem; font-size:0.74rem;" data-st-click="restore-cp" data-a="${cp.id}">Restaurar</button>
+                <button type="button" class="st-btn st-btn-danger" style="padding:0.3rem 0.55rem; font-size:0.74rem;" data-st-click="del-cp" data-a="${cp.id}">Eliminar</button>
+            </div>
+        </div>
+    `).join('');
 }
 
 async function copiarCodigoVivo() {
@@ -2807,6 +3024,27 @@ document.addEventListener('click', (e) => {
     else if (act === 'code-stack') cambiarStackCodigoVivo(a, el);
     else if (act === 'code-file') cambiarArchivoCodigoVivo(a);
     else if (act === 'copy-code') copiarCodigoVivo();
+    else if (act === 'apply-json') aplicarCambiosJsonVivo();
+    else if (act === 'undo') deshacerCambio();
+    else if (act === 'redo') rehacerCambio();
+    else if (act === 'open-checkpoints') abrirModalCheckpoints();
+    else if (act === 'close-checkpoints') cerrarModalCheckpoints();
+    else if (act === 'save-checkpoint') guardarCheckpointLocal();
+    else if (act === 'restore-cp') restaurarCheckpointLocal(a);
+    else if (act === 'del-cp') eliminarCheckpointLocal(a);
+});
+
+// Atajos de teclado globales: Ctrl+Z (Deshacer) y Ctrl+Y / Ctrl+Shift+Z (Rehacer)
+document.addEventListener('keydown', (e) => {
+    const enCampoTexto = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
+    if (enCampoTexto) return;
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        deshacerCambio();
+    } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+        e.preventDefault();
+        rehacerCambio();
+    }
 });
 
 document.addEventListener('input', (e) => {
