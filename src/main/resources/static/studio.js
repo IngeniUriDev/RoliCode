@@ -2655,7 +2655,10 @@ function aplicarTemaStudio(tema) {
     const esClaro = tema === 'light';
     document.body.classList.toggle('light-mode', esClaro);
     const btn = document.getElementById('btn-theme-studio');
-    if (btn) btn.textContent = esClaro ? 'Modo Oscuro' : 'Modo Claro';
+    if (btn) {
+        btn.title = esClaro ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro';
+        btn.setAttribute('aria-pressed', esClaro ? 'true' : 'false');
+    }
 }
 
 function alternarTemaStudio() {
