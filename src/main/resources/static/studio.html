@@ -163,72 +163,86 @@
                 <div id="preview-frame" class="preview-frame"></div>
             </main>
 
-            <!-- PANEL DERECHO: ESTILO GLOBAL + EDITOR DEL BLOQUE SELECCIONADO -->
+            <!-- PANEL DERECHO: 2 PESTAÑAS DESPLEGABLES (ESTILO GLOBAL + PROPIEDADES DEL BLOQUE) -->
             <aside class="studio-inspector">
-                <div class="panel-title">Estilo Global del Proyecto</div>
-                <div class="field-group">
-                    <label for="proj-name">Nombre del Sitio / Negocio</label>
-                    <input type="text" id="proj-name" data-st-input="global" data-a="siteName">
-                </div>
-                <div class="field-group">
-                    <label>Paleta de Colores (Sólidos)</label>
-                    <div class="color-row">
-                        <div>
-                            <label for="col-primary" style="font-size: 0.7rem;">Principal</label>
-                            <input type="color" id="col-primary" data-st-input="global" data-a="primary">
+                <div class="sidebar-acc" data-acc="global">
+                    <button type="button" class="sidebar-acc-btn" data-st-click="toggle-acc">
+                        <span>Estilo Global del Proyecto</span>
+                        <span class="acc-arrow">▼</span>
+                    </button>
+                    <div class="sidebar-acc-body">
+                        <div class="field-group">
+                            <label for="proj-name">Nombre del Sitio / Negocio</label>
+                            <input type="text" id="proj-name" data-st-input="global" data-a="siteName">
                         </div>
-                        <div>
-                            <label for="col-accent" style="font-size: 0.7rem;">Acento</label>
-                            <input type="color" id="col-accent" data-st-input="global" data-a="accent">
+                        <div class="field-group">
+                            <label>Paleta de Colores (Sólidos)</label>
+                            <div class="color-row">
+                                <div>
+                                    <label for="col-primary" style="font-size: 0.7rem;">Principal</label>
+                                    <input type="color" id="col-primary" data-st-input="global" data-a="primary">
+                                </div>
+                                <div>
+                                    <label for="col-accent" style="font-size: 0.7rem;">Acento</label>
+                                    <input type="color" id="col-accent" data-st-input="global" data-a="accent">
+                                </div>
+                                <div>
+                                    <label for="col-bg" style="font-size: 0.7rem;">Fondo</label>
+                                    <input type="color" id="col-bg" data-st-input="global" data-a="bg">
+                                </div>
+                            </div>
                         </div>
-                        <div>
-                            <label for="col-bg" style="font-size: 0.7rem;">Fondo</label>
-                            <input type="color" id="col-bg" data-st-input="global" data-a="bg">
+                        <div class="field-group">
+                            <label>Barra de Scroll (Orilla)</label>
+                            <div style="display: grid; grid-template-columns: 1fr 56px; gap: 0.45rem; align-items: center;">
+                                <select id="scroll-mode" data-st-change="scroll-style">
+                                    <option value="custom">Sutil / Color propio</option>
+                                    <option value="hidden">Oculta (Invisible)</option>
+                                </select>
+                                <input type="color" id="col-scroll" value="#96BA00" title="Color de la barra de scroll" data-st-input="scroll-style">
+                            </div>
                         </div>
-                    </div>
-                </div>
-                <div class="field-group">
-                    <label>Barra de Scroll (Orilla)</label>
-                    <div style="display: grid; grid-template-columns: 1fr 56px; gap: 0.45rem; align-items: center;">
-                        <select id="scroll-mode" data-st-change="scroll-style">
-                            <option value="custom">Sutil / Color propio</option>
-                            <option value="hidden">Oculta (Invisible)</option>
-                        </select>
-                        <input type="color" id="col-scroll" value="#96BA00" title="Color de la barra de scroll" data-st-input="scroll-style">
-                    </div>
-                </div>
-                <div class="item-editor-box" style="margin-bottom:0.85rem;">
-                    <strong style="display:block;font-size:0.76rem;color:var(--st-lime);margin-bottom:0.45rem;">Modo Claro / Oscuro del Sitio Diseñado</strong>
-                    <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.78rem;color:var(--st-text);cursor:pointer;margin-bottom:0.5rem;">
-                        <input type="checkbox" id="chk-site-theme" style="width:auto;" checked data-st-change="global-bool" data-a="enableThemeToggle">
-                        Incluir botón Claro/Oscuro al exportar
-                    </label>
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.35rem;margin-bottom:0.55rem;">
-                        <button type="button" id="btn-prev-dark" class="st-btn st-btn-lime" style="justify-content:center;padding:0.32rem;font-size:0.74rem;" data-st-click="preview-theme" data-a="dark">Ver Oscuro</button>
-                        <button type="button" id="btn-prev-light" class="st-btn st-btn-outline" style="justify-content:center;padding:0.32rem;font-size:0.74rem;" data-st-click="preview-theme" data-a="light">Ver Claro</button>
-                    </div>
-                    <label style="font-size:0.72rem;color:var(--st-muted);display:block;margin-bottom:0.3rem;">Colores Modo Claro (opuestos por defecto, editables)</label>
-                    <div class="color-row">
-                        <div>
-                            <label for="col-light-bg" style="font-size: 0.68rem;">Fondo Claro</label>
-                            <input type="color" id="col-light-bg" value="#f5f3fa" data-st-input="global" data-a="lightBg">
-                        </div>
-                        <div>
-                            <label for="col-light-card" style="font-size: 0.68rem;">Tarjeta</label>
-                            <input type="color" id="col-light-card" value="#ffffff" data-st-input="global" data-a="lightCard">
-                        </div>
-                        <div>
-                            <label for="col-light-text" style="font-size: 0.68rem;">Texto</label>
-                            <input type="color" id="col-light-text" value="#171026" data-st-input="global" data-a="lightText">
+                        <div class="item-editor-box" style="margin-bottom:0;">
+                            <strong style="display:block;font-size:0.76rem;color:var(--st-lime);margin-bottom:0.45rem;">Modo Claro / Oscuro del Sitio Diseñado</strong>
+                            <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.78rem;color:var(--st-text);cursor:pointer;margin-bottom:0.5rem;">
+                                <input type="checkbox" id="chk-site-theme" style="width:auto;" checked data-st-change="global-bool" data-a="enableThemeToggle">
+                                Incluir botón Claro/Oscuro al exportar
+                            </label>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.35rem;margin-bottom:0.55rem;">
+                                <button type="button" id="btn-prev-dark" class="st-btn st-btn-lime" style="justify-content:center;padding:0.32rem;font-size:0.74rem;" data-st-click="preview-theme" data-a="dark">Ver Oscuro</button>
+                                <button type="button" id="btn-prev-light" class="st-btn st-btn-outline" style="justify-content:center;padding:0.32rem;font-size:0.74rem;" data-st-click="preview-theme" data-a="light">Ver Claro</button>
+                            </div>
+                            <label style="font-size:0.72rem;color:var(--st-muted);display:block;margin-bottom:0.3rem;">Colores Modo Claro (opuestos por defecto, editables)</label>
+                            <div class="color-row">
+                                <div>
+                                    <label for="col-light-bg" style="font-size: 0.68rem;">Fondo Claro</label>
+                                    <input type="color" id="col-light-bg" value="#f5f3fa" data-st-input="global" data-a="lightBg">
+                                </div>
+                                <div>
+                                    <label for="col-light-card" style="font-size: 0.68rem;">Tarjeta</label>
+                                    <input type="color" id="col-light-card" value="#ffffff" data-st-input="global" data-a="lightCard">
+                                </div>
+                                <div>
+                                    <label for="col-light-text" style="font-size: 0.68rem;">Texto</label>
+                                    <input type="color" id="col-light-text" value="#171026" data-st-input="global" data-a="lightText">
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="panel-title">Propiedades del Bloque</div>
-                <div id="inspector-bloque">
-                    <p style="font-size: 0.84rem; color: var(--st-muted);">
-                        Haz clic en cualquier sección del centro para editar sus textos, botones o productos.
-                    </p>
+                <div class="sidebar-acc is-open" data-acc="bloque">
+                    <button type="button" class="sidebar-acc-btn" data-st-click="toggle-acc">
+                        <span>Propiedades del Bloque</span>
+                        <span class="acc-arrow">▼</span>
+                    </button>
+                    <div class="sidebar-acc-body">
+                        <div id="inspector-bloque">
+                            <p style="font-size: 0.84rem; color: var(--st-muted);">
+                                Haz clic en cualquier sección del centro para editar sus textos, botones o productos.
+                            </p>
+                        </div>
+                    </div>
                 </div>
             </aside>
         </div>
