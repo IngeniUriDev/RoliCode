@@ -7,6 +7,9 @@ let bloqueSeleccionadoId = null;
 let stackSeleccionado = 'html';
 let pestanaInspector = 'texto'; // 'texto' | 'colores' | 'formas' | 'diseno'
 let previewSiteTheme = 'dark';  // 'dark' | 'light' para previsualizar el sitio diseñado
+let codeInspectorAbierto = false;
+let codeInspectorStack = 'html';
+let codeInspectorArchivo = 'index.html';
 let contadorId = 1;
 
 const ANIMACIONES_INFO = {
@@ -1441,6 +1444,74 @@ function renderCanvas(conAnimacion = false) {
             <div class="resize-handle" title="Arrastra arriba o abajo para cambiar el alto" data-st-down="resize-blk" data-a="${b.id}"></div>
         </div>
     `).join('');
+
+    if (codeInspectorAbierto) {
+        renderInspectorCodigoVivo();
+    }
+}
+
+function alternarInspectorCodigo() {
+    codeInspectorAbierto = !codeInspectorAbierto;
+    const panel = document.getElementById('code-inspector-panel');
+    const btn = document.getElementById('btn-toggle-code');
+    if (panel) panel.classList.toggle('hidden', !codeInspectorAbierto);
+    if (btn) btn.className = codeInspectorAbierto ? 'st-btn st-btn-lime' : 'st-btn st-btn-primary';
+    if (codeInspectorAbierto) {
+        renderInspectorCodigoVivo();
+        panel?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+}
+
+function cambiarStackCodigoVivo(stack, btn) {
+    codeInspectorStack = stack;
+    document.querySelectorAll('#code-insp-stacks .code-tab-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    renderInspectorCodigoVivo();
+}
+
+function cambiarArchivoCodigoVivo(nombreArchivo) {
+    codeInspectorArchivo = nombreArchivo;
+    renderInspectorCodigoVivo();
+}
+
+function renderInspectorCodigoVivo() {
+    if (!proyecto) return;
+    const files = generarArchivosProyecto(codeInspectorStack);
+    const nombres = Object.keys(files);
+    if (!nombres.includes(codeInspectorArchivo)) {
+        codeInspectorArchivo = nombres[0] || '';
+    }
+
+    const filesBar = document.getElementById('code-insp-files');
+    if (filesBar) {
+        filesBar.innerHTML = nombres.map(n =>
+            `<button type="button" class="code-tab-btn ${n === codeInspectorArchivo ? 'active' : ''}" data-st-click="code-file" data-a="${escHtml(n)}">${escHtml(n)}</button>`
+        ).join('');
+    }
+
+    const codigo = files[codeInspectorArchivo] || '';
+    const pre = document.getElementById('code-insp-pre');
+    if (pre) pre.textContent = codigo;
+
+    const meta = document.getElementById('code-insp-meta');
+    if (meta) {
+        const lineas = codigo.split('\n').length;
+        meta.textContent = `${codeInspectorArchivo} • ${lineas} líneas`;
+    }
+}
+
+async function copiarCodigoVivo() {
+    const pre = document.getElementById('code-insp-pre');
+    const btn = document.getElementById('btn-copy-code');
+    if (!pre) return;
+    try {
+        await navigator.clipboard.writeText(pre.textContent || '');
+        if (btn) {
+            const orig = btn.textContent;
+            btn.textContent = '¡Copiado!';
+            setTimeout(() => { btn.textContent = orig; }, 1600);
+        }
+    } catch (_) {}
 }
 
 function repetirAnimacionBloque() {
@@ -2732,6 +2803,10 @@ document.addEventListener('click', (e) => {
     else if (act === 'inv-act') ejecutarAccionInventario(a, Number(b), el.dataset.c);
     else if (act === 'add-inv') agregarProductoInv();
     else if (act === 'del-inv') eliminarProductoInv(Number(a));
+    else if (act === 'toggle-code') alternarInspectorCodigo();
+    else if (act === 'code-stack') cambiarStackCodigoVivo(a, el);
+    else if (act === 'code-file') cambiarArchivoCodigoVivo(a);
+    else if (act === 'copy-code') copiarCodigoVivo();
 });
 
 document.addEventListener('input', (e) => {

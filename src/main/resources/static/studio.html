@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>RoliCode Studio — Constructor Visual Privado</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-    <link rel="stylesheet" href="./studio.css?v=14">
+    <link rel="stylesheet" href="./studio.css?v=15">
 </head>
 
 <body>
@@ -59,6 +59,9 @@
                             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
                         </svg>
                     </span>
+                </button>
+                <button type="button" id="btn-toggle-code" class="st-btn st-btn-primary" data-st-click="toggle-code" title="Ver el código fuente generado en tiempo real">
+                    &lt;/&gt; Ver Código
                 </button>
                 <button class="st-btn st-btn-outline" data-st-click="open-export">
                     Exportar Código (.zip)
@@ -166,9 +169,29 @@
                 </div>
             </aside>
 
-            <!-- PANEL CENTRAL: LIENZO DE VISTA PREVIA INTERACTIVA -->
+            <!-- PANEL CENTRAL: LIENZO DE VISTA PREVIA + INSPECTOR DE CÓDIGO EN VIVO -->
             <main class="studio-canvas-area">
                 <div id="preview-frame" class="preview-frame"></div>
+
+                <section id="code-inspector-panel" class="code-inspector-panel hidden" aria-label="Inspector de Código en Vivo">
+                    <div class="code-insp-bar">
+                        <div class="code-insp-stacks" id="code-insp-stacks">
+                            <strong style="font-size:0.78rem; color:var(--st-lime); margin-right:0.35rem;">Código en Vivo:</strong>
+                            <button type="button" class="code-tab-btn active" data-st-click="code-stack" data-a="html">HTML/CSS/JS</button>
+                            <button type="button" class="code-tab-btn" data-st-click="code-stack" data-a="bootstrap">Bootstrap 5</button>
+                            <button type="button" class="code-tab-btn" data-st-click="code-stack" data-a="react">React</button>
+                            <button type="button" class="code-tab-btn" data-st-click="code-stack" data-a="react-ts">React + TS</button>
+                            <button type="button" class="code-tab-btn" data-st-click="code-stack" data-a="vue">Vue 3</button>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:0.45rem;">
+                            <small id="code-insp-meta" style="color:var(--st-muted); font-size:0.73rem;"></small>
+                            <button type="button" id="btn-copy-code" class="st-btn st-btn-lime" style="padding:0.28rem 0.65rem; font-size:0.74rem;" data-st-click="copy-code">Copiar archivo</button>
+                            <button type="button" class="tb-mini del" data-st-click="toggle-code">✕</button>
+                        </div>
+                    </div>
+                    <div class="code-insp-files" id="code-insp-files"></div>
+                    <pre id="code-insp-pre" class="code-insp-pre"></pre>
+                </section>
             </main>
 
             <!-- PANEL DERECHO: 2 PESTAÑAS DESPLEGABLES (ESTILO GLOBAL + PROPIEDADES DEL BLOQUE) -->
@@ -326,7 +349,7 @@
         </div>
     </div>
 
-    <script src="./studio.js?v=17"></script>
+    <script src="./studio.js?v=18"></script>
 </body>
 
 </html>
