@@ -459,6 +459,8 @@ function agregarBloque(tipo) {
             id: nuevoId(),
             type: 'navbar',
             brand: proyecto.siteName,
+            logoImage: '',
+            logoHeight: 36,
             links: [
                 { label: 'Inicio', href: '#' },
                 { label: 'Servicios', href: '#servicios' },
@@ -1118,6 +1120,50 @@ function quitarImagenItem(indice) {
     renderInspector();
 }
 
+function comprimirLogoConTransparencia(file, callback) {
+    const reader = new FileReader();
+    reader.onload = () => {
+        if (file.type === 'image/svg+xml') {
+            callback(reader.result);
+            return;
+        }
+        const img = new Image();
+        img.onload = () => {
+            const maxDim = 320;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+                const ratio = Math.min(maxDim / w, maxDim / h);
+                w = Math.round(w * ratio);
+                h = Math.round(h * ratio);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            callback(canvas.toDataURL('image/png'));
+        };
+        img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function subirLogoNavbar(input) {
+    const file = input.files?.[0];
+    if (!file) return;
+    comprimirLogoConTransparencia(file, dataUrl => {
+        actualizarCampoBloque('logoImage', dataUrl);
+        renderInspector();
+    });
+}
+
+function quitarLogoNavbar() {
+    actualizarCampoBloque('logoImage', '');
+    renderInspector();
+}
+
 // Soporte para pegar imágenes directamente con Ctrl + V en el bloque seleccionado
 window.addEventListener('paste', evento => {
     if (!proyecto || !bloqueSeleccionadoId) return;
@@ -1129,6 +1175,15 @@ window.addEventListener('paste', evento => {
             const file = item.getAsFile();
             if (!file) continue;
             evento.preventDefault();
+            const bActual = obtenerBloqueActual();
+            if (bActual && bActual.type === 'navbar') {
+                comprimirLogoConTransparencia(file, dataUrl => {
+                    bActual.logoImage = dataUrl;
+                    renderCanvas();
+                    renderInspector();
+                });
+                break;
+            }
             comprimirImagenADataUrl(file, dataUrl => {
                 const b = obtenerBloqueActual();
                 if (!b) return;
@@ -1258,9 +1313,20 @@ function renderBloqueHTML(b, conAnimacion = false) {
 
     if (b.type === 'navbar') {
         const linksHtml = (b.links || []).map(l => `<a class="st-nav-link" href="${escHtml(l.href)}" data-st-prevent="1" style="color:${blkMuted}; text-decoration:none; font-weight:600; font-size:0.88rem; transition:font-size 0.2s ease;">${escHtml(l.label)}</a>`).join('');
+        const logoH = Number(b.logoHeight || 36);
+        const logoHtml = b.logoImage
+            ? `<img class="st-nav-logo" src="${escHtml(b.logoImage)}" alt="${escHtml(b.brand || siteName)}" style="height:${logoH}px; width:auto; object-fit:contain; display:block; transition:max-height 0.2s ease, height 0.2s ease;">`
+            : '';
+        const brandTxt = b.brand !== undefined ? b.brand : siteName;
+        const brandHtml = brandTxt
+            ? `<strong class="st-nav-brand" style="font-size:1.12rem; color:${blkText}; transition:font-size 0.2s ease;">${escHtml(brandTxt)}</strong>`
+            : (!b.logoImage ? `<strong class="st-nav-brand" style="font-size:1.12rem; color:${blkText}; transition:font-size 0.2s ease;">${escHtml(siteName)}</strong>` : '');
         return `
             <nav class="st-nav-block ${animClass}" data-automin="${b.autoMinimize ? '1' : '0'}" style="background:${b.customBg || '#090612'}; color:${blkText}; padding:${b.paddingY}px 1.6rem; border-bottom:2px solid ${blkAccent}; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
-                <strong class="st-nav-brand" style="font-size:1.12rem; color:${blkText}; transition:font-size 0.2s ease;">${escHtml(b.brand || siteName)}</strong>
+                <div style="display:flex; align-items:center; gap:0.65rem;">
+                    ${logoHtml}
+                    ${brandHtml}
+                </div>
                 <div style="display:flex; align-items:center; gap:1.1rem; flex-wrap:wrap;">
                     ${linksHtml}
                     ${b.ctaText ? `<span class="studio-btn-wrap"><a href="${escHtml(b.ctaHref)}" data-st-prevent="1" style="${estiloBotonBloque(b)}">${escHtml(b.ctaText)}</a><span class="st-handle st-handle-se" title="Cambiar tamaño del botón" data-st-down="resize-btn" data-a="${b.id}"></span></span>` : ''}
@@ -2395,7 +2461,26 @@ function renderInspector() {
             </div>
         `).join('');
         contenidoHtml = `
-            <div class="field-group"><label>Nombre / Marca en la Barra</label><input type="text" value="${escHtml(b.brand || '')}" data-st-input="blk-field" data-a="brand"></div>
+            <div class="item-editor-box">
+                <strong style="display:block; font-size:0.76rem; color:var(--st-lime); margin-bottom:0.45rem;">Logotipo (PNG / SVG / JPG)</strong>
+                <div class="field-group" style="margin-bottom:0.45rem;">
+                    <input type="file" accept="image/*" data-st-change="upload-nav-logo">
+                </div>
+                ${b.logoImage ? `
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.5rem; padding:0.4rem; background:var(--st-bg); border:1px solid var(--st-border); border-radius:6px;">
+                        <img src="${escHtml(b.logoImage)}" alt="Logo" style="max-height:36px; max-width:120px; object-fit:contain;">
+                        <button type="button" class="st-btn st-btn-danger" style="padding:0.24rem 0.55rem; font-size:0.72rem;" data-st-click="del-nav-logo">Quitar logo</button>
+                    </div>
+                    <div class="field-group" style="margin-bottom:0;">
+                        <label>Alto del Logotipo</label>
+                        <div class="range-row">
+                            <input type="range" min="20" max="90" value="${Number(b.logoHeight || 36)}" data-st-input="blk-num" data-a="logoHeight" data-b="px">
+                            <span class="range-val" id="val-logoHeight">${Number(b.logoHeight || 36)}px</span>
+                        </div>
+                    </div>
+                ` : '<span style="font-size:0.72rem; color:var(--st-muted);">Tip: conserva transparencia en PNG/SVG. También puedes pegar con Ctrl+V.</span>'}
+            </div>
+            <div class="field-group"><label>Nombre / Marca (déjalo vacío si solo quieres el logo)</label><input type="text" value="${escHtml(b.brand || '')}" data-st-input="blk-field" data-a="brand"></div>
             <div class="field-group"><label>Botón Principal (opcional)</label><input type="text" value="${escHtml(b.ctaText || '')}" data-st-input="blk-field" data-a="ctaText"></div>
             <div class="field-group"><label>Destino del Botón</label><input type="text" value="${escHtml(b.ctaHref || '')}" data-st-input="blk-field" data-a="ctaHref"></div>
             <div class="field-group">
@@ -2671,7 +2756,11 @@ function generarArchivosProyecto(stack) {
                 }).join('');
                 return `<section class="section ${anim}" style="position:relative;overflow:hidden;background:${b.customBg || proyecto.bg};min-height:${Number(b.minHeight || 340)}px;padding:${pad};max-width:${b.maxWidth}px">${capaImg}${capaFormasExp}${inner}</section>`;
             }
-            if (b.type === 'navbar') return `<nav class="site-nav ${anim}" data-automin="${b.autoMinimize ? '1' : '0'}" style="position:sticky;top:0;z-index:30;background:${b.customBg || '#090612'};color:${b.textColor || '#f8fafc'};padding:${b.paddingY}px 1.6rem;border-bottom:2px solid ${b.borderColor || 'var(--accent)'};display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;transition:padding 0.25s ease"><strong>${escHtml(b.brand || proyecto.siteName)}</strong><div style="display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap">${(b.links || []).map(l => `<a href="${escHtml(l.href)}" style="color:${b.mutedColor || 'var(--muted)'};text-decoration:none;font-weight:600">${escHtml(l.label)}</a>`).join('')}${b.ctaText ? `<a style="${estiloBotonBloque(b)}" href="${escHtml(b.ctaHref)}">${escHtml(b.ctaText)}</a>` : ''}</div></nav>`;
+            if (b.type === 'navbar') {
+                const logoExp = b.logoImage ? `<img src="${escHtml(b.logoImage)}" alt="${escHtml(b.brand || proyecto.siteName)}" style="height:${Number(b.logoHeight || 36)}px;width:auto;object-fit:contain;display:block">` : '';
+                const brandExp = (b.brand || (!b.logoImage ? proyecto.siteName : '')) ? `<strong>${escHtml(b.brand || proyecto.siteName)}</strong>` : '';
+                return `<nav class="site-nav ${anim}" data-automin="${b.autoMinimize ? '1' : '0'}" style="position:sticky;top:0;z-index:30;background:${b.customBg || '#090612'};color:${b.textColor || '#f8fafc'};padding:${b.paddingY}px 1.6rem;border-bottom:2px solid ${b.borderColor || 'var(--accent)'};display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;transition:padding 0.25s ease"><div style="display:flex;align-items:center;gap:0.65rem">${logoExp}${brandExp}</div><div style="display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap">${(b.links || []).map(l => `<a href="${escHtml(l.href)}" style="color:${b.mutedColor || 'var(--muted)'};text-decoration:none;font-weight:600">${escHtml(l.label)}</a>`).join('')}${b.ctaText ? `<a style="${estiloBotonBloque(b)}" href="${escHtml(b.ctaHref)}">${escHtml(b.ctaText)}</a>` : ''}</div></nav>`;
+            }
             if (b.type === 'hero') return `<header class="hero ${anim}" style="position:relative;overflow:hidden;background:${b.customBg || proyecto.bg};color:${b.textColor || '#f8fafc'};padding:${pad}">${capaImg}<div style="position:relative;z-index:3;max-width:${b.maxWidth}px;margin:0 auto"><small style="color:${b.borderColor || 'var(--accent)'};font-weight:700;">${escHtml(proyecto.siteName)}</small><h1>${escHtml(b.title)}</h1><p style="color:${b.mutedColor || 'var(--muted)'}">${escHtml(b.subtitle)}</p><a class="btn" style="border-radius:${b.radius}px" href="${escHtml(b.ctaHref)}">${escHtml(b.ctaText)}</a></div></header>`;
             if (b.type === 'textbox') {
                 const boxes = Array.isArray(b.boxes) && b.boxes.length ? b.boxes : [{ title: b.title || '', body: b.body || '', bg: b.customBg || '#271D3B', textColor: b.textColor || '#f8fafc', mutedColor: b.mutedColor || '#cbd5e1', borderColor: b.borderColor || proyecto.accent, offsetX: 0, offsetY: 0 }];
@@ -3005,6 +3094,7 @@ document.addEventListener('click', (e) => {
     else if (act === 'reset-textbox') resetearPosicionBoxTexto(Number(a));
     else if (act === 'add-navlink') agregarLinkNavbar();
     else if (act === 'del-navlink') eliminarLinkNavbar(Number(a));
+    else if (act === 'del-nav-logo') quitarLogoNavbar();
     else if (act === 'reset-colors') restaurarColoresBloque();
     else if (act === 'insp-tab') cambiarPestanaInspector(a);
     else if (act === 'add-free') agregarElementoContenedorLibre(a);
@@ -3084,6 +3174,7 @@ document.addEventListener('change', (e) => {
     else if (act === 'upload-blk-img') subirImagenBloque(el);
     else if (act === 'upload-item-img') subirImagenItem(Number(a), el);
     else if (act === 'upload-free-img') subirImagenElementoLibre(Number(a), el);
+    else if (act === 'upload-nav-logo') subirLogoNavbar(el);
 });
 
 document.addEventListener('mousedown', (e) => {

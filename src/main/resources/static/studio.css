@@ -974,6 +974,10 @@ body.light-mode .code-tab-btn.active {
     font-size: 0.95rem !important;
 }
 
+.st-nav-block.is-compact .st-nav-logo {
+    max-height: 28px !important;
+}
+
 .st-nav-block.is-compact .st-nav-link {
     font-size: 0.78rem !important;
 }
