@@ -978,6 +978,35 @@ body.light-mode .code-tab-btn.active {
     max-height: 28px !important;
 }
 
+/* Selección individual de objetos (imágenes, cuadros, texto libre, botones) */
+.st-obj-selected {
+    outline: 2.5px solid #96BA00 !important;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 4px rgba(150, 186, 0, 0.22);
+}
+
+.item-editor-box.is-focused-obj {
+    border: 2px solid var(--st-lime) !important;
+    box-shadow: 0 0 0 3px rgba(150, 186, 0, 0.18);
+}
+
+/* Transiciones nativas al hacer scroll (Scroll-Reveal sin conflicto con drag transform) */
+.sr-el {
+    opacity: 0;
+    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), translate 0.65s cubic-bezier(0.22, 1, 0.36, 1), scale 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, translate, scale;
+}
+.sr-el[data-sr="fade-up"] { translate: 0 36px; }
+.sr-el[data-sr="fade-in"] { translate: 0 0; }
+.sr-el[data-sr="zoom-in"] { scale: 0.88; }
+.sr-el[data-sr="slide-left"] { translate: -46px 0; }
+.sr-el[data-sr="slide-right"] { translate: 46px 0; }
+.sr-el.sr-visible {
+    opacity: 1 !important;
+    translate: 0 0 !important;
+    scale: 1 !important;
+}
+
 .st-nav-block.is-compact .st-nav-link {
     font-size: 0.78rem !important;
 }

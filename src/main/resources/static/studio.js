@@ -4,6 +4,8 @@
 
 let proyecto = null;
 let bloqueSeleccionadoId = null;
+let objetoSeleccionado = null; // { blockId, tipo: 'free' | 'box' | 'capa-img', index }
+let studioScrollObserver = null;
 let stackSeleccionado = 'html';
 let pestanaInspector = 'texto'; // 'texto' | 'colores' | 'formas' | 'diseno'
 let previewSiteTheme = 'dark';  // 'dark' | 'light' para previsualizar el sitio diseñado
@@ -75,6 +77,100 @@ function finalizarInteraccionDirecta() {
     if (codeInspectorAbierto) {
         renderInspectorCodigoVivo();
     }
+}
+
+const SCROLL_REVEAL_OPCIONES = [
+    { val: 'none', label: 'Sin transición al scrollear' },
+    { val: 'fade-up', label: 'Subir suave (Fade Up)' },
+    { val: 'fade-in', label: 'Desvanecer suave (Fade In)' },
+    { val: 'zoom-in', label: 'Zoom suave (Zoom In)' },
+    { val: 'slide-left', label: 'Entrar desde la izquierda' },
+    { val: 'slide-right', label: 'Entrar desde la derecha' }
+];
+
+function atributosScrollReveal(reveal, delay) {
+    if (!reveal || reveal === 'none') return { cls: '', attrs: '', style: '' };
+    const ms = Math.max(0, Number(delay || 0));
+    return {
+        cls: 'sr-el',
+        attrs: ` data-sr="${escHtml(reveal)}"`,
+        style: ms ? `transition-delay:${ms}ms;` : ''
+    };
+}
+
+function renderControlesScrollRevealHtml(reveal, delay, actSelect, actDelay, idx) {
+    const cur = reveal || 'none';
+    const d = Number(delay || 0);
+    const dataIdx = idx !== undefined ? ` data-a="${idx}"` : '';
+    const opts = SCROLL_REVEAL_OPCIONES.map(o => `<option value="${o.val}" ${cur === o.val ? 'selected' : ''}>${o.label}</option>`).join('');
+    return `
+        <div class="field-group" style="margin-top:0.4rem; padding-top:0.45rem; border-top:1px dashed var(--st-border);">
+            <label>Transición al hacer Scroll</label>
+            <select data-st-change="${actSelect}"${dataIdx} data-b="reveal">${opts}</select>
+        </div>
+        ${cur !== 'none' ? `
+        <div class="field-group" style="margin-bottom:0.45rem;">
+            <label>Retraso de aparición (${d} ms)</label>
+            <input type="range" min="0" max="900" step="50" value="${d}" data-st-input="${actDelay}"${dataIdx} data-b="delay">
+        </div>` : ''}
+    `;
+}
+
+function esObjetoSeleccionado(blockId, tipo, index = 0) {
+    return !!(objetoSeleccionado
+        && objetoSeleccionado.blockId === blockId
+        && objetoSeleccionado.tipo === tipo
+        && objetoSeleccionado.index === index);
+}
+
+function seleccionarObjeto(blockId, tipo, index = 0, domEl = null) {
+    const cambioBloque = bloqueSeleccionadoId !== blockId;
+    bloqueSeleccionadoId = blockId;
+    objetoSeleccionado = { blockId, tipo, index };
+    if (tipo === 'capa-img') pestanaInspector = 'diseno';
+    else pestanaInspector = 'texto';
+
+    document.querySelectorAll('.canvas-block.selected').forEach(el => el.classList.remove('selected'));
+    document.querySelectorAll('.st-obj-selected').forEach(el => el.classList.remove('st-obj-selected'));
+    if (domEl) {
+        domEl.closest('.canvas-block')?.classList.add('selected');
+        domEl.classList.add('st-obj-selected');
+    } else if (cambioBloque) {
+        renderCanvas();
+    }
+    renderInspector();
+    const focused = document.querySelector('#inspector-content .item-editor-box.is-focused-obj');
+    if (focused) focused.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function iniciarObservadorScrollStudio(reiniciar = false) {
+    if (studioScrollObserver) {
+        studioScrollObserver.disconnect();
+        studioScrollObserver = null;
+    }
+    const scroller = document.getElementById('canvas-scroll');
+    const els = document.querySelectorAll('#canvas-blocks .sr-el');
+    if (!els.length) return;
+
+    if (reiniciar) {
+        els.forEach(el => el.classList.remove('sr-visible'));
+        if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    if (typeof IntersectionObserver === 'undefined') {
+        els.forEach(el => el.classList.add('sr-visible'));
+        return;
+    }
+
+    studioScrollObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('sr-visible');
+            }
+        });
+    }, { root: scroller || null, threshold: 0.12 });
+
+    els.forEach(el => studioScrollObserver.observe(el));
 }
 
 const ANIMACIONES_INFO = {
@@ -583,6 +679,7 @@ function agregarBloque(tipo) {
 
 function seleccionarBloque(id) {
     bloqueSeleccionadoId = id;
+    objetoSeleccionado = null;
     renderCanvas();
     renderInspector();
 }
@@ -650,14 +747,8 @@ function iniciarDragImagenBloque(evento, id) {
     const b = proyecto?.blocks.find(x => x.id === id);
     if (!b || !b.image) return;
 
-    if (bloqueSeleccionadoId !== id) {
-        bloqueSeleccionadoId = id;
-        document.querySelectorAll('.canvas-block.selected').forEach(el => el.classList.remove('selected'));
-        (evento._target || evento.currentTarget).closest('.canvas-block')?.classList.add('selected');
-        renderInspector();
-    }
-
     const imgEl = (evento._target || evento.currentTarget);
+    seleccionarObjeto(id, 'capa-img', 0, imgEl);
     const contenedor = imgEl.closest('.canvas-block');
     const rect = contenedor.getBoundingClientRect();
     const startClientX = evento.clientX;
@@ -705,14 +796,8 @@ function iniciarDragCuadroTexto(evento, id, boxIdx) {
     const b = proyecto?.blocks.find(x => x.id === id);
     if (!b || !b.boxes || !b.boxes[boxIdx]) return;
 
-    if (bloqueSeleccionadoId !== id) {
-        bloqueSeleccionadoId = id;
-        document.querySelectorAll('.canvas-block.selected').forEach(el => el.classList.remove('selected'));
-        (evento._target || evento.currentTarget).closest('.canvas-block')?.classList.add('selected');
-        renderInspector();
-    }
-
     const boxEl = (evento._target || evento.currentTarget);
+    seleccionarObjeto(id, 'box', boxIdx, boxEl);
     const cx = b.boxes[boxIdx];
     const startClientX = evento.clientX;
     const startClientY = evento.clientY;
@@ -751,14 +836,8 @@ function iniciarDragElementoLibre(evento, blockId, elemIdx) {
     const b = proyecto?.blocks.find(x => x.id === blockId);
     if (!b || !b.elements || !b.elements[elemIdx]) return;
 
-    if (bloqueSeleccionadoId !== blockId) {
-        bloqueSeleccionadoId = blockId;
-        document.querySelectorAll('.canvas-block.selected').forEach(el => el.classList.remove('selected'));
-        (evento._target || evento.currentTarget).closest('.canvas-block')?.classList.add('selected');
-        renderInspector();
-    }
-
     const domEl = (evento._target || evento.currentTarget);
+    seleccionarObjeto(blockId, 'free', elemIdx, domEl);
     const stage = domEl.closest('section');
     const rect = stage.getBoundingClientRect();
     const item = b.elements[elemIdx];
@@ -1214,18 +1293,20 @@ function claseAnimacion(anim) {
 function renderCapaImagenBloque(b, esPreview = true) {
     if (!b.image) return '';
     const op = (Number(b.imgOpacity ?? 100) / 100).toFixed(2);
-    const dragAttr = esPreview ? ` class="studio-free-img" title="Arrastra para mover la imagen" data-st-down="drag-img" data-a="${b.id}"` : '';
+    const sr = atributosScrollReveal(b.imgReveal, b.imgDelay);
+    const selCls = esPreview && esObjetoSeleccionado(b.id, 'capa-img', 0) ? ' st-obj-selected' : '';
+    const dragAttr = esPreview ? ` class="studio-free-img ${sr.cls}${selCls}" title="Arrastra para mover la imagen" data-st-down="drag-img" data-a="${b.id}"${sr.attrs}` : (sr.cls ? ` class="${sr.cls}"${sr.attrs}` : '');
 
     if (b.imgLayer === 'background') {
-        return `<img src="${escHtml(b.image)}" alt=""${dragAttr} style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:${b.imgX}% ${b.imgY}%; opacity:${op}; z-index:0; pointer-events:${esPreview ? 'auto' : 'none'};">`;
+        return `<img src="${escHtml(b.image)}" alt=""${dragAttr} style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:${b.imgX}% ${b.imgY}%; opacity:${op}; z-index:0; pointer-events:${esPreview ? 'auto' : 'none'}; ${sr.style}">`;
     }
 
     const zIndex = b.imgLayer === 'behind' ? 1 : 6;
     const rad = `${b.radius}px`;
     if (esPreview) {
-        return `<div class="studio-img-wrap" title="Arrastra para mover • Esquina verde para escalar sin deformar" data-st-down="drag-img" data-a="${b.id}" style="position:absolute; left:${b.imgX}%; top:${b.imgY}%; transform:translate(-50%, -50%); width:${b.imgScale}%; opacity:${op}; z-index:${zIndex};"><img src="${escHtml(b.image)}" alt="" style="border-radius:${rad};"><span class="st-handle st-handle-se" title="Escalar proporcionalmente" data-st-down="resize-capa-img" data-a="${b.id}"></span></div>`;
+        return `<div class="studio-img-wrap ${sr.cls}${selCls}"${sr.attrs} title="Clic para seleccionar • Arrastra para mover • Esquina verde para escalar" data-st-down="drag-img" data-a="${b.id}" style="position:absolute; left:${b.imgX}%; top:${b.imgY}%; transform:translate(-50%, -50%); width:${b.imgScale}%; opacity:${op}; z-index:${zIndex}; ${sr.style}"><img src="${escHtml(b.image)}" alt="" style="border-radius:${rad};"><span class="st-handle st-handle-se" title="Escalar proporcionalmente" data-st-down="resize-capa-img" data-a="${b.id}"></span></div>`;
     }
-    return `<img src="${escHtml(b.image)}" alt="" style="position:absolute; left:${b.imgX}%; top:${b.imgY}%; transform:translate(-50%, -50%); width:${b.imgScale}%; height:auto; border-radius:${rad}; opacity:${op}; z-index:${zIndex};">`;
+    return `<img src="${escHtml(b.image)}" alt=""${sr.cls ? ` class="${sr.cls}"${sr.attrs}` : ''} style="position:absolute; left:${b.imgX}%; top:${b.imgY}%; transform:translate(-50%, -50%); width:${b.imgScale}%; height:auto; border-radius:${rad}; opacity:${op}; z-index:${zIndex}; ${sr.style}">`;
 }
 
 function renderFormasBloque(b, esPreview = true) {
@@ -1283,22 +1364,27 @@ function renderBloqueHTML(b, conAnimacion = false) {
             ? `<div style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:80%; max-width:520px; text-align:center; border:1.5px dashed rgba(150,186,0,0.45); border-radius:${rad}; padding:1.5rem; color:${blkMuted}; font-size:0.88rem; pointer-events:none;">Contenedor en blanco libre — agrega textos, botones, imágenes o formas y arrástralos donde quieras.</div>`
             : elems.map((el, idx) => {
                 const pos = `position:absolute; left:${Number(el.x ?? 50)}%; top:${Number(el.y ?? 50)}%; transform:translate(-50%, -50%); z-index:5;`;
-                const drag = `class="studio-free-box" title="Arrastra para mover" data-st-down="drag-free" data-a="${b.id}" data-b="${idx}"`;
+                const sr = atributosScrollReveal(el.reveal, el.delay);
+                const selCls = esObjetoSeleccionado(b.id, 'free', idx) ? ' st-obj-selected' : '';
+                const drag = `class="studio-free-box ${sr.cls}${selCls}"${sr.attrs} title="Clic para seleccionar • Arrastra para mover" data-st-down="drag-free" data-a="${b.id}" data-b="${idx}"`;
                 if (el.kind === 'text') {
                     const mh = el.minH ? `min-height:${Number(el.minH)}px;` : '';
-                    return `<div ${drag} style="${pos} width:${Number(el.width || 280)}px; ${mh} max-width:92%; background:${el.bg || '#271D3B'}; color:${el.color || blkText}; border:2px solid ${el.borderColor || blkAccent}; border-radius:${rad}; padding:${Number(el.pad || 14)}px; text-align:${el.align || 'left'}; word-wrap:break-word;">${el.title ? `<strong style="display:block;font-size:${Math.round((el.fontSize || 16) * 1.2)}px;margin-bottom:0.35rem;">${escHtml(el.title)}</strong>` : ''}<span style="font-size:${Number(el.fontSize || 16)}px; line-height:1.5; white-space:pre-line;">${escHtml(el.text)}</span><span class="st-handle st-handle-e" title="Más ancho / angosto" data-st-down="resize-free" data-a="${b.id}" data-b="${idx}" data-c="e"></span><span class="st-handle st-handle-se" title="Cambiar tamaño desde esquina" data-st-down="resize-free" data-a="${b.id}" data-b="${idx}" data-c="se"></span></div>`;
+                    const boxStyle = el.noBox
+                        ? `background:transparent; border:1px dashed rgba(150,186,0,0.28); padding:${Number(el.pad ?? 4)}px;`
+                        : `background:${el.bg || '#271D3B'}; border:2px solid ${el.borderColor || blkAccent}; border-radius:${rad}; padding:${Number(el.pad || 14)}px;`;
+                    return `<div ${drag} style="${pos} width:${Number(el.width || 280)}px; ${mh} max-width:92%; ${boxStyle} color:${el.color || blkText}; text-align:${el.align || 'left'}; word-wrap:break-word; ${sr.style}">${el.title ? `<strong style="display:block;font-size:${Math.round((el.fontSize || 16) * 1.2)}px;margin-bottom:0.35rem;">${escHtml(el.title)}</strong>` : ''}<span style="font-size:${Number(el.fontSize || 16)}px; line-height:1.5; white-space:pre-line;">${escHtml(el.text)}</span><span class="st-handle st-handle-e" title="Más ancho / angosto" data-st-down="resize-free" data-a="${b.id}" data-b="${idx}" data-c="e"></span><span class="st-handle st-handle-se" title="Cambiar tamaño desde esquina" data-st-down="resize-free" data-a="${b.id}" data-b="${idx}" data-c="se"></span></div>`;
                 }
                 if (el.kind === 'button') {
                     const fs = Number(el.btnSize || 15);
                     const py = Math.round(fs * 0.62);
                     const px = Math.round(fs * 1.35);
                     const mwBtn = el.minW ? `min-width:${Number(el.minW)}px; text-align:center;` : '';
-                    return `<a ${drag} href="${escHtml(el.href || '#')}" data-st-prevent="1" style="${pos} display:inline-block; ${mwBtn} background:${el.bg || primary}; color:${el.color || '#ffffff'}; font-size:${fs}px; padding:${py}px ${px}px; border-radius:${rad}; font-weight:700; text-decoration:none; white-space:nowrap;">${escHtml(el.label || 'Botón')}<span class="st-handle st-handle-e" title="Más ancho / angosto" data-st-down="resize-free" data-a="${b.id}" data-b="${idx}" data-c="e"></span><span class="st-handle st-handle-se" title="Cambiar tamaño del botón" data-st-down="resize-free" data-a="${b.id}" data-b="${idx}" data-c="se"></span></a>`;
+                    return `<a ${drag} href="${escHtml(el.href || '#')}" data-st-prevent="1" style="${pos} display:inline-block; ${mwBtn} background:${el.bg || primary}; color:${el.color || '#ffffff'}; font-size:${fs}px; padding:${py}px ${px}px; border-radius:${rad}; font-weight:700; text-decoration:none; white-space:nowrap; ${sr.style}">${escHtml(el.label || 'Botón')}<span class="st-handle st-handle-e" title="Más ancho / angosto" data-st-down="resize-free" data-a="${b.id}" data-b="${idx}" data-c="e"></span><span class="st-handle st-handle-se" title="Cambiar tamaño del botón" data-st-down="resize-free" data-a="${b.id}" data-b="${idx}" data-c="se"></span></a>`;
                 }
                 if (el.kind === 'image') {
                     return el.src
-                        ? `<div class="studio-img-wrap" title="Arrastra para mover • Esquina verde para escalar sin deformar" data-st-down="drag-free" data-a="${b.id}" data-b="${idx}" style="${pos} width:${Number(el.width || 220)}px; max-width:92%;"><img src="${escHtml(el.src)}" alt="" style="border-radius:${rad};"><span class="st-handle st-handle-se" title="Escalar proporcionalmente" data-st-down="resize-free" data-a="${b.id}" data-b="${idx}" data-c="se"></span></div>`
-                        : `<div ${drag} style="${pos} padding:0.7rem 1rem; border:1px dashed ${blkAccent}; border-radius:${rad}; color:${blkMuted}; font-size:0.8rem;">Sube una imagen en el panel derecho</div>`;
+                        ? `<div class="studio-img-wrap ${sr.cls}${selCls}"${sr.attrs} title="Clic para seleccionar • Arrastra para mover • Esquina verde para escalar" data-st-down="drag-free" data-a="${b.id}" data-b="${idx}" style="${pos} width:${Number(el.width || 220)}px; max-width:92%; ${sr.style}"><img src="${escHtml(el.src)}" alt="" style="border-radius:${rad};"><span class="st-handle st-handle-se" title="Escalar proporcionalmente" data-st-down="resize-free" data-a="${b.id}" data-b="${idx}" data-c="se"></span></div>`
+                        : `<div ${drag} style="${pos} padding:0.7rem 1rem; border:1px dashed ${blkAccent}; border-radius:${rad}; color:${blkMuted}; font-size:0.8rem; ${sr.style}">Sube una imagen en el panel derecho</div>`;
                 }
                 return '';
             }).join('');
@@ -1367,8 +1453,13 @@ function renderBloqueHTML(b, conAnimacion = false) {
             const ox = Number(cx.offsetX || 0);
             const oy = Number(cx.offsetY || 0);
             const mh = cx.minH ? `min-height:${Number(cx.minH)}px;` : '';
+            const sr = atributosScrollReveal(cx.reveal, cx.delay);
+            const selCls = esObjetoSeleccionado(b.id, 'box', idx) ? ' st-obj-selected' : '';
+            const boxLook = cx.noBox
+                ? `background:transparent; border:1px dashed rgba(150,186,0,0.28); padding:6px;`
+                : `background:${cx.bg || b.customBg || '#271D3B'}; border:2px solid ${cx.borderColor || blkAccent}; border-radius:${rad}; padding:${b.boxPadding}px;`;
             return `
-            <div class="studio-free-box" title="Arrastra para mover • Pestañas verdes para cambiar tamaño" data-st-down="drag-textbox" data-a="${b.id}" data-b="${idx}" style="position:relative; display:flex; flex-direction:column; height:100%; ${mh} transform:translate3d(${ox}px, ${oy}px, 0); background:${cx.bg || b.customBg || '#271D3B'}; color:${cx.textColor || blkText}; border:2px solid ${cx.borderColor || blkAccent}; border-radius:${rad}; padding:${b.boxPadding}px; text-align:${b.textAlign}; word-wrap:break-word; overflow-wrap:break-word;">
+            <div class="studio-free-box ${sr.cls}${selCls}"${sr.attrs} title="Clic para seleccionar • Arrastra para mover" data-st-down="drag-textbox" data-a="${b.id}" data-b="${idx}" style="position:relative; display:flex; flex-direction:column; height:100%; ${mh} transform:translate3d(${ox}px, ${oy}px, 0); ${boxLook} color:${cx.textColor || blkText}; text-align:${b.textAlign}; word-wrap:break-word; overflow-wrap:break-word; ${sr.style}">
                 ${cx.title ? `<h2 style="font-size:${titleSize}px; line-height:1.22; margin:0 0 0.6rem; color:${cx.textColor || blkText};">${escHtml(cx.title)}</h2>` : ''}
                 <p style="font-size:${b.fontSize}px; line-height:1.6; margin:0; color:${cx.mutedColor || blkMuted}; white-space:pre-line; flex:1;">${escHtml(cx.body || '')}</p>
                 <span class="st-handle st-handle-e" title="Más ancho / angosto" data-st-down="resize-textbox" data-a="${b.id}" data-b="${idx}" data-c="e"></span>
@@ -1600,6 +1691,7 @@ function renderCanvas(conAnimacion = false) {
         </div>
     `).join('');
 
+    iniciarObservadorScrollStudio(false);
     if (codeInspectorAbierto) {
         renderInspectorCodigoVivo();
     }
@@ -1948,7 +2040,7 @@ function renderControlesTamanoYAnimacion(b) {
             </button>
         </div>
 
-        <div class="item-editor-box" style="margin-bottom:0.9rem;">
+        <div class="item-editor-box ${esObjetoSeleccionado(b.id, 'capa-img', 0) ? 'is-focused-obj' : ''}" style="margin-bottom:0.9rem;">
             <strong style="display:block; font-size:0.78rem; color:var(--st-lime); margin-bottom:0.45rem;">Imagen del Contenedor (Capa, Posición y Tamaño)</strong>
             <div class="img-upload-box" style="margin-bottom:0.55rem;">
                 ${b.image ? `<img src="${escHtml(b.image)}" alt="Vista previa">` : '<small style="color:var(--st-muted);display:block;margin-bottom:0.45rem;">Sube una imagen o pégala con Ctrl+V</small>'}
@@ -1997,7 +2089,8 @@ function renderControlesTamanoYAnimacion(b) {
                     <input type="range" min="15" max="100" value="${b.imgOpacity}" data-st-input="blk-num" data-a="imgOpacity" data-b="%">
                     <span class="range-val" id="val-imgOpacity">${b.imgOpacity}%</span>
                 </div>
-            </div>` : ''}
+            </div>
+            ${renderControlesScrollRevealHtml(b.imgReveal, b.imgDelay, 'blk-img-reveal', 'blk-img-delay')}` : ''}
         </div>
     `;
 }
@@ -2005,13 +2098,14 @@ function renderControlesTamanoYAnimacion(b) {
 function actualizarBoxTexto(indice, campo, valor) {
     const b = obtenerBloqueActual();
     if (!b || !b.boxes || !b.boxes[indice]) return;
-    const esNum = campo === 'offsetX' || campo === 'offsetY';
+    const esNum = campo === 'offsetX' || campo === 'offsetY' || campo === 'delay';
     b.boxes[indice][campo] = esNum ? Number(valor) : valor;
-    if (esNum) {
+    if (campo === 'offsetX' || campo === 'offsetY') {
         const lbl = document.getElementById(`val-box${campo === 'offsetX' ? 'X' : 'Y'}-${indice}`);
         if (lbl) lbl.textContent = `${valor}px`;
     }
     renderCanvas();
+    if (campo === 'noBox' || campo === 'reveal') renderInspector();
 }
 
 function resetearPosicionBoxTexto(indice) {
@@ -2077,9 +2171,28 @@ function agregarElementoContenedorLibre(kind) {
     if (!b || b.type !== 'blank') return;
     if (!Array.isArray(b.elements)) b.elements = [];
     const offset = (b.elements.length % 4) * 8;
-    if (kind === 'text') {
+    if (kind === 'plain') {
         b.elements.push({
             kind: 'text',
+            noBox: true,
+            title: '',
+            text: 'Texto libre sin cuadro',
+            fontSize: 22,
+            width: 320,
+            pad: 4,
+            bg: 'transparent',
+            color: '#f8fafc',
+            borderColor: 'transparent',
+            align: 'left',
+            reveal: 'none',
+            delay: 0,
+            x: Math.min(80, 38 + offset),
+            y: Math.min(80, 32 + offset)
+        });
+    } else if (kind === 'text') {
+        b.elements.push({
+            kind: 'text',
+            noBox: false,
             title: 'Cuadro de Texto',
             text: 'Arrástrame a cualquier parte del contenedor.',
             fontSize: 16,
@@ -2089,6 +2202,8 @@ function agregarElementoContenedorLibre(kind) {
             color: '#f8fafc',
             borderColor: proyecto.accent,
             align: 'left',
+            reveal: 'none',
+            delay: 0,
             x: Math.min(80, 35 + offset),
             y: Math.min(80, 35 + offset)
         });
@@ -2198,9 +2313,10 @@ function renderPestanaFormas(b) {
 function actualizarElementoLibre(idx, campo, valor) {
     const b = obtenerBloqueActual();
     if (!b || !b.elements || !b.elements[idx]) return;
-    const nums = ['fontSize', 'btnSize', 'width', 'pad', 'x', 'y'];
+    const nums = ['fontSize', 'btnSize', 'width', 'pad', 'x', 'y', 'delay'];
     b.elements[idx][campo] = nums.includes(campo) ? Number(valor) : valor;
     renderCanvas();
+    if (campo === 'noBox' || campo === 'reveal') renderInspector();
 }
 
 function subirImagenElementoLibre(idx, input) {
@@ -2395,26 +2511,35 @@ function renderInspector() {
     if (b.type === 'blank') {
         const elems = b.elements || [];
         const elemsHtml = elems.map((el, i) => {
+            const foc = esObjetoSeleccionado(b.id, 'free', i) ? ' is-focused-obj' : '';
+            const srHtml = renderControlesScrollRevealHtml(el.reveal, el.delay, 'free-reveal', 'free-field', i);
             if (el.kind === 'text') {
                 return `
-                    <div class="item-editor-box">
-                        <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.4rem;">Cuadro de Texto #${i + 1} (arrastra en el lienzo)</strong>
-                        <div class="field-group"><label>Título</label><input type="text" value="${escHtml(el.title || '')}" data-st-input="free-field" data-a="${i}" data-b="title"></div>
+                    <div class="item-editor-box${foc}">
+                        <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.4rem;">${el.noBox ? 'Texto sin cuadro' : 'Cuadro de Texto'} #${i + 1} (arrastra en el lienzo)</strong>
+                        <div class="field-group" style="margin-bottom:0.45rem;">
+                            <label style="display:flex;align-items:center;gap:0.45rem;cursor:pointer;color:var(--st-text);">
+                                <input type="checkbox" style="width:auto;" ${el.noBox ? 'checked' : ''} data-st-change="free-bool" data-a="${i}" data-b="noBox">
+                                Sin fondo ni borde (solo texto)
+                            </label>
+                        </div>
+                        <div class="field-group"><label>Título (opcional)</label><input type="text" value="${escHtml(el.title || '')}" data-st-input="free-field" data-a="${i}" data-b="title"></div>
                         <div class="field-group"><label>Texto</label><textarea rows="2" data-st-input="free-field" data-a="${i}" data-b="text">${escHtml(el.text)}</textarea></div>
                         <div class="color-grid-2" style="margin-bottom:0.45rem;">
-                            <div class="field-group" style="margin:0;"><label>Tamaño letra</label><input type="number" min="12" max="48" value="${el.fontSize || 16}" data-st-input="free-field" data-a="${i}" data-b="fontSize"></div>
+                            <div class="field-group" style="margin:0;"><label>Tamaño letra</label><input type="number" min="12" max="64" value="${el.fontSize || 16}" data-st-input="free-field" data-a="${i}" data-b="fontSize"></div>
                             <div class="field-group" style="margin:0;"><label>Ancho (px)</label><input type="number" min="120" max="800" value="${el.width || 280}" data-st-input="free-field" data-a="${i}" data-b="width"></div>
                         </div>
                         <div class="color-grid-2" style="margin-bottom:0.45rem;">
-                            <div class="field-group" style="margin:0;"><label>Fondo</label><input type="color" value="${el.bg || '#271D3B'}" data-st-input="free-field" data-a="${i}" data-b="bg"></div>
-                            <div class="field-group" style="margin:0;"><label>Texto</label><input type="color" value="${el.color || '#f8fafc'}" data-st-input="free-field" data-a="${i}" data-b="color"></div>
+                            ${!el.noBox ? `<div class="field-group" style="margin:0;"><label>Fondo</label><input type="color" value="${el.bg && el.bg !== 'transparent' ? el.bg : '#271D3B'}" data-st-input="free-field" data-a="${i}" data-b="bg"></div>` : ''}
+                            <div class="field-group" style="margin:0;"><label>Color Texto</label><input type="color" value="${el.color || '#f8fafc'}" data-st-input="free-field" data-a="${i}" data-b="color"></div>
                         </div>
+                        ${srHtml}
                         <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" data-st-click="del-free" data-a="${i}">Quitar</button>
                     </div>`;
             }
             if (el.kind === 'button') {
                 return `
-                    <div class="item-editor-box">
+                    <div class="item-editor-box${foc}">
                         <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.4rem;">Botón #${i + 1}</strong>
                         <div class="field-group"><label>Texto</label><input type="text" value="${escHtml(el.label)}" data-st-input="free-field" data-a="${i}" data-b="label"></div>
                         <div class="field-group"><label>Enlace</label><input type="text" value="${escHtml(el.href)}" data-st-input="free-field" data-a="${i}" data-b="href"></div>
@@ -2423,25 +2548,28 @@ function renderInspector() {
                             <div class="field-group" style="margin:0;"><label>Color Texto</label><input type="color" value="${el.color || '#ffffff'}" data-st-input="free-field" data-a="${i}" data-b="color"></div>
                         </div>
                         <div class="field-group"><label>Tamaño (${el.btnSize || 15}px)</label><input type="range" min="12" max="24" value="${el.btnSize || 15}" data-st-input="free-field" data-a="${i}" data-b="btnSize"></div>
+                        ${srHtml}
                         <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" data-st-click="del-free" data-a="${i}">Quitar</button>
                     </div>`;
             }
             return `
-                <div class="item-editor-box">
+                <div class="item-editor-box${foc}">
                     <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.4rem;">Imagen #${i + 1}</strong>
                     <div class="img-upload-box" style="margin-bottom:0.45rem;">
                         ${el.src ? `<img src="${escHtml(el.src)}" alt="">` : '<small style="color:var(--st-muted);display:block;margin-bottom:0.35rem;">Sin imagen</small>'}
                         <label class="st-btn st-btn-outline" style="padding:0.24rem 0.55rem;font-size:0.72rem;margin:0;cursor:pointer;">Subir Imagen<input type="file" accept="image/*" style="display:none;" data-st-change="upload-free-img" data-a="${i}"></label>
                     </div>
-                    <div class="field-group"><label>Ancho (${el.width || 60}%)</label><input type="range" min="15" max="100" value="${el.width || 60}" data-st-input="free-field" data-a="${i}" data-b="width"></div>
+                    <div class="field-group"><label>Ancho (${el.width || 220}px)</label><input type="range" min="60" max="780" value="${el.width || 220}" data-st-input="free-field" data-a="${i}" data-b="width"></div>
+                    ${srHtml}
                     <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" data-st-click="del-free" data-a="${i}">Quitar</button>
                 </div>`;
         }).join('');
         contenidoHtml = `
             <div class="field-group">
                 <label>Agregar elementos a este contenedor:</label>
-                <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:0.4rem;">
-                    <button type="button" class="st-btn st-btn-lime" style="justify-content:center;padding:0.4rem 0.3rem;font-size:0.74rem;" data-st-click="add-free" data-a="text">+ Texto</button>
+                <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:0.4rem;">
+                    <button type="button" class="st-btn st-btn-lime" style="justify-content:center;padding:0.4rem 0.3rem;font-size:0.74rem;" data-st-click="add-free" data-a="plain">+ Texto sin cuadro</button>
+                    <button type="button" class="st-btn st-btn-outline" style="justify-content:center;padding:0.4rem 0.3rem;font-size:0.74rem;" data-st-click="add-free" data-a="text">+ Cuadro Texto</button>
                     <button type="button" class="st-btn st-btn-primary" style="justify-content:center;padding:0.4rem 0.3rem;font-size:0.74rem;" data-st-click="add-free" data-a="button">+ Botón</button>
                     <button type="button" class="st-btn st-btn-outline" style="justify-content:center;padding:0.4rem 0.3rem;font-size:0.74rem;" data-st-click="add-free" data-a="image">+ Imagen</button>
                 </div>
@@ -2502,8 +2630,14 @@ function renderInspector() {
     } else if (b.type === 'textbox') {
         const boxes = Array.isArray(b.boxes) ? b.boxes : [];
         const boxesEdit = boxes.map((cx, i) => `
-            <div class="item-editor-box">
-                <strong style="display:block; font-size:0.76rem; color:var(--st-lime); margin-bottom:0.45rem;">Cuadro #${i + 1} (arrastra sobre el lienzo para moverlo)</strong>
+            <div class="item-editor-box${esObjetoSeleccionado(b.id, 'box', i) ? ' is-focused-obj' : ''}">
+                <strong style="display:block; font-size:0.76rem; color:var(--st-lime); margin-bottom:0.45rem;">${cx.noBox ? 'Texto sin cuadro' : 'Cuadro'} #${i + 1} (arrastra sobre el lienzo para moverlo)</strong>
+                <div class="field-group" style="margin-bottom:0.45rem;">
+                    <label style="display:flex;align-items:center;gap:0.45rem;cursor:pointer;color:var(--st-text);">
+                        <input type="checkbox" style="width:auto;" ${cx.noBox ? 'checked' : ''} data-st-change="box-bool" data-a="${i}" data-b="noBox">
+                        Sin fondo ni borde (solo texto)
+                    </label>
+                </div>
                 <div class="field-group"><label>Título</label><input type="text" value="${escHtml(cx.title || '')}" data-st-input="box-field" data-a="${i}" data-b="title"></div>
                 <div class="field-group"><label>Texto</label><textarea rows="3" data-st-input="box-field" data-a="${i}" data-b="body">${escHtml(cx.body || '')}</textarea></div>
                 <div class="field-group">
@@ -2520,10 +2654,11 @@ function renderInspector() {
                         <span class="range-val" id="val-boxY-${i}">${Number(cx.offsetY || 0)}px</span>
                     </div>
                 </div>
-                <div class="color-grid-2" style="margin-bottom:0.45rem;">
+                ${!cx.noBox ? `<div class="color-grid-2" style="margin-bottom:0.45rem;">
                     <div class="field-group" style="margin:0;"><label>Fondo</label><input type="color" value="${cx.bg || '#271D3B'}" data-st-input="box-field" data-a="${i}" data-b="bg"></div>
                     <div class="field-group" style="margin:0;"><label>Borde</label><input type="color" value="${cx.borderColor || proyecto.accent}" data-st-input="box-field" data-a="${i}" data-b="borderColor"></div>
-                </div>
+                </div>` : ''}
+                ${renderControlesScrollRevealHtml(cx.reveal, cx.delay, 'box-reveal', 'box-field', i)}
                 <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
                     <button type="button" class="st-btn st-btn-outline" style="padding:0.24rem 0.55rem; font-size:0.72rem;" data-st-click="reset-textbox" data-a="${i}">Centrar posición</button>
                     ${boxes.length > 1 ? `<button type="button" class="st-btn st-btn-danger" style="padding:0.24rem 0.55rem; font-size:0.72rem;" data-st-click="del-textbox" data-a="${i}">Quitar cuadro</button>` : ''}
@@ -2728,6 +2863,13 @@ footer { background: #090612; color: #94a3b8; text-align: center; font-size: 0.8
 .anim-slide-left { animation: stSlideLeft 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .anim-float { animation: stFloat 3.6s ease-in-out infinite; }
 .anim-pulse { animation: stPulse 2.4s ease-in-out infinite; }
+.sr-el { opacity: 0; transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), translate 0.65s cubic-bezier(0.22, 1, 0.36, 1), scale 0.65s cubic-bezier(0.22, 1, 0.36, 1); will-change: opacity, translate, scale; }
+.sr-el[data-sr="fade-up"] { translate: 0 36px; }
+.sr-el[data-sr="fade-in"] { translate: 0 0; }
+.sr-el[data-sr="zoom-in"] { scale: 0.88; }
+.sr-el[data-sr="slide-left"] { translate: -46px 0; }
+.sr-el[data-sr="slide-right"] { translate: 46px 0; }
+.sr-el.sr-visible { opacity: 1; translate: 0 0; scale: 1; }
 `;
 }
 
@@ -2746,12 +2888,19 @@ function generarArchivosProyecto(stack) {
                 const capaFormasExp = renderFormasBloque(b, false);
                 const inner = (b.elements || []).map(el => {
                     const pos = `position:absolute;left:${Number(el.x ?? 50)}%;top:${Number(el.y ?? 50)}%;transform:translate(-50%,-50%);z-index:5;`;
-                    if (el.kind === 'text') return `<div style="${pos}width:${Number(el.width || 280)}px;max-width:90%;background:${el.bg || '#271D3B'};color:${el.color || '#f8fafc'};border:2px solid ${el.borderColor || 'var(--accent)'};border-radius:${b.radius}px;padding:${Number(el.pad || 14)}px;text-align:${el.align || 'left'}">${el.title ? `<strong style="display:block;font-size:${Math.round((el.fontSize || 16) * 1.2)}px;margin-bottom:0.35rem">${escHtml(el.title)}</strong>` : ''}<span style="font-size:${Number(el.fontSize || 16)}px;white-space:pre-line">${escHtml(el.text)}</span></div>`;
+                    const sr = atributosScrollReveal(el.reveal, el.delay);
+                    const srAttr = sr.cls ? ` class="${sr.cls}"${sr.attrs}` : '';
+                    if (el.kind === 'text') {
+                        const look = el.noBox
+                            ? `background:transparent;border:none;padding:${Number(el.pad ?? 4)}px;`
+                            : `background:${el.bg || '#271D3B'};border:2px solid ${el.borderColor || 'var(--accent)'};border-radius:${b.radius}px;padding:${Number(el.pad || 14)}px;`;
+                        return `<div${srAttr} style="${pos}width:${Number(el.width || 280)}px;max-width:90%;${look}color:${el.color || '#f8fafc'};text-align:${el.align || 'left'};${sr.style}">${el.title ? `<strong style="display:block;font-size:${Math.round((el.fontSize || 16) * 1.2)}px;margin-bottom:0.35rem">${escHtml(el.title)}</strong>` : ''}<span style="font-size:${Number(el.fontSize || 16)}px;white-space:pre-line">${escHtml(el.text)}</span></div>`;
+                    }
                     if (el.kind === 'button') {
                         const fs = Number(el.btnSize || 15);
-                        return `<a href="${escHtml(el.href || '#')}" style="${pos}display:inline-block;background:${el.bg || proyecto.primary};color:${el.color || '#fff'};font-size:${fs}px;padding:${Math.round(fs * 0.62)}px ${Math.round(fs * 1.35)}px;border-radius:${b.radius}px;font-weight:700;text-decoration:none;white-space:nowrap">${escHtml(el.label)}</a>`;
+                        return `<a${srAttr} href="${escHtml(el.href || '#')}" style="${pos}display:inline-block;background:${el.bg || proyecto.primary};color:${el.color || '#fff'};font-size:${fs}px;padding:${Math.round(fs * 0.62)}px ${Math.round(fs * 1.35)}px;border-radius:${b.radius}px;font-weight:700;text-decoration:none;white-space:nowrap;${sr.style}">${escHtml(el.label)}</a>`;
                     }
-                    if (el.kind === 'image' && el.src) return `<img src="${escHtml(el.src)}" alt="" style="${pos}width:${Number(el.width || 220)}px;max-width:90%;border-radius:${b.radius}px">`;
+                    if (el.kind === 'image' && el.src) return `<img${srAttr} src="${escHtml(el.src)}" alt="" style="${pos}width:${Number(el.width || 220)}px;max-width:90%;border-radius:${b.radius}px;${sr.style}">`;
                     return '';
                 }).join('');
                 return `<section class="section ${anim}" style="position:relative;overflow:hidden;background:${b.customBg || proyecto.bg};min-height:${Number(b.minHeight || 340)}px;padding:${pad};max-width:${b.maxWidth}px">${capaImg}${capaFormasExp}${inner}</section>`;
@@ -2764,7 +2913,12 @@ function generarArchivosProyecto(stack) {
             if (b.type === 'hero') return `<header class="hero ${anim}" style="position:relative;overflow:hidden;background:${b.customBg || proyecto.bg};color:${b.textColor || '#f8fafc'};padding:${pad}">${capaImg}<div style="position:relative;z-index:3;max-width:${b.maxWidth}px;margin:0 auto"><small style="color:${b.borderColor || 'var(--accent)'};font-weight:700;">${escHtml(proyecto.siteName)}</small><h1>${escHtml(b.title)}</h1><p style="color:${b.mutedColor || 'var(--muted)'}">${escHtml(b.subtitle)}</p><a class="btn" style="border-radius:${b.radius}px" href="${escHtml(b.ctaHref)}">${escHtml(b.ctaText)}</a></div></header>`;
             if (b.type === 'textbox') {
                 const boxes = Array.isArray(b.boxes) && b.boxes.length ? b.boxes : [{ title: b.title || '', body: b.body || '', bg: b.customBg || '#271D3B', textColor: b.textColor || '#f8fafc', mutedColor: b.mutedColor || '#cbd5e1', borderColor: b.borderColor || proyecto.accent, offsetX: 0, offsetY: 0 }];
-                return `<section class="section ${anim}" style="position:relative;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3;width:${b.boxWidth}%;margin:0 auto;display:grid;grid-template-columns:repeat(${boxes.length},minmax(0,1fr));gap:1rem;align-items:stretch">${boxes.map(cx => `<div style="transform:translate(${Number(cx.offsetX || 0)}px,${Number(cx.offsetY || 0)}px);background:${cx.bg || '#271D3B'};color:${cx.textColor || '#f8fafc'};border:2px solid ${cx.borderColor || 'var(--accent)'};border-radius:${b.radius}px;padding:${b.boxPadding}px;text-align:${b.textAlign}">${cx.title ? `<h2 style="font-size:${Math.round(b.fontSize * 1.3)}px;margin-bottom:0.6rem">${escHtml(cx.title)}</h2>` : ''}<p style="font-size:${b.fontSize}px;color:${cx.mutedColor || 'var(--muted)'};white-space:pre-line">${escHtml(cx.body || '')}</p></div>`).join('')}</div></section>`;
+                return `<section class="section ${anim}" style="position:relative;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3;width:${b.boxWidth}%;margin:0 auto;display:grid;grid-template-columns:repeat(${boxes.length},minmax(0,1fr));gap:1rem;align-items:stretch">${boxes.map(cx => {
+                    const sr = atributosScrollReveal(cx.reveal, cx.delay);
+                    const srAttr = sr.cls ? ` class="${sr.cls}"${sr.attrs}` : '';
+                    const look = cx.noBox ? 'background:transparent;border:none;padding:4px;' : `background:${cx.bg || '#271D3B'};border:2px solid ${cx.borderColor || 'var(--accent)'};border-radius:${b.radius}px;padding:${b.boxPadding}px;`;
+                    return `<div${srAttr} style="transform:translate(${Number(cx.offsetX || 0)}px,${Number(cx.offsetY || 0)}px);${look}color:${cx.textColor || '#f8fafc'};text-align:${b.textAlign};${sr.style}">${cx.title ? `<h2 style="font-size:${Math.round(b.fontSize * 1.3)}px;margin-bottom:0.6rem">${escHtml(cx.title)}</h2>` : ''}<p style="font-size:${b.fontSize}px;color:${cx.mutedColor || 'var(--muted)'};white-space:pre-line">${escHtml(cx.body || '')}</p></div>`;
+                }).join('')}</div></section>`;
             }
             if (b.type === 'features') return `<section class="section ${anim}" style="position:relative;overflow:hidden;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<div class="card" style="border-radius:${b.radius}px">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="card-pad"><h3>${escHtml(i.title)}</h3><p>${escHtml(i.desc)}</p></div></div>`).join('')}</div></div></section>`;
             if (b.type === 'catalog') return `<section id="catalogo" class="section ${anim}" style="position:relative;overflow:hidden;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<div class="card" style="border-radius:${b.radius}px">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="card-pad"><h3>${escHtml(i.title)}</h3><p>${escHtml(i.desc)}</p><div class="price">$${Number(i.price).toFixed(2)} MXN</div><button class="btn" style="border-radius:${b.radius}px" onclick="agregarAlCarrito('${escHtml(i.title)}', ${Number(i.price)})">Agregar al carrito</button></div></div>`).join('')}</div></div></section>`;
@@ -2804,6 +2958,17 @@ window.addEventListener('scroll', () => {
     nav.style.padding = window.scrollY > 30 ? '8px 1.6rem' : '';
   });
 });
+
+// Transiciones al hacer scroll (IntersectionObserver nativo)
+const srObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('sr-visible');
+      srObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.15 });
+document.querySelectorAll('.sr-el').forEach(el => srObserver.observe(el));
 
 // Lógica Orientada a Objetos para módulos contables exportados
 class PlatilloContable {
@@ -3118,6 +3283,7 @@ document.addEventListener('click', (e) => {
     else if (act === 'undo') deshacerCambio();
     else if (act === 'redo') rehacerCambio();
     else if (act === 'open-checkpoints') abrirModalCheckpoints();
+    else if (act === 'test-scroll-reveal') iniciarObservadorScrollStudio(true);
     else if (act === 'close-checkpoints') cerrarModalCheckpoints();
     else if (act === 'save-checkpoint') guardarCheckpointLocal();
     else if (act === 'restore-cp') restaurarCheckpointLocal(a);
@@ -3152,6 +3318,7 @@ document.addEventListener('input', (e) => {
     else if (act === 'box-field') actualizarBoxTexto(Number(a), b, el.value);
     else if (act === 'navlink-field') actualizarLinkNavbar(Number(a), b, el.value);
     else if (act === 'free-field') actualizarElementoLibre(Number(a), b, el.value);
+    else if (act === 'blk-img-delay') actualizarCampoBloque('imgDelay', Number(el.value));
     else if (act === 'shape-field') actualizarFormaBloque(Number(a), b, el.value);
     else if (act === 'dish-field') actualizarPlatillo(Number(a), b, el.value);
     else if (act === 'inv-field') actualizarProductoInv(Number(a), b, el.value);
@@ -3175,6 +3342,11 @@ document.addEventListener('change', (e) => {
     else if (act === 'upload-item-img') subirImagenItem(Number(a), el);
     else if (act === 'upload-free-img') subirImagenElementoLibre(Number(a), el);
     else if (act === 'upload-nav-logo') subirLogoNavbar(el);
+    else if (act === 'free-bool') actualizarElementoLibre(Number(a), b, el.checked);
+    else if (act === 'free-reveal') actualizarElementoLibre(Number(a), 'reveal', el.value);
+    else if (act === 'box-bool') actualizarBoxTexto(Number(a), b, el.checked);
+    else if (act === 'box-reveal') actualizarBoxTexto(Number(a), 'reveal', el.value);
+    else if (act === 'blk-img-reveal') { actualizarCampoBloque('imgReveal', el.value); renderInspector(); }
 });
 
 document.addEventListener('mousedown', (e) => {
