@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>RoliCode Studio — Constructor Visual Privado</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-    <link rel="stylesheet" href="./studio.css?v=18">
+    <link rel="stylesheet" href="./studio.css?v=28">
 </head>
 
 <body>
@@ -49,14 +49,18 @@
             </div>
 
             <div class="topbar-actions">
-                <button type="button" id="btn-undo-studio" class="st-btn st-btn-outline" data-st-click="undo" title="Deshacer (Ctrl + Z)">↩</button>
-                <button type="button" id="btn-redo-studio" class="st-btn st-btn-outline" data-st-click="redo" title="Rehacer (Ctrl + Y)">↪</button>
+                <div class="topbar-group">
+                    <button type="button" id="btn-undo-studio" class="st-btn st-btn-outline st-btn-icon" data-st-click="undo" title="Deshacer (Ctrl + Z)" aria-label="Deshacer">↩</button>
+                    <button type="button" id="btn-redo-studio" class="st-btn st-btn-outline st-btn-icon" data-st-click="redo" title="Rehacer (Ctrl + Y)" aria-label="Rehacer">↪</button>
+                </div>
+                <span class="topbar-sep" aria-hidden="true"></span>
                 <button type="button" class="st-btn st-btn-outline" data-st-click="open-checkpoints" title="Guardar o restaurar checkpoints locales (tipo Git)">
                     Checkpoints
                 </button>
                 <button type="button" class="st-btn st-btn-outline" data-st-click="test-scroll-reveal" title="Reiniciar y probar transiciones al hacer scroll">
                     Probar Scroll
                 </button>
+                <span class="topbar-sep" aria-hidden="true"></span>
                 <button type="button" id="btn-theme-studio" class="theme-switch-btn" data-st-click="theme-studio" aria-label="Cambiar entre modo claro y oscuro" title="Cambiar a modo claro">
                     <span class="theme-switch-thumb" aria-hidden="true">
                         <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -172,6 +176,26 @@
                                 <strong>+ Mini Inventario Contable</strong>
                                 <small>Productos con SKU, stock, entradas, salidas, ventas y cálculo automático de ganancia neta.</small>
                             </button>
+                            <button type="button" class="lib-item" data-st-click="add-block" data-a="checklist-table">
+                                <strong>+ Tabla / Checklist Multicolumna</strong>
+                                <small>Hasta 50 columnas con primera columna fija, progreso automático, buscador y exportación a CSV.</small>
+                            </button>
+                            <button type="button" class="lib-item" data-st-click="add-block" data-a="whatsapp-quote">
+                                <strong>+ Cotizador a WhatsApp</strong>
+                                <small>Formulario interactivo que arma un mensaje ordenado con servicio y presupuesto hacia tu WhatsApp.</small>
+                            </button>
+                            <button type="button" class="lib-item" data-st-click="add-block" data-a="pricing-table">
+                                <strong>+ Tabla de Precios / Planes</strong>
+                                <small>Planes comparativos con etiqueta «Más Popular», lista de beneficios y botón de contratación.</small>
+                            </button>
+                            <button type="button" class="lib-item" data-st-click="add-block" data-a="faq-accordion">
+                                <strong>+ Preguntas Frecuentes (FAQ)</strong>
+                                <small>Acordeón desplegable limpio para resolver dudas comunes de tus clientes sin saturar la pantalla.</small>
+                            </button>
+                            <button type="button" class="lib-item" data-st-click="add-block" data-a="image-carousel">
+                                <strong>+ Carrusel / Slider de Imágenes</strong>
+                                <small>Presentación interactiva con flechas, indicadores, autoplay y soporte WebP automático.</small>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -195,7 +219,7 @@
                         <div style="display:flex; align-items:center; gap:0.45rem;">
                             <small id="code-insp-meta" style="color:var(--st-muted); font-size:0.73rem;"></small>
                             <button type="button" id="btn-copy-code" class="st-btn st-btn-lime" style="padding:0.28rem 0.65rem; font-size:0.74rem;" data-st-click="copy-code">Copiar archivo</button>
-                            <button type="button" class="tb-mini del" data-st-click="toggle-code">✕</button>
+                            <button type="button" class="tb-mini del" data-st-click="toggle-code" title="Cerrar inspector de código" aria-label="Cerrar inspector de código">✕</button>
                         </div>
                     </div>
                     <div class="code-insp-files" id="code-insp-files"></div>
@@ -249,6 +273,77 @@
                                 <input type="color" id="col-scroll" value="#96BA00" title="Color de la barra de scroll" data-st-input="scroll-style">
                             </div>
                         </div>
+                        <div class="item-editor-box" style="margin-bottom:0.85rem;">
+                            <strong style="display:block;font-size:0.76rem;color:var(--st-lime);margin-bottom:0.45rem;">Tipografía del Sitio (Fuentes Libres + Propia)</strong>
+                            <div class="field-group" style="margin-bottom:0.5rem;">
+                                <label for="font-heading">Fuente para Títulos</label>
+                                <select id="font-heading" data-st-change="global" data-a="headingFont">
+                                    <optgroup label="Sistema / Nativa">
+                                        <option value="system">Sistema / Nativa (Predeterminada)</option>
+                                    </optgroup>
+                                    <optgroup label="Display / Editorial (estilo Dirtyline)">
+                                        <option value="Syne">Syne — Experimental / Editorial</option>
+                                        <option value="Unbounded">Unbounded — Ancha / Moderna</option>
+                                        <option value="Bricolage Grotesque">Bricolage Grotesque — Expresiva</option>
+                                        <option value="Space Grotesk">Space Grotesk — Tech / Geométrica</option>
+                                        <option value="Fraunces">Fraunces — Serif Editorial Suave</option>
+                                        <option value="Archivo Black">Archivo Black — Impacto Display</option>
+                                        <option value="Playfair Display">Playfair Display — Editorial Lujo</option>
+                                        <option value="Cormorant Garamond">Cormorant Garamond — Clásica Alta</option>
+                                    </optgroup>
+                                    <optgroup label="Modernas / UI">
+                                        <option value="Outfit">Outfit — Limpia / Geométrica</option>
+                                        <option value="Plus Jakarta Sans">Plus Jakarta Sans — Corporativa</option>
+                                        <option value="DM Sans">DM Sans — Minimalista</option>
+                                        <option value="Inter">Inter — Legibilidad UI</option>
+                                        <option value="Montserrat">Montserrat — Comercial</option>
+                                        <option value="Poppins">Poppins — Amigable / Redonda</option>
+                                        <option value="JetBrains Mono">JetBrains Mono — Código / Tech</option>
+                                    </optgroup>
+                                    <optgroup label="Fuente Propia Subida" id="opt-custom-heading-group" class="hidden">
+                                        <option value="custom" id="opt-custom-heading">Mi Fuente Propia</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+                            <div class="field-group" style="margin-bottom:0.55rem;">
+                                <label for="font-body">Fuente para Textos</label>
+                                <select id="font-body" data-st-change="global" data-a="bodyFont">
+                                    <optgroup label="Sistema / Nativa">
+                                        <option value="system">Sistema / Nativa (Predeterminada)</option>
+                                    </optgroup>
+                                    <optgroup label="Modernas / UI">
+                                        <option value="Inter">Inter — Legibilidad UI</option>
+                                        <option value="Plus Jakarta Sans">Plus Jakarta Sans — Corporativa</option>
+                                        <option value="DM Sans">DM Sans — Minimalista</option>
+                                        <option value="Outfit">Outfit — Limpia / Geométrica</option>
+                                        <option value="Poppins">Poppins — Amigable / Redonda</option>
+                                        <option value="Montserrat">Montserrat — Comercial</option>
+                                        <option value="JetBrains Mono">JetBrains Mono — Código / Tech</option>
+                                    </optgroup>
+                                    <optgroup label="Display / Editorial (estilo Dirtyline)">
+                                        <option value="Space Grotesk">Space Grotesk — Tech / Geométrica</option>
+                                        <option value="Bricolage Grotesque">Bricolage Grotesque — Expresiva</option>
+                                        <option value="Syne">Syne — Experimental / Editorial</option>
+                                        <option value="Unbounded">Unbounded — Ancha / Moderna</option>
+                                        <option value="Fraunces">Fraunces — Serif Editorial Suave</option>
+                                        <option value="Playfair Display">Playfair Display — Editorial Lujo</option>
+                                        <option value="Cormorant Garamond">Cormorant Garamond — Clásica Alta</option>
+                                        <option value="Archivo Black">Archivo Black — Impacto Display</option>
+                                    </optgroup>
+                                    <optgroup label="Fuente Propia Subida" id="opt-custom-body-group" class="hidden">
+                                        <option value="custom" id="opt-custom-body">Mi Fuente Propia</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
+                                <label class="st-btn st-btn-outline" style="padding:0.28rem 0.6rem; font-size:0.72rem; margin:0; cursor:pointer;">
+                                    + Subir fuente (.woff2 / .ttf / .otf)
+                                    <input type="file" id="inp-custom-font" accept=".woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf,font/otf" style="display:none;" data-st-change="upload-custom-font">
+                                </label>
+                                <button type="button" id="btn-clear-custom-font" class="st-btn st-btn-danger hidden" style="padding:0.26rem 0.52rem; font-size:0.7rem;" data-st-click="clear-custom-font">Quitar</button>
+                            </div>
+                            <small id="custom-font-status" style="display:block; font-size:0.7rem; color:var(--st-muted); margin-top:0.35rem;">Todas las fuentes de la lista son 100% libres (Google Fonts / SIL OFL). También puedes subir tu propia fuente con licencia.</small>
+                        </div>
                         <div class="item-editor-box" style="margin-bottom:0;">
                             <strong style="display:block;font-size:0.76rem;color:var(--st-lime);margin-bottom:0.45rem;">Modo Claro / Oscuro del Sitio Diseñado</strong>
                             <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.78rem;color:var(--st-text);cursor:pointer;margin-bottom:0.5rem;">
@@ -291,12 +386,45 @@
                         </div>
                     </div>
                 </div>
+
+                <div class="sidebar-acc is-open" data-acc="codigo-vivo" id="acc-codigo-vivo">
+                    <button type="button" class="sidebar-acc-btn" data-st-click="toggle-acc">
+                        <span>Inspector de Código en Vivo</span>
+                        <span class="acc-arrow">▼</span>
+                    </button>
+                    <div class="sidebar-acc-body">
+                        <div class="live-code-target-bar">
+                            <span class="live-dot" aria-hidden="true"></span>
+                            <span id="live-code-target-badge" style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Estilos Globales (:root)</span>
+                            <button type="button" id="btn-pin-live-code" class="live-copy-btn" data-st-click="pin-live-code" aria-pressed="false" title="Fijar el Inspector de Código arriba para no perderlo de vista">Fijar arriba</button>
+                        </div>
+
+                        <div class="live-code-box">
+                            <div class="live-code-box-head">
+                                <strong>Qué parte del código estás modificando</strong>
+                                <button type="button" id="btn-copy-live-snippet" class="live-copy-btn" data-st-click="copy-live-snippet" title="Copiar fragmento HTML y CSS">
+                                    Copiar
+                                </button>
+                            </div>
+                            <pre id="live-code-snippet" class="live-code-pre" aria-live="polite"></pre>
+                        </div>
+
+                        <div class="live-explain-box">
+                            <div class="live-code-box-head">
+                                <strong>Qué hace esta parte del código</strong>
+                            </div>
+                            <div id="live-code-explanation" class="live-code-explain-body">
+                                <p>Selecciona un bloque en el lienzo o ajusta los estilos globales para ver una explicación clara de cómo funciona este fragmento.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </aside>
         </div>
     </div>
 
     <!-- MODAL DE EXPORTACIÓN CON GUÍA CLARA DE CADA LIBRERÍA / FRAMEWORK -->
-    <div id="modal-exportar" class="modal-backdrop hidden">
+    <div id="modal-exportar" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Descargar Código Fuente">
         <div class="modal-box">
             <div class="modal-header">
                 <div>
@@ -348,7 +476,7 @@
     <div id="studio-color-popover" class="color-popover hidden" role="dialog" aria-label="Selector de color">
         <div class="color-popover-head">
             <span>Seleccionar Color</span>
-            <button type="button" class="tb-mini del" data-st-click="close-color-pop">✕</button>
+            <button type="button" class="tb-mini del" data-st-click="close-color-pop" title="Cerrar selector de color" aria-label="Cerrar selector de color">✕</button>
         </div>
         <div class="color-swatches" id="color-swatches-grid"></div>
         <div class="field-group" style="margin-bottom:0.4rem;">
@@ -366,7 +494,7 @@
     </div>
 
     <!-- MODAL DE CHECKPOINTS LOCALES (HISTORIAL TIPO GIT EN LOCALSTORAGE, 0 NUBE) -->
-    <div id="modal-checkpoints" class="modal-backdrop hidden">
+    <div id="modal-checkpoints" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Checkpoints Locales">
         <div class="modal-box" style="max-width: 640px;">
             <div class="modal-header">
                 <div>
@@ -387,7 +515,7 @@
         </div>
     </div>
 
-    <script src="./studio.js?v=21"></script>
+    <script src="./studio.js?v=33"></script>
 </body>
 
 </html>

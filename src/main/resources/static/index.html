@@ -17,8 +17,8 @@
     <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
     <!-- ESCENA DE FONDO INTERACTIVA: LUNA NOCTURNA + 4 OLAS EN MOVIMIENTO CONTINUO -->
-    <div class="escena-lunar" aria-hidden="true">
-        <div class="luna-nocturna"></div>
+    <div data-dm="lunar-scene" class="escena-lunar" aria-hidden="true">
+        <div data-dm="pick-10184lf" class="luna-nocturna"></div>
         <div class="wave w1" id="ola-1"></div>
         <div class="wave w2" id="ola-2"></div>
         <div class="wave w3" id="ola-3"></div>
@@ -26,9 +26,9 @@
     </div>
 
     <!-- BARRA DE NAVEGACIÓN SUPERIOR CON LOGO ANIMADO ROLICODE -->
-    <header class="navbar-animada" id="main-header">
+    <header data-dm="header" class="navbar-animada" id="main-header">
         <div class="brand-wrapper">
-            <div class="rolicode-logo" data-act="goto" data-arg="servicios" title="Inicio — RoliCode">
+            <div data-dm="brand-logo" class="rolicode-logo" data-act="goto" data-arg="servicios" title="Inicio — RoliCode">
                 <svg class="rolicode-espiral" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
                     <circle cx="50" cy="50" r="47" fill="#c6ff40" />
                     <path d="M 50,50
@@ -47,7 +47,7 @@
             </div>
         </div>
 
-        <nav aria-label="Navegación principal">
+        <nav data-dm="main-nav" aria-label="Navegación principal">
             <button class="tab-btn active" data-act="tab" data-arg="servicios">Inicio</button>
             <button class="tab-btn" data-act="tab" data-arg="productos">Productos</button>
             <button class="tab-btn" data-act="tab" data-arg="mision-vision">Misión y Visión</button>
@@ -55,7 +55,7 @@
             <button class="tab-btn" data-act="tab" data-arg="nosotros">Nosotros</button>
             <button class="tab-btn" data-act="tab" data-arg="contacto">Contacto</button>
         </nav>
-        <button type="button" id="btn-theme-main" class="theme-toggle-btn" data-act="theme" title="Cambiar entre modo claro y oscuro">
+        <button data-dm="theme-toggle" type="button" id="btn-theme-main" class="theme-toggle-btn" data-act="theme" title="Cambiar entre modo claro y oscuro">
             Modo Claro
         </button>
     </header>
@@ -63,18 +63,18 @@
     <main>
         <!-- PESTAÑA 1: INICIO (HERO ESTRUCTURADO + MÉTRICAS + SERVICIOS + PROCESO + CTA) -->
         <section id="vista-servicios" class="tab-view">
-            <div class="hero hero-flex">
+            <div data-dm="hero" class="hero hero-flex">
                 <canvas id="bg-dots" aria-hidden="true"></canvas>
                 <div class="hero-inner">
                     <div class="hero-texto">
-                        <p id="hero-rol" class="hero-kicker">Ingeniería de Software Full-Stack &amp; Cloud</p>
-                        <h1 id="hero-nombre">Software a Medida que Impulsa tu Negocio</h1>
-                        <p id="hero-bio" class="hero-subtitle">
+                        <p data-dm="hero-kicker" id="hero-rol" class="hero-kicker">Ingeniería de Software Full-Stack &amp; Cloud</p>
+                        <h1 data-dm="hero-headline" id="hero-nombre">Software a Medida que Impulsa tu Negocio</h1>
+                        <p data-dm="hero-subtitle" id="hero-bio" class="hero-subtitle">
                             Diseñamos e implementamos plataformas seguras en la nube: Landing Pages de alto impacto,
                             Tiendas en Línea, Sistemas de Inventario / POS, Control Biométrico y APIs REST escalables.
                         </p>
 
-                        <div class="hero-actions">
+                        <div data-dm="hero-actions" class="hero-actions">
                             <button class="btn-primary" data-act="goto" data-arg="productos">
                                 Explorar Productos →
                             </button>
@@ -83,7 +83,7 @@
                             </button>
                         </div>
 
-                        <div id="hero-tech">
+                        <div data-dm="tech-marquee" id="hero-tech">
                             <div class="tech-section-label">Stack Tecnológico</div>
                             <div class="tech-marquee">
                                 <div class="tech-track">
@@ -141,7 +141,7 @@
             </div>
 
             <!-- FRANJA DE VALOR Y CONFIANZA -->
-            <div class="highlights-strip reveal">
+            <div data-dm="highlights-strip" class="highlights-strip reveal">
                 <div class="highlight-item">
                     <div class="highlight-value">Java 21 + Cloud</div>
                     <div class="highlight-label">Arquitectura en capas escalable</div>
@@ -170,7 +170,7 @@
                 <button class="btn-secondary" data-act="goto" data-arg="productos">Ver Soluciones y Productos →</button>
             </div>
 
-            <div id="contenedor-servicios" class="grid grid-2 reveal">
+            <div data-dm="services-grid" id="contenedor-servicios" class="grid grid-2 reveal">
                 <div class="card service-card" data-act="servicio" data-arg="1">
                     <div class="service-top">
                         <div class="service-icon" aria-hidden="true">
@@ -280,7 +280,7 @@
                 </div>
             </div>
 
-            <div class="process-grid reveal">
+            <div data-dm="process-grid" class="process-grid reveal">
                 <!-- Fase 1 -->
                 <div class="flip-card" role="button" tabindex="0" aria-pressed="false"
                     data-act="flip">
@@ -382,7 +382,7 @@
             </div>
 
             <!-- BANNER CTA FINAL -->
-            <div class="cta-banner reveal">
+            <div data-dm="cta-banner" class="cta-banner reveal">
                 <div>
                     <h3>¿Listo para modernizar tu negocio?</h3>
                     <p>Explora nuestros artículos técnicos en el blog o solicita una cotización a medida hoy mismo.</p>
@@ -395,7 +395,7 @@
         </section>
 
         <!-- PESTAÑA 2: PRODUCTOS COMERCIALES DE ROLICODE -->
-        <section id="vista-productos" class="tab-view hidden">
+        <section data-dm="tab-products" id="vista-productos" class="tab-view hidden">
             <div class="section-header" style="margin-top: 0;">
                 <div>
                     <span class="section-kicker">Soluciones Llave en Mano</span>
@@ -470,7 +470,7 @@
         </section>
 
         <!-- PESTAÑA 3: MISIÓN Y VISIÓN -->
-        <section id="vista-mision-vision" class="tab-view hidden">
+        <section data-dm="tab-mission" id="vista-mision-vision" class="tab-view hidden">
             <div class="section-header" style="margin-top: 0;">
                 <div>
                     <span class="section-kicker">Propósito y Rumbo</span>
@@ -542,7 +542,7 @@
         </section>
 
         <!-- PESTAÑA 4: BLOG TÉCNICO Y DE NEGOCIO -->
-        <section id="vista-blog" class="tab-view hidden">
+        <section data-dm="tab-blog" id="vista-blog" class="tab-view hidden">
             <div class="section-header" style="margin-top: 0;">
                 <div>
                     <span class="section-kicker">Artículos y Guías</span>
@@ -619,7 +619,7 @@
         </section>
 
         <!-- PESTAÑA 4: NOSOTROS -->
-        <section id="vista-nosotros" class="tab-view hidden">
+        <section data-dm="tab-about" id="vista-nosotros" class="tab-view hidden">
             <div class="section-header" style="margin-top: 0;">
                 <div>
                     <span class="section-kicker">Identidad e Ingeniería</span>
@@ -668,7 +668,7 @@
         </section>
 
         <!-- PESTAÑA 5: CONTACTO -->
-        <section id="vista-contacto" class="tab-view hidden">
+        <section data-dm="tab-contact" id="vista-contacto" class="tab-view hidden">
             <div class="section-header" style="margin-top: 0;">
                 <div>
                     <span class="section-kicker">Hablemos de tu Proyecto</span>
@@ -763,7 +763,7 @@
     </main>
 
     <!-- PIE DE PÁGINA -->
-    <footer>
+    <footer data-dm="footer">
         <div class="social-bar" aria-label="Redes sociales de RoliCode">
             <a href="https://wa.me/5215665920794?text=Hola%20RoliCode%2C%20quiero%20informacion%20sobre%20sus%20servicios."
                 target="_blank" rel="noopener noreferrer" class="social-icon wa" title="WhatsApp">
@@ -803,7 +803,7 @@
     </footer>
 
     <!-- BOTÓN FLOTANTE DE WHATSAPP -->
-    <a href="https://wa.me/5215665920794?text=Hola%20RoliCode%2C%20vengo%20de%20tu%20sitio%20web%20y%20quiero%20cotizar%20un%20proyecto."
+    <a data-dm="whatsapp-float" href="https://wa.me/5215665920794?text=Hola%20RoliCode%2C%20vengo%20de%20tu%20sitio%20web%20y%20quiero%20cotizar%20un%20proyecto."
         target="_blank" rel="noopener noreferrer" class="whatsapp-float" title="Contactar por WhatsApp"
         aria-label="Contactar por WhatsApp">
         <svg viewBox="0 0 24 24" aria-hidden="true">
