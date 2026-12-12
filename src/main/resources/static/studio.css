@@ -2347,3 +2347,57 @@ body.light-mode .live-copy-btn.is-copied {
         display: none;
     }
 }
+
+/* Objetos precargados seleccionables y redimensionables en bloques visuales */
+.st-selectable-card,
+.st-carousel-stage {
+    position: relative;
+    cursor: pointer;
+    transition: outline-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.st-selectable-card:hover,
+.st-carousel-stage:hover {
+    outline: 1.5px dashed rgba(150, 186, 0, 0.72);
+    outline-offset: 2px;
+}
+
+.st-selectable-card:hover > .st-handle,
+.st-selectable-card.st-obj-selected > .st-handle,
+.st-carousel-stage:hover > .st-handle,
+.st-carousel-stage.st-obj-selected > .st-handle {
+    opacity: 1;
+}
+
+/* Transiciones seleccionables del Carrusel de Imágenes */
+@keyframes stCarSlideNext {
+    from { opacity: 0.25; transform: translateX(46px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes stCarSlidePrev {
+    from { opacity: 0.25; transform: translateX(-46px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes stCarFade {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+@keyframes stCarZoom {
+    from { opacity: 0.15; transform: scale(1.12); }
+    to   { opacity: 1; transform: scale(1); }
+}
+@keyframes stCarFlip {
+    from { opacity: 0.2; transform: perspective(900px) rotateY(-18deg) scale(0.96); }
+    to   { opacity: 1; transform: perspective(900px) rotateY(0deg) scale(1); }
+}
+@keyframes stCarSlideUp {
+    from { opacity: 0.2; transform: translateY(34px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.car-anim-slide-next { animation: stCarSlideNext 0.52s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.car-anim-slide-prev { animation: stCarSlidePrev 0.52s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.car-anim-fade       { animation: stCarFade 0.55s ease both; }
+.car-anim-zoom       { animation: stCarZoom 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.car-anim-flip       { animation: stCarFlip 0.62s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.car-anim-slide-up   { animation: stCarSlideUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) both; }

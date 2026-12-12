@@ -19,6 +19,17 @@ let ultimoSnippetLateralRaw = '';
 const navDrawersAbiertos = {};
 const faqAbiertos = {};
 const carouselIndices = {};
+const carouselDirs = {};
+function claseTransicionCarrusel(tipo, dir = 1) {
+    const t = tipo || 'slide';
+    if (t === 'none') return '';
+    if (t === 'slide') return dir < 0 ? 'car-anim-slide-prev' : 'car-anim-slide-next';
+    if (t === 'fade') return 'car-anim-fade';
+    if (t === 'zoom') return 'car-anim-zoom';
+    if (t === 'flip') return 'car-anim-flip';
+    if (t === 'slide-up') return 'car-anim-slide-up';
+    return 'car-anim-slide-next';
+}
 const checklistFiltros = {};
 let carouselTimers = [];
 let historialUndo = [];
@@ -1212,6 +1223,9 @@ function agregarBloque(tipo) {
             heading: 'Galería Destacada',
             autoplay: true,
             intervalSec: 4,
+            transition: 'slide',
+            carouselHeight: 340,
+            carouselWidthPct: 100,
             slides: [
                 { image: './images/diagno1.jpg', title: 'Diagnóstico y Estrategia', subtitle: 'Analizamos tu proyecto para construir una experiencia clara y efectiva.' },
                 { image: './images/estrategia1.jpg', title: 'Diseño Visual de Alto Impacto', subtitle: 'Interfaces modernas optimizadas para velocidad y conversión.' },
@@ -1767,6 +1781,85 @@ function iniciarResizeImagenCard(evento, blockId, itemIdx) {
     function onMove(ev) {
         it.imgH = Math.max(80, Math.min(420, Math.round(startH + (ev.clientY - startY))));
         if (imgEl) imgEl.style.height = `${it.imgH}px`;
+    }
+
+    function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        finalizarInteraccionDirecta();
+    }
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+}
+
+// Redimensionar el Carrusel de Imágenes directamente en el lienzo (ancho % y alto px)
+function iniciarResizeCarrusel(evento, blockId, modo) {
+    evento.stopPropagation();
+    evento.preventDefault();
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b || b.type !== 'image-carousel') return;
+
+    const stageEl = (evento._target || evento.currentTarget).parentElement;
+    const parentW = Math.max(stageEl.parentElement.getBoundingClientRect().width, 1);
+    const startX = evento.clientX;
+    const startY = evento.clientY;
+    const startW = Number(b.carouselWidthPct || 100);
+    const startH = Number(b.carouselHeight || stageEl.offsetHeight || 340);
+
+    function onMove(ev) {
+        if (modo === 'e' || modo === 'se') {
+            b.carouselWidthPct = Math.max(40, Math.min(100, Math.round(startW + ((ev.clientX - startX) / parentW) * 110)));
+            stageEl.style.width = `${b.carouselWidthPct}%`;
+            const lblW = document.getElementById('val-carouselWidthPct');
+            if (lblW) lblW.textContent = `${b.carouselWidthPct}%`;
+        }
+        if (modo === 'se') {
+            b.carouselHeight = Math.max(180, Math.min(680, Math.round(startH + (ev.clientY - startY))));
+            stageEl.style.minHeight = `${b.carouselHeight}px`;
+            const lblH = document.getElementById('val-carouselHeight');
+            if (lblH) lblH.textContent = `${b.carouselHeight}px`;
+        }
+    }
+
+    function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        finalizarInteraccionDirecta();
+    }
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+}
+
+// Redimensionar tarjetas precargadas (Beneficios, Catálogo, Galería, Planes) directamente con tiradores verdes
+function iniciarResizeCardBloque(evento, blockId, tipo, idx, modo) {
+    evento.stopPropagation();
+    evento.preventDefault();
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b) return;
+
+    const cardEl = (evento._target || evento.currentTarget).parentElement;
+    const gridEl = cardEl.parentElement;
+    const targetObj = tipo === 'plan' ? b.plans?.[idx] : b.items?.[idx];
+    if (!targetObj) return;
+
+    const startX = evento.clientX;
+    const startY = evento.clientY;
+    const startCardSize = Number(b.cardSize || 240);
+    const startMinH = Number(targetObj.cardMinH || cardEl.offsetHeight || 200);
+
+    function onMove(ev) {
+        if (modo === 'e' || modo === 'se') {
+            b.cardSize = Math.max(160, Math.min(480, Math.round(startCardSize + (ev.clientX - startX) * 0.85)));
+            if (gridEl) gridEl.style.gridTemplateColumns = `repeat(auto-fit, minmax(${b.cardSize}px, 1fr))`;
+            const lbl = document.getElementById('val-cardSize');
+            if (lbl) lbl.textContent = `${b.cardSize}px`;
+        }
+        if (modo === 'se') {
+            targetObj.cardMinH = Math.max(120, Math.min(560, Math.round(startMinH + (ev.clientY - startY))));
+            cardEl.style.minHeight = `${targetObj.cardMinH}px`;
+        }
     }
 
     function onUp() {
@@ -2380,15 +2473,20 @@ function renderBloqueHTML(b, conAnimacion = false) {
     }
 
     if (b.type === 'features') {
-        const cards = (b.items || []).map((it, idx) => `
-            <div style="background:${cardSurface}; border:1px solid ${cardBorder}; border-top:3px solid ${blkAccent}; border-radius:${rad}; overflow:hidden; text-align:left;">
-                ${it.image ? `<div class="studio-card-img-wrap"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 145)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>` : ''}
+        const cards = (b.items || []).map((it, idx) => {
+            const selCls = esObjetoSeleccionado(b.id, 'item', idx) ? ' st-obj-selected' : '';
+            const mh = it.cardMinH ? `min-height:${Number(it.cardMinH)}px;` : '';
+            return `
+            <div class="st-selectable-card${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" title="Clic para editar esta tarjeta • Tiradores verdes para cambiar tamaño" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-top:3px solid ${blkAccent}; border-radius:${rad}; overflow:visible; text-align:left; ${mh}">
+                ${it.image ? `<div class="studio-card-img-wrap" style="border-radius:${rad} ${rad} 0 0; overflow:hidden;"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 145)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño de imagen sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>` : ''}
                 <div style="padding:1.2rem;">
                     <h3 style="color:${blkText}; font-size:1.05rem; margin-bottom:0.45rem;">${escHtml(it.title)}</h3>
                     <p style="color:${blkMuted}; font-size:0.88rem; line-height:1.5; margin:0;">${escHtml(it.desc)}</p>
                 </div>
-            </div>
-        `).join('');
+                <span class="st-handle st-handle-e" title="Más ancho / angosto" data-st-down="resize-card-box" data-a="${b.id}" data-b="item" data-c="${idx}" data-d="e"></span>
+                <span class="st-handle st-handle-se" title="Cambiar tamaño de la tarjeta" data-st-down="resize-card-box" data-a="${b.id}" data-b="item" data-c="${idx}" data-d="se"></span>
+            </div>`;
+        }).join('');
         return `
             <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; padding:${pad};">
                 ${capaImg}
@@ -2403,17 +2501,22 @@ function renderBloqueHTML(b, conAnimacion = false) {
     }
 
     if (b.type === 'catalog') {
-        const cards = (b.items || []).map((it, idx) => `
-            <div style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; overflow:hidden; display:flex; flex-direction:column;">
-                ${it.image ? `<div class="studio-card-img-wrap"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 160)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>` : ''}
+        const cards = (b.items || []).map((it, idx) => {
+            const selCls = esObjetoSeleccionado(b.id, 'item', idx) ? ' st-obj-selected' : '';
+            const mh = it.cardMinH ? `min-height:${Number(it.cardMinH)}px;` : '';
+            return `
+            <div class="st-selectable-card${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" title="Clic para editar este producto • Tiradores verdes para cambiar tamaño" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; overflow:visible; display:flex; flex-direction:column; ${mh}">
+                ${it.image ? `<div class="studio-card-img-wrap" style="border-radius:${rad} ${rad} 0 0; overflow:hidden;"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 160)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño de imagen sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>` : ''}
                 <div style="padding:1.2rem; display:flex; flex-direction:column; gap:0.5rem; flex:1;">
                     <h3 style="color:${blkText}; font-size:1.05rem; margin:0;">${escHtml(it.title)}</h3>
                     <p style="color:${blkMuted}; font-size:0.86rem; margin:0; flex:1;">${escHtml(it.desc)}</p>
                     <div style="font-size:1.2rem; font-weight:800; color:${blkAccent};">$${Number(it.price || 0).toFixed(2)} MXN</div>
                     <span class="studio-btn-wrap"><button type="button" style="${estiloBotonBloque(b)}">Agregar al carrito</button><span class="st-handle st-handle-se" title="Cambiar tamaño del botón" data-st-down="resize-btn" data-a="${b.id}"></span></span>
                 </div>
-            </div>
-        `).join('');
+                <span class="st-handle st-handle-e" title="Más ancho / angosto" data-st-down="resize-card-box" data-a="${b.id}" data-b="item" data-c="${idx}" data-d="e"></span>
+                <span class="st-handle st-handle-se" title="Cambiar tamaño de la tarjeta" data-st-down="resize-card-box" data-a="${b.id}" data-b="item" data-c="${idx}" data-d="se"></span>
+            </div>`;
+        }).join('');
         return `
             <section id="catalogo" class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; padding:${pad};">
                 ${capaImg}
@@ -2428,15 +2531,20 @@ function renderBloqueHTML(b, conAnimacion = false) {
     }
 
     if (b.type === 'gallery') {
-        const photos = (b.items || []).map((it, idx) => `
-            <figure style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; overflow:hidden; margin:0;">
+        const photos = (b.items || []).map((it, idx) => {
+            const selCls = esObjetoSeleccionado(b.id, 'item', idx) ? ' st-obj-selected' : '';
+            const mh = it.cardMinH ? `min-height:${Number(it.cardMinH)}px;` : '';
+            return `
+            <figure class="st-selectable-card${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" title="Clic para editar esta foto • Tiradores verdes para cambiar tamaño" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; overflow:visible; margin:0; ${mh}">
                 ${it.image
-                    ? `<div class="studio-card-img-wrap"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 190)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>`
+                    ? `<div class="studio-card-img-wrap" style="border-radius:${rad} ${rad} 0 0; overflow:hidden;"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 190)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño de imagen sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>`
                     : `<div style="height:190px; display:flex; align-items:center; justify-content:center; color:${blkMuted}; font-size:0.82rem;">Sube o pega una imagen (Ctrl+V)</div>`
                 }
                 <figcaption style="padding:0.65rem 0.85rem; font-size:0.85rem; color:${blkText}; font-weight:600;">${escHtml(it.title)}</figcaption>
-            </figure>
-        `).join('');
+                <span class="st-handle st-handle-e" title="Más ancho / angosto" data-st-down="resize-card-box" data-a="${b.id}" data-b="item" data-c="${idx}" data-d="e"></span>
+                <span class="st-handle st-handle-se" title="Cambiar tamaño de la tarjeta" data-st-down="resize-card-box" data-a="${b.id}" data-b="item" data-c="${idx}" data-d="se"></span>
+            </figure>`;
+        }).join('');
         return `
             <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; padding:${pad};">
                 ${capaImg}
@@ -2654,12 +2762,14 @@ function renderBloqueHTML(b, conAnimacion = false) {
 
     if (b.type === 'pricing-table') {
         const plans = Array.isArray(b.plans) ? b.plans : [];
-        const cardsHtml = plans.map(pl => {
+        const cardsHtml = plans.map((pl, idx) => {
             const feats = String(pl.featuresText || '').split('\n').map(x => x.trim()).filter(Boolean);
             const featsHtml = feats.map(f => `<li style="display:flex; align-items:flex-start; gap:0.45rem; font-size:0.86rem; color:${blkMuted}; margin-bottom:0.45rem;"><span style="color:${blkAccent}; margin-top:2px;">${renderIconoSvg('check', 15)}</span><span>${escHtml(f)}</span></li>`).join('');
             const borderSt = pl.featured ? `border:2px solid ${blkAccent}; box-shadow:0 12px 30px rgba(0,0,0,0.28); transform:translateY(-4px);` : `border:1px solid rgba(150,186,0,0.22);`;
+            const selCls = esObjetoSeleccionado(b.id, 'plan', idx) ? ' st-obj-selected' : '';
+            const mh = pl.cardMinH ? `min-height:${Number(pl.cardMinH)}px;` : '';
             return `
-                <div style="background:${cardSurface}; ${borderSt} border-radius:${rad}; padding:1.35rem; display:flex; flex-direction:column; position:relative;">
+                <div class="st-selectable-card${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="plan" data-c="${idx}" title="Clic para editar este plan • Tiradores verdes para cambiar tamaño" style="background:${cardSurface}; ${borderSt} border-radius:${rad}; padding:1.35rem; display:flex; flex-direction:column; position:relative; ${mh}">
                     ${pl.badge ? `<span style="align-self:flex-start; background:${blkAccent}; color:#130e20; font-size:0.7rem; font-weight:800; text-transform:uppercase; padding:0.22rem 0.55rem; border-radius:999px; margin-bottom:0.55rem;">${escHtml(pl.badge)}</span>` : ''}
                     <h3 style="font-size:1.15rem; color:${blkText}; margin-bottom:0.35rem;">${escHtml(pl.title)}</h3>
                     <div style="margin-bottom:1rem;">
@@ -2668,6 +2778,8 @@ function renderBloqueHTML(b, conAnimacion = false) {
                     </div>
                     <ul style="list-style:none; padding:0; margin:0 0 1.2rem; flex:1;">${featsHtml}</ul>
                     <a href="${escHtml(pl.btnHref || '#contacto')}" data-st-prevent="1" style="${estiloBotonBloque(b)} width:100%; background:${pl.featured ? blkAccent : (b.btnBg || primary)}; color:${pl.featured ? '#130e20' : (b.btnTextColor || '#ffffff')};">${escHtml(pl.btnText || 'Elegir Plan')}</a>
+                    <span class="st-handle st-handle-e" title="Más ancho / angosto" data-st-down="resize-card-box" data-a="${b.id}" data-b="plan" data-c="${idx}" data-d="e"></span>
+                    <span class="st-handle st-handle-se" title="Cambiar tamaño del plan" data-st-down="resize-card-box" data-a="${b.id}" data-b="plan" data-c="${idx}" data-d="se"></span>
                 </div>
             `;
         }).join('');
@@ -2677,7 +2789,7 @@ function renderBloqueHTML(b, conAnimacion = false) {
                 <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
                     <h2 style="text-align:center; font-size:1.6rem; color:${blkText}; margin-bottom:0.4rem;">${escHtml(b.heading)}</h2>
                     ${b.subtitle ? `<p style="text-align:center; color:${blkMuted}; font-size:0.92rem; max-width:560px; margin:0 auto 1.6rem;">${escHtml(b.subtitle)}</p>` : ''}
-                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:1.1rem; align-items:stretch;">
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(${csize}, 1fr)); gap:1.1rem; align-items:stretch;">
                         ${cardsHtml}
                     </div>
                 </div>
@@ -2690,8 +2802,9 @@ function renderBloqueHTML(b, conAnimacion = false) {
         const itemsHtml = items.map((it, idx) => {
             const key = `${b.id}:${idx}`;
             const open = faqAbiertos[key] !== undefined ? faqAbiertos[key] : (idx === 0);
+            const selCls = esObjetoSeleccionado(b.id, 'faq', idx) ? ' st-obj-selected' : '';
             return `
-                <div class="st-faq-item ${open ? 'is-open' : ''}" style="background:${cardSurface}; border:1px solid ${open ? blkAccent : 'rgba(150,186,0,0.22)'};">
+                <div class="st-faq-item st-selectable-card ${open ? 'is-open' : ''}${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="faq" data-c="${idx}" title="Clic para editar esta pregunta" style="background:${cardSurface}; border:1px solid ${open ? blkAccent : 'rgba(150,186,0,0.22)'};">
                     <button type="button" class="st-faq-q" data-st-click="toggle-faq" data-a="${b.id}" data-b="${idx}" aria-expanded="${open ? 'true' : 'false'}" style="color:${blkText};">
                         <span>${escHtml(it.q)}</span>
                         <span class="st-faq-arrow" style="color:${blkAccent};">${renderIconoSvg('chevron-down', 18)}</span>
@@ -2715,22 +2828,30 @@ function renderBloqueHTML(b, conAnimacion = false) {
         const slides = Array.isArray(b.slides) && b.slides.length ? b.slides : [{ image: '', title: 'Slide 1', subtitle: '' }];
         const curIdx = ((carouselIndices[b.id] || 0) % slides.length + slides.length) % slides.length;
         const sl = slides[curIdx];
+        const transCls = claseTransicionCarrusel(b.transition || 'slide', carouselDirs[b.id] || 1);
+        const carH = Number(b.carouselHeight || 340);
+        const carW = Number(b.carouselWidthPct || 100);
+        const selCls = esObjetoSeleccionado(b.id, 'slide', curIdx) ? ' st-obj-selected' : '';
         const dotsHtml = slides.map((_, idx) => `<button type="button" data-st-click="car-dot" data-a="${b.id}" data-b="${idx}" aria-label="Slide ${idx + 1}" style="width:${idx === curIdx ? '24px' : '9px'}; height:9px; border-radius:999px; border:none; background:${idx === curIdx ? blkAccent : 'rgba(255,255,255,0.45)'}; cursor:pointer; transition:all 0.2s ease;"></button>`).join('');
         return `
             <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad};">
                 ${capaImg}${capaFormas}
                 <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
                     ${b.heading ? `<h2 style="text-align:center; font-size:1.55rem; color:${blkText}; margin-bottom:1.2rem;">${escHtml(b.heading)}</h2>` : ''}
-                    <div style="position:relative; border-radius:${rad}; overflow:hidden; background:${cardSurface}; border:1px solid rgba(150,186,0,0.3); min-height:320px; display:flex; align-items:flex-end;">
-                        ${sl.image ? `<img src="${escHtml(sl.image)}" alt="${escHtml(sl.title || '')}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover;">` : ''}
-                        <div style="position:absolute; inset:0; background:linear-gradient(to top, rgba(10,6,18,0.86) 0%, rgba(10,6,18,0.18) 60%, transparent 100%);"></div>
-                        <div style="position:relative; z-index:2; padding:1.4rem 3.4rem 2.2rem 1.5rem; width:100%; color:#ffffff;">
+                    <div class="st-carousel-stage${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="slide" data-c="${curIdx}" title="Clic para editar este Slide • Tiradores verdes para ajustar ancho y alto" style="position:relative; width:${carW}%; margin:0 auto; border-radius:${rad}; overflow:visible; background:${cardSurface}; border:1px solid rgba(150,186,0,0.3); min-height:${carH}px; display:flex; align-items:flex-end;">
+                        <div style="position:absolute; inset:0; border-radius:${rad}; overflow:hidden;">
+                            ${sl.image ? `<img class="${transCls}" src="${escHtml(sl.image)}" alt="${escHtml(sl.title || '')}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover;">` : ''}
+                            <div style="position:absolute; inset:0; background:linear-gradient(to top, rgba(10,6,18,0.86) 0%, rgba(10,6,18,0.18) 60%, transparent 100%);"></div>
+                        </div>
+                        <div class="${transCls}" style="position:relative; z-index:2; padding:1.4rem 3.4rem 2.2rem 1.5rem; width:100%; color:#ffffff;">
                             <h3 style="font-size:1.3rem; margin-bottom:0.3rem;">${escHtml(sl.title || '')}</h3>
                             <p style="font-size:0.9rem; color:#e2dcf2; max-width:560px; margin:0;">${escHtml(sl.subtitle || '')}</p>
                         </div>
                         <button type="button" data-st-click="car-nav" data-a="${b.id}" data-b="-1" aria-label="Anterior" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); z-index:3; width:38px; height:38px; border-radius:50%; border:1px solid rgba(255,255,255,0.3); background:rgba(17,12,29,0.72); color:#fff; cursor:pointer; font-size:1rem; font-weight:800;">‹</button>
                         <button type="button" data-st-click="car-nav" data-a="${b.id}" data-b="1" aria-label="Siguiente" style="position:absolute; right:12px; top:50%; transform:translateY(-50%); z-index:3; width:38px; height:38px; border-radius:50%; border:1px solid rgba(255,255,255,0.3); background:rgba(17,12,29,0.72); color:#fff; cursor:pointer; font-size:1rem; font-weight:800;">›</button>
                         <div style="position:absolute; left:50%; bottom:12px; transform:translateX(-50%); z-index:3; display:flex; gap:0.4rem;">${dotsHtml}</div>
+                        <span class="st-handle st-handle-e" title="Más ancho / angosto" data-st-down="resize-carousel" data-a="${b.id}" data-b="e"></span>
+                        <span class="st-handle st-handle-se" title="Cambiar tamaño del carrusel" data-st-down="resize-carousel" data-a="${b.id}" data-b="se"></span>
                     </div>
                 </div>
             </section>
@@ -4216,7 +4337,7 @@ function renderInspector() {
         const esCat = b.type === 'catalog';
         const esGal = b.type === 'gallery';
         const itemsHtml = (b.items || []).map((it, i) => `
-            <div class="item-editor-box">
+            <div class="item-editor-box${esObjetoSeleccionado(b.id, 'item', i) ? ' is-focused-obj' : ''}">
                 <div class="field-group"><label>${esCat ? 'Producto' : esGal ? 'Foto' : 'Tarjeta'} #${i + 1}</label><input type="text" value="${escHtml(it.title)}" data-st-input="item-field" data-a="${i}" data-b="title"></div>
                 ${!esGal ? `<div class="field-group"><label>Descripción</label><input type="text" value="${escHtml(it.desc || '')}" data-st-input="item-field" data-a="${i}" data-b="desc"></div>` : ''}
                 ${esCat ? `<div class="field-group"><label>Precio ($ MXN)</label><input type="number" step="0.01" value="${Number(it.price || 0)}" data-st-input="item-field" data-a="${i}" data-b="price"></div>` : ''}
@@ -4329,7 +4450,7 @@ function renderInspector() {
         `;
     } else if (b.type === 'pricing-table') {
         const plansHtml = (b.plans || []).map((pl, i) => `
-            <div class="item-editor-box">
+            <div class="item-editor-box${esObjetoSeleccionado(b.id, 'plan', i) ? ' is-focused-obj' : ''}">
                 <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.4rem;">Plan #${i + 1}</strong>
                 <div class="color-grid-2" style="margin-bottom:0.4rem;">
                     <div class="field-group" style="margin:0;"><label>Nombre</label><input type="text" value="${escHtml(pl.title)}" data-st-input="plan-field" data-a="${i}" data-b="title"></div>
@@ -4361,7 +4482,7 @@ function renderInspector() {
         `;
     } else if (b.type === 'faq-accordion') {
         const faqsHtml = (b.items || []).map((it, i) => `
-            <div class="item-editor-box">
+            <div class="item-editor-box${esObjetoSeleccionado(b.id, 'faq', i) ? ' is-focused-obj' : ''}">
                 <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.35rem;">Pregunta #${i + 1}</strong>
                 <div class="field-group"><label>Pregunta</label><input type="text" value="${escHtml(it.q)}" data-st-input="faq-field" data-a="${i}" data-b="q"></div>
                 <div class="field-group"><label>Respuesta</label><textarea rows="2" data-st-input="faq-field" data-a="${i}" data-b="a">${escHtml(it.a)}</textarea></div>
@@ -4374,8 +4495,11 @@ function renderInspector() {
             <button type="button" class="st-btn st-btn-lime" style="width:100%;justify-content:center;" data-st-click="add-faq">+ Agregar Pregunta</button>
         `;
     } else if (b.type === 'image-carousel') {
+        const transCur = b.transition || 'slide';
+        const carH = Number(b.carouselHeight || 340);
+        const carW = Number(b.carouselWidthPct || 100);
         const slidesHtml = (b.slides || []).map((sl, i) => `
-            <div class="item-editor-box">
+            <div class="item-editor-box${esObjetoSeleccionado(b.id, 'slide', i) ? ' is-focused-obj' : ''}">
                 <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.4rem;">Slide #${i + 1}</strong>
                 ${sl.image ? `<img src="${escHtml(sl.image)}" alt="" style="width:100%;height:72px;object-fit:cover;border-radius:6px;margin-bottom:0.4rem;">` : ''}
                 <div style="margin-bottom:0.4rem;">
@@ -4389,6 +4513,35 @@ function renderInspector() {
         `).join('');
         contenidoHtml = `
             <div class="field-group"><label>Título del Carrusel</label><input type="text" value="${escHtml(b.heading || '')}" data-st-input="blk-field" data-a="heading"></div>
+            <div class="item-editor-box" style="margin-bottom:0.85rem;">
+                <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.45rem;">Animación de Transición y Tamaño</strong>
+                <div class="field-group">
+                    <label>Efecto al cambiar de imagen</label>
+                    <select data-st-change="blk-field" data-a="transition">
+                        <option value="slide" ${transCur === 'slide' ? 'selected' : ''}>Deslizamiento lateral (Slide)</option>
+                        <option value="fade" ${transCur === 'fade' ? 'selected' : ''}>Desvanecimiento suave (Crossfade)</option>
+                        <option value="zoom" ${transCur === 'zoom' ? 'selected' : ''}>Zoom suave (Ken Burns)</option>
+                        <option value="flip" ${transCur === 'flip' ? 'selected' : ''}>Volteo 3D (Flip)</option>
+                        <option value="slide-up" ${transCur === 'slide-up' ? 'selected' : ''}>Cortina vertical (Subir)</option>
+                        <option value="none" ${transCur === 'none' ? 'selected' : ''}>Sin animación (Instantáneo)</option>
+                    </select>
+                </div>
+                <div class="field-group">
+                    <label>Alto del Carrusel</label>
+                    <div class="range-row">
+                        <input type="range" min="180" max="680" step="10" value="${carH}" data-st-input="blk-num" data-a="carouselHeight" data-b="px">
+                        <span class="range-val" id="val-carouselHeight">${carH}px</span>
+                    </div>
+                </div>
+                <div class="field-group">
+                    <label>Ancho del Carrusel</label>
+                    <div class="range-row">
+                        <input type="range" min="40" max="100" step="2" value="${carW}" data-st-input="blk-num" data-a="carouselWidthPct" data-b="%">
+                        <span class="range-val" id="val-carouselWidthPct">${carW}%</span>
+                    </div>
+                </div>
+                <button type="button" class="st-btn st-btn-outline" style="width:100%;justify-content:center;padding:0.32rem;" data-st-click="car-nav" data-a="${b.id}" data-b="1">Probar Transición</button>
+            </div>
             <div class="field-group">
                 <label style="display:flex;align-items:center;gap:0.45rem;cursor:pointer;color:var(--st-text);">
                     <input type="checkbox" style="width:auto;" ${b.autoplay ? 'checked' : ''} data-st-change="blk-bool" data-a="autoplay">
@@ -4500,7 +4653,19 @@ footer { background: #090612; color: #94a3b8; text-align: center; font-size: 0.8
 .faq-q { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0.9rem 1.05rem; border: none; background: transparent; color: var(--text); font-weight: 700; font-size: 0.95rem; cursor: pointer; text-align: left; }
 .faq-a { display: none; padding: 0 1.05rem 0.95rem; color: var(--muted); font-size: 0.9rem; }
 .faq-item.is-open .faq-a { display: block; }
-.car-wrap { position: relative; border-radius: 12px; overflow: hidden; min-height: 320px; display: flex; align-items: flex-end; background: var(--card); }
+.car-wrap { position: relative; border-radius: 12px; overflow: hidden; min-height: 320px; display: flex; align-items: flex-end; background: var(--card); margin: 0 auto; }
+@keyframes stCarSlideNext { from { opacity: 0.25; transform: translateX(46px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes stCarSlidePrev { from { opacity: 0.25; transform: translateX(-46px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes stCarFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes stCarZoom { from { opacity: 0.15; transform: scale(1.12); } to { opacity: 1; transform: scale(1); } }
+@keyframes stCarFlip { from { opacity: 0.2; transform: perspective(900px) rotateY(-18deg) scale(0.96); } to { opacity: 1; transform: perspective(900px) rotateY(0deg) scale(1); } }
+@keyframes stCarSlideUp { from { opacity: 0.2; transform: translateY(34px); } to { opacity: 1; transform: translateY(0); } }
+.car-anim-slide-next { animation: stCarSlideNext 0.52s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.car-anim-slide-prev { animation: stCarSlidePrev 0.52s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.car-anim-fade { animation: stCarFade 0.55s ease both; }
+.car-anim-zoom { animation: stCarZoom 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.car-anim-flip { animation: stCarFlip 0.62s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.car-anim-slide-up { animation: stCarSlideUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .car-btn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); background: rgba(17,12,29,0.72); color: #fff; cursor: pointer; font-size: 1.1rem; }
 
 /* Animaciones integradas */
@@ -4636,7 +4801,7 @@ function generarArchivosProyecto(stack) {
                 return `<section class="section ${anim}" data-mod="faq-accordion" style="${minHExp}padding:${pad};max-width:760px"><h2 style="text-align:center;margin-bottom:1.2rem">${escHtml(b.heading)}</h2>${items}</section>`;
             }
             if (b.type === 'image-carousel') {
-                return `<section class="section ${anim}" data-mod="image-carousel" data-config='${escHtml(JSON.stringify({ autoplay: !!b.autoplay, intervalSec: Number(b.intervalSec || 4), slides: b.slides || [] }))}' style="${minHExp}padding:${pad};max-width:${b.maxWidth}px">${b.heading ? `<h2 style="text-align:center;margin-bottom:1.1rem">${escHtml(b.heading)}</h2>` : ''}<div class="car-root"></div></section>`;
+                return `<section class="section ${anim}" data-mod="image-carousel" data-config='${escHtml(JSON.stringify({ autoplay: !!b.autoplay, intervalSec: Number(b.intervalSec || 4), transition: b.transition || 'slide', height: Number(b.carouselHeight || 340), widthPct: Number(b.carouselWidthPct || 100), slides: b.slides || [] }))}' style="${minHExp}padding:${pad};max-width:${b.maxWidth}px">${b.heading ? `<h2 style="text-align:center;margin-bottom:1.1rem">${escHtml(b.heading)}</h2>` : ''}<div class="car-root"></div></section>`;
             }
             if (b.type === 'cta') {
                 const ctaInnerExp = renderContenidoBoton(b.buttonText, b.btnIcon, b.btnIconPos || 'left', Math.max(15, Number(b.btnSize || 15)));
@@ -4882,19 +5047,27 @@ document.querySelectorAll('[data-mod="image-carousel"]').forEach(sec => {
   if (!slides.length) return;
   const root = sec.querySelector('.car-root');
   let idx = 0;
+  let dir = 1;
+  function animCls() {
+    const t = cfg.transition || 'slide';
+    if (t === 'none') return '';
+    if (t === 'slide') return dir < 0 ? 'car-anim-slide-prev' : 'car-anim-slide-next';
+    return 'car-anim-' + t;
+  }
   function pintar() {
     const sl = slides[idx];
+    const ac = animCls();
     const dots = slides.map((_, i) => '<button type="button" data-ci="' + i + '" style="width:' + (i === idx ? '22px' : '9px') + ';height:9px;border-radius:999px;border:none;background:' + (i === idx ? 'var(--accent)' : 'rgba(255,255,255,0.45)') + ';cursor:pointer"></button>').join('');
-    root.innerHTML = '<div class="car-wrap">' + (sl.image ? '<img src="' + sl.image + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">' : '') + '<div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(10,6,18,0.85),transparent)"></div><div style="position:relative;z-index:2;padding:1.5rem 3.4rem 2.2rem 1.5rem;color:#fff"><h3>' + (sl.title || '') + '</h3><p style="color:#e2dcf2">' + (sl.subtitle || '') + '</p></div><button type="button" class="car-btn" data-dir="-1" style="left:12px">‹</button><button type="button" class="car-btn" data-dir="1" style="right:12px">›</button><div style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;display:flex;gap:0.4rem">' + dots + '</div></div>';
+    root.innerHTML = '<div class="car-wrap" style="min-height:' + (cfg.height || 340) + 'px;width:' + (cfg.widthPct || 100) + '%">' + (sl.image ? '<img class="' + ac + '" src="' + sl.image + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">' : '') + '<div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(10,6,18,0.85),transparent)"></div><div class="' + ac + '" style="position:relative;z-index:2;padding:1.5rem 3.4rem 2.2rem 1.5rem;color:#fff"><h3>' + (sl.title || '') + '</h3><p style="color:#e2dcf2">' + (sl.subtitle || '') + '</p></div><button type="button" class="car-btn" data-dir="-1" style="left:12px">‹</button><button type="button" class="car-btn" data-dir="1" style="right:12px">›</button><div style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;display:flex;gap:0.4rem">' + dots + '</div></div>';
   }
   root.addEventListener('click', e => {
     const d = e.target.closest('[data-dir]');
     const dot = e.target.closest('[data-ci]');
-    if (d) { idx = (idx + Number(d.dataset.dir) + slides.length) % slides.length; pintar(); }
-    if (dot) { idx = Number(dot.dataset.ci); pintar(); }
+    if (d) { dir = Number(d.dataset.dir); idx = (idx + dir + slides.length) % slides.length; pintar(); }
+    if (dot) { const n = Number(dot.dataset.ci); dir = n < idx ? -1 : 1; idx = n; pintar(); }
   });
   if (cfg.autoplay && slides.length > 1) {
-    setInterval(() => { idx = (idx + 1) % slides.length; pintar(); }, Math.max(2, cfg.intervalSec || 4) * 1000);
+    setInterval(() => { dir = 1; idx = (idx + 1) % slides.length; pintar(); }, Math.max(2, cfg.intervalSec || 4) * 1000);
   }
   pintar();
 });
@@ -5238,15 +5411,22 @@ document.addEventListener('click', (e) => {
         const cur = obtenerBloqueActual();
         if (cur && cur.type === 'faq-accordion' && cur.items.length > 1) { cur.items.splice(Number(a), 1); renderCanvas(); renderInspector(); }
     }
+    else if (act === 'select-obj') {
+        e.stopPropagation();
+        seleccionarObjeto(a, b, Number(el.dataset.c || 0), el);
+    }
     else if (act === 'car-nav') {
         e.stopPropagation();
         const blk = proyecto?.blocks.find(x => x.id === a);
         const total = blk?.slides?.length || 1;
+        carouselDirs[a] = Number(b) < 0 ? -1 : 1;
         carouselIndices[a] = (((carouselIndices[a] || 0) + Number(b)) % total + total) % total;
         renderCanvas();
     }
     else if (act === 'car-dot') {
         e.stopPropagation();
+        const prev = carouselIndices[a] || 0;
+        carouselDirs[a] = Number(b) < prev ? -1 : 1;
         carouselIndices[a] = Number(b);
         renderCanvas();
     }
@@ -5468,6 +5648,7 @@ function iniciarCarruselesPreview() {
             const ms = Math.max(2, Number(b.intervalSec || 4)) * 1000;
             const id = setInterval(() => {
                 if (!document.querySelector(`[data-st-click="car-nav"][data-a="${b.id}"]`)) return;
+                carouselDirs[b.id] = 1;
                 carouselIndices[b.id] = ((carouselIndices[b.id] || 0) + 1) % b.slides.length;
                 renderCanvas();
             }, ms);
@@ -5497,6 +5678,8 @@ document.addEventListener('mousedown', (e) => {
     else if (act === 'resize-shape') iniciarResizeFormaBloque(e, a, Number(b), c);
     else if (act === 'rotate-obj') iniciarRotacionObjeto(e, a, b, Number(c));
     else if (act === 'resize-card-img') iniciarResizeImagenCard(e, a, Number(b));
+    else if (act === 'resize-carousel') iniciarResizeCarrusel(e, a, b);
+    else if (act === 'resize-card-box') iniciarResizeCardBloque(e, a, b, Number(c), el.dataset.d);
 });
 
 // =========================================================================
