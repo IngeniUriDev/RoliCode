@@ -75,6 +75,9 @@
                 <button type="button" id="btn-toggle-code" class="st-btn st-btn-primary" data-st-click="toggle-code" title="Ver el código fuente generado en tiempo real">
                     &lt;/&gt; Ver Código
                 </button>
+                <button type="button" class="st-btn st-btn-outline" data-st-click="open-import" title="Importar un proyecto .zip, .json o .html para editarlo">
+                    Importar
+                </button>
                 <button class="st-btn st-btn-outline" data-st-click="open-export">
                     Exportar Código (.zip)
                 </button>
@@ -515,7 +518,48 @@
         </div>
     </div>
 
-    <script src="./studio.js?v=36"></script>
+    <!-- MODAL DE IMPORTACIÓN DE PROYECTOS (.ZIP, .JSON O .HTML EXTERNO) -->
+    <div id="modal-importar" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Importar Proyecto">
+        <div class="modal-box" style="max-width: 680px;">
+            <div class="modal-header">
+                <div>
+                    <h2 style="font-size: 1.2rem;">Importar Proyecto Frontend</h2>
+                    <p style="font-size: 0.82rem; color: var(--st-muted); margin-top: 0.2rem;">
+                        Sube un <strong>.zip</strong> o <strong>.json</strong> exportado por RoliCode Studio (100% exacto), o cualquier <strong>.html / .zip externo</strong> para convertirlo a bloques editables.
+                    </p>
+                </div>
+                <button type="button" class="st-btn st-btn-danger" data-st-click="close-import">Cerrar</button>
+            </div>
+
+            <div class="item-editor-box" style="margin-bottom:0.9rem;">
+                <strong style="display:block; font-size:0.8rem; color:var(--st-lime); margin-bottom:0.5rem;">1. Subir archivo (.zip, .json, .html)</strong>
+                <div style="display:flex; gap:0.55rem; flex-wrap:wrap; align-items:center;">
+                    <label class="st-btn st-btn-lime" style="cursor:pointer; margin:0;">
+                        Elegir Archivo (.zip / .json / .html)
+                        <input type="file" id="import-file-input" accept=".zip,.json,.html,.htm,text/html,application/json,application/zip" style="display:none;" data-st-change="import-file">
+                    </label>
+                    <button type="button" class="st-btn st-btn-outline" data-st-click="download-json" title="Descarga solo el archivo editable .rolicode.json del proyecto actual">
+                        Guardar proyecto actual (.json)
+                    </button>
+                </div>
+                <small style="display:block; margin-top:0.5rem; font-size:0.74rem; color:var(--st-muted);">
+                    Todo se procesa localmente en tu navegador (sin subir archivos a ningún servidor). Usa <strong>Ctrl + Z</strong> si quieres regresar a tu diseño anterior.
+                </small>
+            </div>
+
+            <div class="item-editor-box" style="margin-bottom:0.75rem;">
+                <strong style="display:block; font-size:0.8rem; color:var(--st-lime); margin-bottom:0.45rem;">2. O pega el código HTML de tu página</strong>
+                <textarea id="import-html-paste" rows="6" placeholder="Pega aquí el código HTML (<!DOCTYPE html> o secciones <nav>, <header>, <section>, <footer>)..." style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid var(--st-border); background:var(--st-bg); color:var(--st-text); font-family:monospace; font-size:0.78rem; resize:vertical;"></textarea>
+                <div style="display:flex; justify-content:flex-end; margin-top:0.5rem;">
+                    <button type="button" class="st-btn st-btn-primary" data-st-click="import-html-paste">Convertir HTML a Bloques Editables</button>
+                </div>
+            </div>
+
+            <div id="import-status-msg" style="font-size:0.82rem; min-height:1.2rem; color:var(--st-muted);"></div>
+        </div>
+    </div>
+
+    <script src="./studio.js?v=37"></script>
 </body>
 
 </html>

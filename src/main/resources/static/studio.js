@@ -5452,6 +5452,7 @@ function crearZipBlob(archivosObj) {
 
 function descargarProyectoZip() {
     const archivos = generarArchivosProyecto(stackSeleccionado);
+    archivos['rolicode-project.json'] = JSON.stringify(proyecto, null, 2);
     const blob = crearZipBlob(archivos);
     const slug = proyecto.siteName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'proyecto';
     const url = URL.createObjectURL(blob);
@@ -5463,6 +5464,416 @@ function descargarProyectoZip() {
     a.remove();
     URL.revokeObjectURL(url);
     cerrarModalExportar();
+}
+
+function descargarProyectoJson() {
+    if (!proyecto) return;
+    const blob = new Blob([JSON.stringify(proyecto, null, 2)], { type: 'application/json' });
+    const slug = (proyecto.siteName || 'proyecto').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'proyecto';
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slug}.rolicode.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+}
+
+// =========================================================================
+// 8. IMPORTADOR DE PROYECTOS FRONTEND (.ZIP, .JSON Y .HTML EXTERNO)
+// =========================================================================
+
+function abrirModalImportar() {
+    const st = document.getElementById('import-status-msg');
+    if (st) { st.textContent = ''; st.style.color = 'var(--st-muted)'; }
+    document.getElementById('modal-importar')?.classList.remove('hidden');
+}
+
+function cerrarModalImportar() {
+    document.getElementById('modal-importar')?.classList.add('hidden');
+}
+
+function mostrarEstadoImportacion(msg, esError = false) {
+    const st = document.getElementById('import-status-msg');
+    if (!st) return;
+    st.style.color = esError ? 'var(--st-red)' : 'var(--st-lime)';
+    st.textContent = msg;
+}
+
+function aplicarProyectoImportado(nuevoProy, resumenMsg) {
+    if (!nuevoProy || !Array.isArray(nuevoProy.blocks)) {
+        throw new Error('Estructura de proyecto inválida (falta "blocks").');
+    }
+    nuevoProy.blocks = nuevoProy.blocks.map(b => {
+        const clean = asegurarEstilos({ ...b, id: b.id || nuevoId() });
+        return clean;
+    });
+    proyecto = nuevoProy;
+    bloqueSeleccionadoId = proyecto.blocks[0]?.id || null;
+    objetoSeleccionado = null;
+    sincronizarControlesGlobales();
+    renderCanvas();
+    renderInspector();
+    mostrarEstadoImportacion(resumenMsg, false);
+    setTimeout(() => cerrarModalImportar(), 950);
+}
+
+async function descomprimirDeflateRaw(u8) {
+    if (typeof DecompressionStream === 'undefined') {
+        throw new Error('Tu navegador no soporta DecompressionStream para archivos .zip comprimidos.');
+    }
+    const ds = new DecompressionStream('deflate-raw');
+    const writer = ds.writable.getWriter();
+    writer.write(u8);
+    writer.close();
+    const res = new Response(ds.readable);
+    const buf = await res.arrayBuffer();
+    return new Uint8Array(buf);
+}
+
+async function leerArchivosDeZip(arrayBuffer) {
+    const u8 = new Uint8Array(arrayBuffer);
+    const dv = new DataView(arrayBuffer);
+    let eocdOff = -1;
+    for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--) {
+        if (dv.getUint32(i, true) === 0x06054b50) {
+            eocdOff = i;
+            break;
+        }
+    }
+    if (eocdOff < 0) throw new Error('El archivo .zip no es válido.');
+
+    const totalEntries = dv.getUint16(eocdOff + 10, true);
+    let ptr = dv.getUint32(eocdOff + 16, true);
+    const decoder = new TextDecoder('utf-8');
+    const mapa = {};
+
+    for (let i = 0; i < totalEntries && ptr + 46 <= u8.length; i++) {
+        if (dv.getUint32(ptr, true) !== 0x02014b50) break;
+        const method = dv.getUint16(ptr + 10, true);
+        const compSize = dv.getUint32(ptr + 20, true);
+        const nameLen = dv.getUint16(ptr + 28, true);
+        const extraLen = dv.getUint16(ptr + 30, true);
+        const commentLen = dv.getUint16(ptr + 32, true);
+        const localOff = dv.getUint32(ptr + 42, true);
+        const rawName = decoder.decode(u8.subarray(ptr + 46, ptr + 46 + nameLen));
+        ptr += 46 + nameLen + extraLen + commentLen;
+
+        if (rawName.endsWith('/') || rawName.startsWith('__MACOSX/')) continue;
+        if (localOff + 30 > u8.length || dv.getUint32(localOff, true) !== 0x04034b50) continue;
+
+        const lNameLen = dv.getUint16(localOff + 26, true);
+        const lExtraLen = dv.getUint16(localOff + 28, true);
+        const dataStart = localOff + 30 + lNameLen + lExtraLen;
+        const slice = u8.subarray(dataStart, dataStart + compSize);
+
+        let contenidoBytes = null;
+        if (method === 0) contenidoBytes = slice;
+        else if (method === 8) contenidoBytes = await descomprimirDeflateRaw(slice);
+
+        if (contenidoBytes) {
+            mapa[rawName.replace(/^\.?\//, '')] = contenidoBytes;
+        }
+    }
+    return mapa;
+}
+
+function bytesADataUrl(bytes, ext) {
+    const mimeMap = {
+        png: 'image/png',
+        jpg: 'image/jpeg',
+        jpeg: 'image/jpeg',
+        webp: 'image/webp',
+        gif: 'image/gif',
+        svg: 'image/svg+xml'
+    };
+    const mime = mimeMap[ext] || 'application/octet-stream';
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return `data:${mime};base64,${btoa(bin)}`;
+}
+
+function resolverSrcImagenImportada(src, imagenesMapa) {
+    if (!src) return '';
+    const limpio = src.trim();
+    if (/^(data:|https?:\/\/)/i.test(limpio)) return limpio;
+    const norm = limpio.replace(/^\.?\//, '').replace(/^\.\.\//, '');
+    if (imagenesMapa[norm]) return imagenesMapa[norm];
+    const base = norm.split('/').pop();
+    if (base && imagenesMapa[base]) return imagenesMapa[base];
+    return limpio;
+}
+
+function extraerColorCss(cssText, varNames, fallback) {
+    for (const v of varNames) {
+        const re = new RegExp(`${v}\\s*:\\s*(#[0-9a-fA-F]{3,8})`, 'i');
+        const m = cssText.match(re);
+        if (m) return m[1];
+    }
+    return fallback;
+}
+
+function importarDesdeHtmlExterno(htmlStr, cssExtra = '', imagenesMapa = {}) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(htmlStr, 'text/html');
+    const styleInline = Array.from(doc.querySelectorAll('style')).map(s => s.textContent || '').join('\n');
+    const allCss = `${styleInline}\n${cssExtra}`;
+
+    const siteName = (doc.title || doc.querySelector('h1')?.textContent || 'Proyecto Importado').trim().slice(0, 70);
+    const primary = extraerColorCss(allCss, ['--primary', '--color-primary', '--brand'], '#3C00B9');
+    const accent = extraerColorCss(allCss, ['--accent', '--color-accent', '--secondary'], '#96BA00');
+    const bg = extraerColorCss(allCss, ['--bg', '--background', '--surface'], '#130e20');
+
+    const blocks = [];
+    const procesados = new Set();
+    const textoLimpio = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
+
+    // 1. Barra de navegación (<nav>)
+    const navEl = doc.querySelector('nav');
+    if (navEl) {
+        procesados.add(navEl);
+        const logoEl = navEl.querySelector('img');
+        const links = Array.from(navEl.querySelectorAll('a'))
+            .map(a => ({ label: textoLimpio(a), href: a.getAttribute('href') || '#' }))
+            .filter(l => l.label && l.label.length < 36)
+            .slice(0, 6);
+        const brandEl = navEl.querySelector('strong, .brand, .navbar-brand, .logo, h1, h2');
+        blocks.push(asegurarEstilos({
+            id: nuevoId(),
+            type: 'navbar',
+            brand: textoLimpio(brandEl) || siteName,
+            logoImage: logoEl ? resolverSrcImagenImportada(logoEl.getAttribute('src'), imagenesMapa) : '',
+            logoHeight: 36,
+            links: links.length ? links : [{ label: 'Inicio', href: '#' }],
+            ctaText: '',
+            ctaHref: '#contacto',
+            autoMinimize: true,
+            paddingY: 16
+        }));
+    }
+
+    // 2. Portada (<header> o primer bloque con <h1>)
+    const headerEl = doc.querySelector('header') || doc.querySelector('h1')?.closest('section, div');
+    if (headerEl && !procesados.has(headerEl) && headerEl !== doc.body) {
+        procesados.add(headerEl);
+        const h1 = headerEl.querySelector('h1, h2');
+        const p = headerEl.querySelector('p');
+        const btn = headerEl.querySelector('a, button');
+        const img = headerEl.querySelector('img');
+        blocks.push(asegurarEstilos({
+            id: nuevoId(),
+            type: 'hero',
+            title: textoLimpio(h1) || siteName,
+            subtitle: textoLimpio(p) || 'Contenido importado y listo para editar en RoliCode Studio.',
+            ctaText: textoLimpio(btn) || 'Comenzar',
+            ctaHref: btn?.getAttribute('href') || '#contacto',
+            image: img ? resolverSrcImagenImportada(img.getAttribute('src'), imagenesMapa) : '',
+            animation: 'fade-up'
+        }));
+    }
+
+    // 3. Secciones (<section>, <article> o hijos directos de <main>)
+    const candidatos = Array.from(doc.querySelectorAll('section, main > div, main > article'));
+    candidatos.forEach(sec => {
+        if (procesados.has(sec) || Array.from(procesados).some(p => p.contains(sec) || sec.contains(p))) return;
+        const txtTotal = textoLimpio(sec);
+        const imgsSec = Array.from(sec.querySelectorAll('img'));
+        if (!txtTotal && !imgsSec.length) return;
+        procesados.add(sec);
+
+        const headingEl = sec.querySelector('h2, h1, h3');
+        const heading = textoLimpio(headingEl) || 'Sección Importada';
+
+        // ¿Tiene tarjetas repetidas (cards / articles / grid items)?
+        const cardEls = Array.from(sec.querySelectorAll('.card, article, figure, .item, .col, .col-md-4, .col-md-3'))
+            .filter(c => c !== sec && (c.querySelector('h3, h4, h5, strong, img') || textoLimpio(c).length > 10))
+            .slice(0, 8);
+
+        if (cardEls.length >= 2) {
+            const soloFotos = cardEls.every(c => c.querySelector('img') && !c.querySelector('p'));
+            const items = cardEls.map((c, idx) => {
+                const ci = c.querySelector('img');
+                const ct = c.querySelector('h3, h4, h5, strong, figcaption');
+                const cp = c.querySelector('p');
+                return {
+                    title: textoLimpio(ct) || `Elemento ${idx + 1}`,
+                    desc: textoLimpio(cp) || '',
+                    image: ci ? resolverSrcImagenImportada(ci.getAttribute('src'), imagenesMapa) : ''
+                };
+            });
+            blocks.push(asegurarEstilos({
+                id: nuevoId(),
+                type: soloFotos ? 'gallery' : 'features',
+                heading,
+                items,
+                animation: 'fade-up'
+            }));
+            return;
+        }
+
+        // ¿Tiene varias imágenes sueltas? -> Galería
+        if (imgsSec.length >= 2) {
+            blocks.push(asegurarEstilos({
+                id: nuevoId(),
+                type: 'gallery',
+                heading,
+                items: imgsSec.slice(0, 8).map((im, idx) => ({
+                    title: im.getAttribute('alt') || `Imagen ${idx + 1}`,
+                    image: resolverSrcImagenImportada(im.getAttribute('src'), imagenesMapa)
+                })),
+                animation: 'zoom-in'
+            }));
+            return;
+        }
+
+        const ps = Array.from(sec.querySelectorAll('p')).map(textoLimpio).filter(Boolean);
+        const btn = sec.querySelector('a.btn, button, a[href]');
+        if (btn && ps.length <= 2 && txtTotal.length < 280) {
+            blocks.push(asegurarEstilos({
+                id: nuevoId(),
+                type: 'cta',
+                title: heading,
+                subtitle: ps.join(' ') || '',
+                buttonText: textoLimpio(btn) || 'Contactar',
+                buttonHref: btn.getAttribute('href') || '#contacto',
+                animation: 'none'
+            }));
+        } else {
+            blocks.push(asegurarEstilos({
+                id: nuevoId(),
+                type: 'textbox',
+                title: heading,
+                body: ps.join('\n\n') || txtTotal.replace(heading, '').trim(),
+                boxes: [{
+                    title: heading,
+                    body: ps.join('\n\n') || txtTotal.replace(heading, '').trim(),
+                    bg: '#271D3B',
+                    textColor: '#f8fafc',
+                    mutedColor: '#cbd5e1',
+                    borderColor: accent,
+                    offsetX: 0,
+                    offsetY: 0
+                }],
+                image: imgsSec[0] ? resolverSrcImagenImportada(imgsSec[0].getAttribute('src'), imagenesMapa) : '',
+                animation: 'fade-up'
+            }));
+        }
+    });
+
+    // 4. Pie de página (<footer>)
+    const footerEl = doc.querySelector('footer');
+    if (footerEl) {
+        blocks.push(asegurarEstilos({
+            id: nuevoId(),
+            type: 'footer',
+            text: textoLimpio(footerEl) || `© ${new Date().getFullYear()} ${siteName}`
+        }));
+    }
+
+    // Fallback si el HTML pegado era un fragmento simple sin etiquetas semánticas
+    if (!blocks.length) {
+        const bodyTxt = textoLimpio(doc.body);
+        if (!bodyTxt) throw new Error('No se encontró contenido HTML visible para importar.');
+        blocks.push(asegurarEstilos({
+            id: nuevoId(),
+            type: 'hero',
+            title: siteName,
+            subtitle: bodyTxt.slice(0, 320),
+            ctaText: 'Continuar',
+            ctaHref: '#contacto',
+            image: '',
+            animation: 'fade-up'
+        }));
+    }
+
+    aplicarProyectoImportado({
+        siteName,
+        primary,
+        accent,
+        bg,
+        blocks
+    }, `HTML importado: ${blocks.length} bloques editables creados (usa Ctrl+Z para deshacer).`);
+}
+
+async function importarArchivoProyecto(input) {
+    const file = input?.files?.[0];
+    if (!file) return;
+    const nombre = file.name.toLowerCase();
+    mostrarEstadoImportacion(`Leyendo "${file.name}"...`, false);
+
+    try {
+        if (nombre.endsWith('.json')) {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            aplicarProyectoImportado(parsed, `Proyecto "${parsed.siteName || file.name}" importado al 100% (${parsed.blocks.length} bloques).`);
+        } else if (nombre.endsWith('.html') || nombre.endsWith('.htm')) {
+            const text = await file.text();
+            importarDesdeHtmlExterno(text, '', {});
+        } else if (nombre.endsWith('.zip')) {
+            const buf = await file.arrayBuffer();
+            const archivos = await leerArchivosDeZip(buf);
+            const nombres = Object.keys(archivos);
+            const decoder = new TextDecoder('utf-8');
+
+            // 1) ¿Es un .zip exportado por RoliCode Studio? -> Restauración 100% exacta
+            const jsonKey = nombres.find(n => /(^|\/)rolicode-project\.json$/i.test(n))
+                || nombres.find(n => n.toLowerCase().endsWith('.rolicode.json'));
+            if (jsonKey) {
+                const parsed = JSON.parse(decoder.decode(archivos[jsonKey]));
+                aplicarProyectoImportado(parsed, `Proyecto de RoliCode Studio restaurado al 100% desde .zip (${parsed.blocks.length} bloques).`);
+                return;
+            }
+
+            // 2) ¿Es un .zip frontend externo con index.html?
+            const htmlKey = nombres.find(n => /(^|\/)index\.html?$/i.test(n))
+                || nombres.find(n => /\.html?$/i.test(n));
+            if (!htmlKey) {
+                throw new Error('El .zip no contiene rolicode-project.json ni un archivo index.html.');
+            }
+            const htmlStr = decoder.decode(archivos[htmlKey]);
+            const cssStr = nombres
+                .filter(n => n.toLowerCase().endsWith('.css'))
+                .map(n => decoder.decode(archivos[n]))
+                .join('\n');
+
+            const imagenesMapa = {};
+            nombres.forEach(n => {
+                const m = n.toLowerCase().match(/\.(png|jpe?g|webp|gif|svg)$/);
+                if (m && archivos[n].length < 2_500_000) {
+                    const dataUrl = bytesADataUrl(archivos[n], m[1]);
+                    imagenesMapa[n] = dataUrl;
+                    const base = n.split('/').pop();
+                    if (base) imagenesMapa[base] = dataUrl;
+                }
+            });
+            importarDesdeHtmlExterno(htmlStr, cssStr, imagenesMapa);
+        } else {
+            throw new Error('Formato no soportado. Sube un archivo .zip, .json o .html.');
+        }
+    } catch (err) {
+        mostrarEstadoImportacion(`Error al importar: ${err.message}`, true);
+    } finally {
+        input.value = '';
+    }
+}
+
+function importarHtmlPegado() {
+    const ta = document.getElementById('import-html-paste');
+    const html = (ta?.value || '').trim();
+    if (!html) {
+        mostrarEstadoImportacion('Pega primero algún código HTML para convertirlo.', true);
+        return;
+    }
+    try {
+        importarDesdeHtmlExterno(html, '', {});
+        if (ta) ta.value = '';
+    } catch (err) {
+        mostrarEstadoImportacion(`Error al convertir HTML: ${err.message}`, true);
+    }
 }
 
 // Minimiza automáticamente la barra de navegación dentro del lienzo al hacer scroll y ejecuta Scroll Motion
@@ -5522,6 +5933,10 @@ document.addEventListener('click', (e) => {
     else if (act === 'theme-studio') alternarTemaStudio();
     else if (act === 'open-export') abrirModalExportar();
     else if (act === 'close-export') cerrarModalExportar();
+    else if (act === 'open-import') abrirModalImportar();
+    else if (act === 'close-import') cerrarModalImportar();
+    else if (act === 'download-json') descargarProyectoJson();
+    else if (act === 'import-html-paste') importarHtmlPegado();
     else if (act === 'logout') cerrarSesionStudio();
     else if (act === 'download-zip') descargarProyectoZip();
     else if (act === 'load-tpl') cargarPlantilla(a, el);
@@ -5814,6 +6229,7 @@ document.addEventListener('change', (e) => {
     else if (act === 'upload-free-img') subirImagenElementoLibre(Number(a), el);
     else if (act === 'upload-shape-img') subirImagenForma(Number(a), el);
     else if (act === 'upload-nav-logo') subirLogoNavbar(el);
+    else if (act === 'import-file') importarArchivoProyecto(el);
     else if (act === 'free-bool') actualizarElementoLibre(Number(a), b, el.checked);
     else if (act === 'free-reveal') actualizarElementoLibre(Number(a), 'reveal', el.value);
     else if (act === 'box-bool') actualizarBoxTexto(Number(a), b, el.checked);
