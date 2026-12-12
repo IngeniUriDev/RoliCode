@@ -20,6 +20,7 @@ const navDrawersAbiertos = {};
 const faqAbiertos = {};
 const carouselIndices = {};
 const carouselDirs = {};
+let carouselAnimandoId = null;
 const agendaEstado = {};
 const MESES_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
@@ -694,8 +695,19 @@ function iniciarObservadorScrollStudio(reiniciar = false) {
     if (!els.length) return;
 
     if (reiniciar) {
-        els.forEach(el => el.classList.remove('sr-visible'));
+        els.forEach(el => {
+            el.classList.remove('sr-visible', 'sr-instant');
+            void el.offsetWidth;
+        });
         if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+        const rootRect = scroller ? scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+        els.forEach(el => {
+            const r = el.getBoundingClientRect();
+            if (r.top < rootRect.bottom + 40 && r.bottom > rootRect.top - 40) {
+                el.classList.add('sr-instant', 'sr-visible');
+            }
+        });
     }
 
     if (typeof IntersectionObserver === 'undefined') {
@@ -711,7 +723,11 @@ function iniciarObservadorScrollStudio(reiniciar = false) {
         });
     }, { root: scroller || null, threshold: 0.12 });
 
-    els.forEach(el => studioScrollObserver.observe(el));
+    els.forEach(el => {
+        if (!el.classList.contains('sr-visible')) {
+            studioScrollObserver.observe(el);
+        }
+    });
 }
 
 const ANIMACIONES_INFO = {
@@ -3266,7 +3282,8 @@ function renderBloqueHTML(b, conAnimacion = false) {
         const prevSl = slides[prevIdx];
         const nextSl = slides[nextIdx];
         const estiloGal = b.carouselStyle || 'classic';
-        const transCls = claseTransicionCarrusel(b.transition || 'slide', carouselDirs[b.id] || 1);
+        const animarAhora = carouselAnimandoId === b.id;
+        const transCls = animarAhora ? claseTransicionCarrusel(b.transition || 'slide', carouselDirs[b.id] || 1) : '';
         const carH = Number(b.carouselHeight || 340);
         const carW = Number(b.carouselWidthPct || 100);
         const selCls = esObjetoSeleccionado(b.id, 'slide', curIdx) ? ' st-obj-selected' : '';
@@ -3534,6 +3551,7 @@ function renderCanvas(conAnimacion = false) {
     iniciarObservadorScrollStudio(false);
     actualizarScrollMotionStudio();
     iniciarCarruselesPreview();
+    carouselAnimandoId = null;
     if (codeInspectorAbierto) {
         renderInspectorCodigoVivo();
     }
@@ -6851,6 +6869,7 @@ document.addEventListener('click', (e) => {
         const total = blk?.slides?.length || 1;
         carouselDirs[a] = Number(b) < 0 ? -1 : 1;
         carouselIndices[a] = (((carouselIndices[a] || 0) + Number(b)) % total + total) % total;
+        carouselAnimandoId = a;
         renderCanvas();
     }
     else if (act === 'car-dot') {
@@ -6858,6 +6877,7 @@ document.addEventListener('click', (e) => {
         const prev = carouselIndices[a] || 0;
         carouselDirs[a] = Number(b) < prev ? -1 : 1;
         carouselIndices[a] = Number(b);
+        carouselAnimandoId = a;
         renderCanvas();
     }
     else if (act === 'add-slide') {
@@ -7162,6 +7182,7 @@ function iniciarCarruselesPreview() {
                 if (!document.querySelector(`[data-st-click="car-nav"][data-a="${b.id}"]`)) return;
                 carouselDirs[b.id] = 1;
                 carouselIndices[b.id] = ((carouselIndices[b.id] || 0) + 1) % b.slides.length;
+                carouselAnimandoId = b.id;
                 renderCanvas();
             }, ms);
             carouselTimers.push(id);

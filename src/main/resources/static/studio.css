@@ -1695,6 +1695,10 @@ body.light-mode .editing-pill {
     translate: 0 0 !important;
     scale: 1 !important;
 }
+.sr-el.sr-instant {
+    transition: none !important;
+    transition-delay: 0s !important;
+}
 
 .st-nav-block.is-compact .st-nav-link {
     font-size: 0.78rem !important;
