@@ -6672,7 +6672,16 @@ document.addEventListener('click', (e) => {
         e.preventDefault();
     }
     const el = e.target.closest('[data-st-click]');
-    if (!el) return;
+    if (!el) {
+        if (objetoSeleccionado
+            && e.target.closest('.studio-canvas-area')
+            && !e.target.closest('.studio-free-box, .studio-img-wrap, .studio-free-img, .st-handle, .st-selectable-card, .st-carousel-stage')) {
+            objetoSeleccionado = null;
+            document.querySelectorAll('.st-obj-selected').forEach(x => x.classList.remove('st-obj-selected'));
+            renderInspector();
+        }
+        return;
+    }
     const act = el.dataset.stClick;
     const a = el.dataset.a;
     const b = el.dataset.b;
@@ -6696,7 +6705,12 @@ document.addEventListener('click', (e) => {
     else if (act === 'add-block') agregarBloque(a);
     else if (act === 'preview-theme') cambiarTemaPreviewSitio(a);
     else if (act === 'select-stack') seleccionarStack(a, el);
-    else if (act === 'select-block') seleccionarBloque(a);
+    else if (act === 'select-block') {
+        if (e.target.closest('.studio-free-box, .studio-img-wrap, .studio-free-img, .st-handle, .st-selectable-card, .st-carousel-stage')) {
+            return;
+        }
+        seleccionarBloque(a);
+    }
     else if (act === 'move-block') moverBloque(a, Number(b), e);
     else if (act === 'del-block') eliminarBloque(a, e);
     else if (act === 'replay-anim') repetirAnimacionBloque();
@@ -6964,6 +6978,12 @@ document.addEventListener('keydown', (e) => {
         const mMed = document.getElementById('modal-media');
         if (mMed && !mMed.classList.contains('hidden')) {
             cerrarModalMedios();
+            return;
+        }
+        if (objetoSeleccionado) {
+            objetoSeleccionado = null;
+            document.querySelectorAll('.st-obj-selected').forEach(x => x.classList.remove('st-obj-selected'));
+            renderInspector();
             return;
         }
     }
