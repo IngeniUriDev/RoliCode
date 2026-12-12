@@ -21,6 +21,40 @@ const faqAbiertos = {};
 const carouselIndices = {};
 const carouselDirs = {};
 let carouselAnimandoId = null;
+const tarjetasInspectorAbiertas = {};
+
+function estaTarjetaAbierta(blockId, tipo, idx) {
+    const key = `${blockId}:${tipo}:${idx}`;
+    if (tarjetasInspectorAbiertas[key] !== undefined) return !!tarjetasInspectorAbiertas[key];
+    return esObjetoSeleccionado(blockId, tipo, idx);
+}
+
+function alternarTarjetaInspector(blockId, tipo, idx) {
+    const key = `${blockId}:${tipo}:${idx}`;
+    const abiertoAhora = estaTarjetaAbierta(blockId, tipo, idx);
+    tarjetasInspectorAbiertas[key] = !abiertoAhora;
+    renderInspector();
+}
+
+function renderTarjetaColapsableHtml({ blockId, tipo, idx, titulo, previewTexto = '', bodyHtml, deleteAct = '', deleteLabel = 'Quitar' }) {
+    const esFoc = esObjetoSeleccionado(blockId, tipo, idx);
+    const abierta = estaTarjetaAbierta(blockId, tipo, idx);
+    const sub = previewTexto ? `<span style="font-size:0.68rem; color:var(--st-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:110px;">${escHtml(previewTexto)}</span>` : '';
+    return `
+        <div class="item-editor-box${esFoc ? ' is-focused-obj' : ''}${abierta ? '' : ' is-collapsed'}">
+            <div class="shape-card-head" data-st-click="toggle-item-card" data-a="${blockId}" data-b="${tipo}" data-c="${idx}" title="${abierta ? 'Minimizar' : 'Expandir para editar'}">
+                <div style="display:flex; align-items:center; gap:0.35rem; min-width:0; flex:1;">
+                    <span class="shape-collapse-chevron" aria-hidden="true">${abierta ? '▾' : '▸'}</span>
+                    <strong style="font-size:0.75rem; color:var(--st-lime); white-space:nowrap;">${escHtml(titulo)}</strong>
+                    ${sub}
+                    ${esFoc ? '<span class="editing-pill">Editando</span>' : ''}
+                </div>
+                ${deleteAct ? `<button type="button" class="st-btn st-btn-danger" style="padding:0.16rem 0.44rem; font-size:0.67rem; flex-shrink:0;" data-st-click="${deleteAct}" data-a="${idx}">${escHtml(deleteLabel)}</button>` : ''}
+            </div>
+            ${abierta ? `<div style="margin-top:0.55rem;">${bodyHtml}</div>` : ''}
+        </div>
+    `;
+}
 const agendaEstado = {};
 const MESES_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
@@ -647,6 +681,13 @@ function seleccionarObjeto(blockId, tipo, index = 0, domEl = null) {
             }
         }
     } else pestanaInspector = 'texto';
+
+    // Al seleccionar un objeto en el lienzo, abre solo su tarjeta en el Inspector y minimiza sus hermanas
+    const pref = `${blockId}:${tipo}:`;
+    Object.keys(tarjetasInspectorAbiertas).forEach(k => {
+        if (k.startsWith(pref)) tarjetasInspectorAbiertas[k] = false;
+    });
+    tarjetasInspectorAbiertas[`${pref}${index}`] = true;
 
     document.querySelectorAll('.canvas-block.selected').forEach(el => el.classList.remove('selected'));
     document.querySelectorAll('.st-obj-selected').forEach(el => el.classList.remove('st-obj-selected'));
@@ -4877,13 +4918,19 @@ function renderInspector() {
         `;
     } else if (b.type === 'navbar') {
         const navShapeCur = b.navShape || 'classic';
-        const linksHtml = (b.links || []).map((l, i) => `
-            <div class="item-editor-box${esObjetoSeleccionado(b.id, 'navlink', i) ? ' is-focused-obj' : ''}">
-                <div class="field-group"><label>Enlace #${i + 1}</label><input type="text" value="${escHtml(l.label)}" data-st-input="navlink-field" data-a="${i}" data-b="label"></div>
-                <div class="field-group"><label>Destino (ej. #contacto)</label><input type="text" value="${escHtml(l.href)}" data-st-input="navlink-field" data-a="${i}" data-b="href"></div>
-                <button type="button" class="st-btn st-btn-danger" style="padding:0.24rem 0.55rem; font-size:0.72rem;" data-st-click="del-navlink" data-a="${i}">Quitar enlace</button>
-            </div>
-        `).join('');
+        const linksHtml = (b.links || []).map((l, i) => renderTarjetaColapsableHtml({
+            blockId: b.id,
+            tipo: 'navlink',
+            idx: i,
+            titulo: `Enlace #${i + 1}`,
+            previewTexto: l.label || '',
+            deleteAct: 'del-navlink',
+            deleteLabel: 'Quitar',
+            bodyHtml: `
+                <div class="field-group"><label>Texto del enlace</label><input type="text" value="${escHtml(l.label)}" data-st-input="navlink-field" data-a="${i}" data-b="label"></div>
+                <div class="field-group" style="margin-bottom:0;"><label>Destino (ej. #contacto)</label><input type="text" value="${escHtml(l.href)}" data-st-input="navlink-field" data-a="${i}" data-b="href"></div>
+            `
+        })).join('');
         contenidoHtml = `
             <div class="item-editor-box" style="margin-bottom:0.75rem;">
                 <strong style="display:block; font-size:0.76rem; color:var(--st-lime); margin-bottom:0.45rem;">Forma / Estilo y Color de la Barra</strong>
@@ -4996,9 +5043,15 @@ function renderInspector() {
         `;
     } else if (b.type === 'textbox') {
         const boxes = Array.isArray(b.boxes) ? b.boxes : [];
-        const boxesEdit = boxes.map((cx, i) => `
-            <div class="item-editor-box${esObjetoSeleccionado(b.id, 'box', i) ? ' is-focused-obj' : ''}">
-                <strong style="display:block; font-size:0.76rem; color:var(--st-lime); margin-bottom:0.45rem;">${cx.noBox ? 'Texto sin cuadro' : 'Cuadro'} #${i + 1} (arrastra sobre el lienzo para moverlo)</strong>
+        const boxesEdit = boxes.map((cx, i) => renderTarjetaColapsableHtml({
+            blockId: b.id,
+            tipo: 'box',
+            idx: i,
+            titulo: `${cx.noBox ? 'Texto libre' : 'Cuadro'} #${i + 1}`,
+            previewTexto: cx.title || cx.body || '',
+            deleteAct: boxes.length > 1 ? 'del-textbox' : '',
+            deleteLabel: 'Quitar',
+            bodyHtml: `
                 <div class="field-group" style="margin-bottom:0.45rem;">
                     <label style="display:flex;align-items:center;gap:0.45rem;cursor:pointer;color:var(--st-text);">
                         <input type="checkbox" style="width:auto;" ${cx.noBox ? 'checked' : ''} data-st-change="box-bool" data-a="${i}" data-b="noBox">
@@ -5028,10 +5081,9 @@ function renderInspector() {
                 ${renderControlesScrollRevealHtml(cx.reveal, cx.delay, 'box-reveal', 'box-field', i)}
                 <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
                     <button type="button" class="st-btn st-btn-outline" style="padding:0.24rem 0.55rem; font-size:0.72rem;" data-st-click="reset-textbox" data-a="${i}">Centrar posición</button>
-                    ${boxes.length > 1 ? `<button type="button" class="st-btn st-btn-danger" style="padding:0.24rem 0.55rem; font-size:0.72rem;" data-st-click="del-textbox" data-a="${i}">Quitar cuadro</button>` : ''}
                 </div>
-            </div>
-        `).join('');
+            `
+        })).join('');
         contenidoHtml = `
             <div class="field-group">
                 <button type="button" class="st-btn st-btn-lime" style="width:100%; justify-content:center;" data-st-click="add-textbox">
@@ -5072,9 +5124,17 @@ function renderInspector() {
     } else if (b.type === 'features' || b.type === 'catalog' || b.type === 'gallery') {
         const esCat = b.type === 'catalog';
         const esGal = b.type === 'gallery';
-        const itemsHtml = (b.items || []).map((it, i) => `
-            <div class="item-editor-box${esObjetoSeleccionado(b.id, 'item', i) ? ' is-focused-obj' : ''}">
-                <div class="field-group"><label>${esCat ? 'Producto' : esGal ? 'Foto' : 'Tarjeta'} #${i + 1}</label><input type="text" value="${escHtml(it.title)}" data-st-input="item-field" data-a="${i}" data-b="title"></div>
+        const tipoLbl = esCat ? 'Producto' : esGal ? 'Foto' : 'Tarjeta';
+        const itemsHtml = (b.items || []).map((it, i) => renderTarjetaColapsableHtml({
+            blockId: b.id,
+            tipo: 'item',
+            idx: i,
+            titulo: `${tipoLbl} #${i + 1}`,
+            previewTexto: it.title || '',
+            deleteAct: 'del-item',
+            deleteLabel: 'Quitar',
+            bodyHtml: `
+                <div class="field-group"><label>Título</label><input type="text" value="${escHtml(it.title)}" data-st-input="item-field" data-a="${i}" data-b="title"></div>
                 ${!esGal ? `<div class="field-group"><label>Descripción</label><input type="text" value="${escHtml(it.desc || '')}" data-st-input="item-field" data-a="${i}" data-b="desc"></div>` : ''}
                 ${esCat ? `<div class="field-group"><label>Precio ($ MXN)</label><input type="number" step="0.01" value="${Number(it.price || 0)}" data-st-input="item-field" data-a="${i}" data-b="price"></div>` : ''}
                 <div class="field-group">
@@ -5091,12 +5151,9 @@ function renderInspector() {
                         </div>
                     </div>
                 </div>
-                <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
-                    ${(it.offsetX || it.offsetY) ? `<button type="button" class="st-btn st-btn-outline" style="padding:0.25rem 0.6rem; font-size:0.74rem;" data-st-click="reset-card-pos" data-a="${b.id}" data-b="item" data-c="${i}">Centrar posición</button>` : ''}
-                    <button type="button" class="st-btn st-btn-danger" style="padding:0.25rem 0.6rem; font-size:0.74rem;" data-st-click="del-item" data-a="${i}">Eliminar ${esCat ? 'producto' : esGal ? 'foto' : 'tarjeta'}</button>
-                </div>
-            </div>
-        `).join('');
+                ${(it.offsetX || it.offsetY) ? `<button type="button" class="st-btn st-btn-outline" style="padding:0.25rem 0.6rem; font-size:0.74rem;" data-st-click="reset-card-pos" data-a="${b.id}" data-b="item" data-c="${i}">Centrar posición</button>` : ''}
+            `
+        })).join('');
         contenidoHtml = `
             <div class="field-group"><label>Título de Sección</label><input type="text" value="${escHtml(b.heading)}" data-st-input="blk-field" data-a="heading"></div>
             ${itemsHtml}
@@ -5189,9 +5246,15 @@ function renderInspector() {
             ${renderSelectorIconosHtml({ targetSpec: 'blk', currentIcon: b.btnIcon || 'whatsapp', showPos: true, currentPos: b.btnIconPos || 'left', titulo: 'Icono del Botón' })}
         `;
     } else if (b.type === 'pricing-table') {
-        const plansHtml = (b.plans || []).map((pl, i) => `
-            <div class="item-editor-box${esObjetoSeleccionado(b.id, 'plan', i) ? ' is-focused-obj' : ''}">
-                <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.4rem;">Plan #${i + 1}</strong>
+        const plansHtml = (b.plans || []).map((pl, i) => renderTarjetaColapsableHtml({
+            blockId: b.id,
+            tipo: 'plan',
+            idx: i,
+            titulo: `Plan #${i + 1}`,
+            previewTexto: pl.title || '',
+            deleteAct: 'del-plan',
+            deleteLabel: 'Quitar',
+            bodyHtml: `
                 <div class="color-grid-2" style="margin-bottom:0.4rem;">
                     <div class="field-group" style="margin:0;"><label>Nombre</label><input type="text" value="${escHtml(pl.title)}" data-st-input="plan-field" data-a="${i}" data-b="title"></div>
                     <div class="field-group" style="margin:0;"><label>Etiqueta (opcional)</label><input type="text" value="${escHtml(pl.badge || '')}" placeholder="Más Popular" data-st-input="plan-field" data-a="${i}" data-b="badge"></div>
@@ -5211,12 +5274,9 @@ function renderInspector() {
                         Destacar este plan (borde y color acento)
                     </label>
                 </div>
-                <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
-                    ${(pl.offsetX || pl.offsetY) ? `<button type="button" class="st-btn st-btn-outline" style="padding:0.22rem 0.55rem;font-size:0.72rem;" data-st-click="reset-card-pos" data-a="${b.id}" data-b="plan" data-c="${i}">Centrar posición</button>` : ''}
-                    <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" data-st-click="del-plan" data-a="${i}">Quitar plan</button>
-                </div>
-            </div>
-        `).join('');
+                ${(pl.offsetX || pl.offsetY) ? `<button type="button" class="st-btn st-btn-outline" style="padding:0.22rem 0.55rem;font-size:0.72rem;" data-st-click="reset-card-pos" data-a="${b.id}" data-b="plan" data-c="${i}">Centrar posición</button>` : ''}
+            `
+        })).join('');
         contenidoHtml = `
             <div class="field-group"><label>Título de Precios</label><input type="text" value="${escHtml(b.heading)}" data-st-input="blk-field" data-a="heading"></div>
             <div class="field-group"><label>Subtítulo</label><input type="text" value="${escHtml(b.subtitle || '')}" data-st-input="blk-field" data-a="subtitle"></div>
@@ -5224,14 +5284,19 @@ function renderInspector() {
             <button type="button" class="st-btn st-btn-lime" style="width:100%;justify-content:center;" data-st-click="add-plan">+ Agregar Plan</button>
         `;
     } else if (b.type === 'faq-accordion') {
-        const faqsHtml = (b.items || []).map((it, i) => `
-            <div class="item-editor-box${esObjetoSeleccionado(b.id, 'faq', i) ? ' is-focused-obj' : ''}">
-                <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.35rem;">Pregunta #${i + 1}</strong>
+        const faqsHtml = (b.items || []).map((it, i) => renderTarjetaColapsableHtml({
+            blockId: b.id,
+            tipo: 'faq',
+            idx: i,
+            titulo: `Pregunta #${i + 1}`,
+            previewTexto: it.q || '',
+            deleteAct: 'del-faq',
+            deleteLabel: 'Quitar',
+            bodyHtml: `
                 <div class="field-group"><label>Pregunta</label><input type="text" value="${escHtml(it.q)}" data-st-input="faq-field" data-a="${i}" data-b="q"></div>
-                <div class="field-group"><label>Respuesta</label><textarea rows="2" data-st-input="faq-field" data-a="${i}" data-b="a">${escHtml(it.a)}</textarea></div>
-                <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" data-st-click="del-faq" data-a="${i}">Quitar</button>
-            </div>
-        `).join('');
+                <div class="field-group" style="margin-bottom:0;"><label>Respuesta</label><textarea rows="2" data-st-input="faq-field" data-a="${i}" data-b="a">${escHtml(it.a)}</textarea></div>
+            `
+        })).join('');
         contenidoHtml = `
             <div class="field-group"><label>Título FAQ</label><input type="text" value="${escHtml(b.heading)}" data-st-input="blk-field" data-a="heading"></div>
             ${faqsHtml}
@@ -5242,20 +5307,25 @@ function renderInspector() {
         const transCur = b.transition || 'slide';
         const carH = Number(b.carouselHeight || 340);
         const carW = Number(b.carouselWidthPct || 100);
-        const slidesHtml = (b.slides || []).map((sl, i) => `
-            <div class="item-editor-box${esObjetoSeleccionado(b.id, 'slide', i) ? ' is-focused-obj' : ''}">
-                <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.4rem;">Slide #${i + 1}</strong>
+        const slidesHtml = (b.slides || []).map((sl, i) => renderTarjetaColapsableHtml({
+            blockId: b.id,
+            tipo: 'slide',
+            idx: i,
+            titulo: `Slide #${i + 1}`,
+            previewTexto: sl.title || '',
+            deleteAct: 'del-slide',
+            deleteLabel: 'Quitar',
+            bodyHtml: `
                 ${sl.image ? `<img src="${escHtml(resolverMediaUrl(sl.image))}" alt="" style="width:100%;height:72px;object-fit:cover;border-radius:6px;margin-bottom:0.4rem;">` : ''}
                 <div style="margin-bottom:0.4rem; display:flex; gap:0.35rem; flex-wrap:wrap;">
                     <label class="st-btn st-btn-outline" style="padding:0.24rem 0.55rem;font-size:0.72rem;margin:0;cursor:pointer;">Subir imagen (WebP auto)<input type="file" accept="image/webp,image/png,image/jpeg,image/svg+xml,image/avif,image/*" style="display:none;" data-st-change="upload-slide-img" data-a="${i}"></label>
                     <button type="button" class="st-btn st-btn-outline" style="padding:0.24rem 0.55rem;font-size:0.72rem;" data-st-click="pick-media" data-a="slide-img" data-b="${i}">Biblioteca</button>
                 </div>
-                <div class="field-group"><label>o URL de imagen</label><input type="text" value="${sl.image && !sl.image.startsWith('data:') ? escHtml(sl.image) : ''}" placeholder="./images/foto.webp" data-st-input="slide-field" data-a="${i}" data-b="image"></div>
+                <div class="field-group"><label>o URL de imagen</label><input type="text" value="${sl.image && !sl.image.startsWith('data:') && !sl.image.startsWith('media://') ? escHtml(sl.image) : ''}" placeholder="./images/foto.webp" data-st-input="slide-field" data-a="${i}" data-b="image"></div>
                 <div class="field-group"><label>Título</label><input type="text" value="${escHtml(sl.title || '')}" data-st-input="slide-field" data-a="${i}" data-b="title"></div>
-                <div class="field-group"><label>Subtítulo</label><input type="text" value="${escHtml(sl.subtitle || '')}" data-st-input="slide-field" data-a="${i}" data-b="subtitle"></div>
-                <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" data-st-click="del-slide" data-a="${i}">Quitar slide</button>
-            </div>
-        `).join('');
+                <div class="field-group" style="margin-bottom:0;"><label>Subtítulo</label><input type="text" value="${escHtml(sl.subtitle || '')}" data-st-input="slide-field" data-a="${i}" data-b="subtitle"></div>
+            `
+        })).join('');
         contenidoHtml = `
             <div class="field-group"><label>Título del Carrusel</label><input type="text" value="${escHtml(b.heading || '')}" data-st-input="blk-field" data-a="heading"></div>
             <div class="item-editor-box" style="margin-bottom:0.85rem;">
@@ -6852,6 +6922,7 @@ document.addEventListener('click', (e) => {
         const cur = obtenerBloqueActual();
         if (cur && cur.type === 'faq-accordion' && cur.items.length > 1) { cur.items.splice(Number(a), 1); renderCanvas(); renderInspector(); }
     }
+    else if (act === 'toggle-item-card') alternarTarjetaInspector(a, b, Number(el.dataset.c || 0));
     else if (act === 'select-obj') {
         e.stopPropagation();
         seleccionarObjeto(a, b, Number(el.dataset.c || 0), el);
