@@ -2621,24 +2621,26 @@ function renderBloqueHTML(b, conAnimacion = false) {
             ? `<button type="button" class="st-nav-burger-btn" data-st-click="toggle-nav-drawer" data-a="${b.id}" aria-label="Abrir o cerrar menú móvil" aria-expanded="${drawerAbierto ? 'true' : 'false'}" title="Probar menú móvil">${renderIconoSvg(burgerIconId, 20)}</button>`
             : '';
         const esIzq = b.mobileMenuPos === 'left';
-        const navBgBase = b.customBg || '#090612';
+        const navBgBase = b.customBg || baseBg;
         let navShapeStyle = `background:${navBgBase}; border-bottom:2px solid ${blkAccent};`;
-        let wrapStyle = '';
+        let wrapStyle = `background:${baseBg};`;
         let rowStyle = 'display:flex; justify-content:space-between; align-items:center; gap:1rem; width:100%;';
         if (navShape === 'floating-pill') {
-            wrapStyle = `padding:0.75rem 1.1rem; background:transparent;`;
-            navShapeStyle = `background:${navBgBase}; border:1.5px solid ${blkAccent}; border-radius:999px; max-width:${mw}; margin:0 auto; box-shadow:0 12px 30px rgba(0,0,0,0.38);`;
+            wrapStyle = `padding:0.75rem 1.1rem; background:${baseBg};`;
+            navShapeStyle = `background:${navBgBase}; border:1.5px solid ${blkAccent}; border-radius:999px; max-width:${mw}; margin:0 auto; box-shadow:0 12px 30px rgba(0,0,0,0.32);`;
         } else if (navShape === 'floating-card') {
-            wrapStyle = `padding:0.75rem 1.1rem; background:transparent;`;
-            navShapeStyle = `background:${navBgBase}; border:1px solid rgba(150,186,0,0.35); border-radius:16px; max-width:${mw}; margin:0 auto; box-shadow:0 10px 26px rgba(0,0,0,0.34);`;
+            wrapStyle = `padding:0.75rem 1.1rem; background:${baseBg};`;
+            navShapeStyle = `background:${navBgBase}; border:1px solid rgba(150,186,0,0.35); border-radius:16px; max-width:${mw}; margin:0 auto; box-shadow:0 10px 26px rgba(0,0,0,0.28);`;
         } else if (navShape === 'centered') {
             navShapeStyle = `background:${navBgBase}; border-bottom:2px solid ${blkAccent};`;
             rowStyle = 'display:flex; flex-direction:column; justify-content:center; align-items:center; gap:0.65rem; width:100%;';
         } else if (navShape === 'glass') {
-            wrapStyle = `padding:0.65rem 1rem; background:transparent;`;
-            navShapeStyle = `background:color-mix(in srgb, ${navBgBase} 58%, transparent); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,0.18); border-radius:14px; max-width:${mw}; margin:0 auto; box-shadow:0 10px 28px rgba(0,0,0,0.28);`;
+            wrapStyle = `padding:0.65rem 1rem; background:${baseBg};`;
+            const hexG = /^#[0-9a-fA-F]{6}$/.test(navBgBase) ? navBgBase : '#130e20';
+            const rG = parseInt(hexG.slice(1, 3), 16), gG = parseInt(hexG.slice(3, 5), 16), bG = parseInt(hexG.slice(5, 7), 16);
+            navShapeStyle = `background:rgba(${rG},${gG},${bG},0.68); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,0.22); border-radius:14px; max-width:${mw}; margin:0 auto; box-shadow:0 10px 28px rgba(0,0,0,0.25);`;
         } else if (navShape === 'minimal') {
-            navShapeStyle = `background:transparent; border-bottom:1px solid rgba(150,186,0,0.22);`;
+            navShapeStyle = `background:${b.customBg || 'transparent'}; border-bottom:1px solid rgba(150,186,0,0.25);`;
         }
         return `
             <div style="${wrapStyle}">
@@ -4693,8 +4695,8 @@ function renderInspector() {
         `).join('');
         contenidoHtml = `
             <div class="item-editor-box" style="margin-bottom:0.75rem;">
-                <strong style="display:block; font-size:0.76rem; color:var(--st-lime); margin-bottom:0.45rem;">Forma / Estilo de la Barra</strong>
-                <div class="field-group" style="margin-bottom:0;">
+                <strong style="display:block; font-size:0.76rem; color:var(--st-lime); margin-bottom:0.45rem;">Forma / Estilo y Color de la Barra</strong>
+                <div class="field-group" style="margin-bottom:0.5rem;">
                     <select data-st-change="blk-field" data-a="navShape">
                         <option value="classic" ${navShapeCur === 'classic' ? 'selected' : ''}>1. Clásica (Ancho completo)</option>
                         <option value="floating-pill" ${navShapeCur === 'floating-pill' ? 'selected' : ''}>2. Cápsula Flotante (Pill redondeada)</option>
@@ -4703,6 +4705,10 @@ function renderInspector() {
                         <option value="glass" ${navShapeCur === 'glass' ? 'selected' : ''}>5. Cristal Translúcido (Glassmorphism)</option>
                         <option value="minimal" ${navShapeCur === 'minimal' ? 'selected' : ''}>6. Minimalista (Fondo transparente)</option>
                     </select>
+                </div>
+                <div class="color-grid-2">
+                    <div class="field-group" style="margin:0;"><label>Fondo Barra</label><input type="color" value="${b.customBg || proyecto.bg}" data-st-input="blk-field" data-a="customBg"></div>
+                    <div class="field-group" style="margin:0;"><label>Texto / Marca</label><input type="color" value="${b.textColor || '#f8fafc'}" data-st-input="blk-field" data-a="textColor"></div>
                 </div>
             </div>
             <div class="item-editor-box">
@@ -5423,14 +5429,16 @@ function generarArchivosProyecto(stack) {
                 const drawerExp = b.mobileMenu
                     ? `<div class="site-nav-drawer">${(b.links || []).map(l => `<a class="drawer-link" href="${escHtml(l.href)}">${escHtml(l.label)}</a>`).join('')}${b.ctaText ? `<a style="${estiloBotonBloque(b)}width:100%" href="${escHtml(b.ctaHref)}">${ctaInnerExp}</a>` : ''}</div>`
                     : '';
-                const navBg = b.customBg || '#090612';
+                const navBg = b.customBg || proyecto.bg || '#090612';
                 let shCss = `background:${navBg};border-bottom:2px solid ${b.borderColor || 'var(--accent)'};`;
                 let rowExtra = '';
-                if (navSh === 'floating-pill') shCss = `background:${navBg};border:1.5px solid ${b.borderColor || 'var(--accent)'};border-radius:999px;max-width:${b.maxWidth}px;margin:0.75rem auto;box-shadow:0 12px 30px rgba(0,0,0,0.38);`;
-                else if (navSh === 'floating-card') shCss = `background:${navBg};border:1px solid rgba(150,186,0,0.35);border-radius:16px;max-width:${b.maxWidth}px;margin:0.75rem auto;box-shadow:0 10px 26px rgba(0,0,0,0.34);`;
+                if (navSh === 'floating-pill') shCss = `background:${navBg};border:1.5px solid ${b.borderColor || 'var(--accent)'};border-radius:999px;max-width:${b.maxWidth}px;margin:0.75rem auto;box-shadow:0 12px 30px rgba(0,0,0,0.32);`;
+                else if (navSh === 'floating-card') shCss = `background:${navBg};border:1px solid rgba(150,186,0,0.35);border-radius:16px;max-width:${b.maxWidth}px;margin:0.75rem auto;box-shadow:0 10px 26px rgba(0,0,0,0.28);`;
                 else if (navSh === 'centered') rowExtra = 'flex-direction:column;justify-content:center;gap:0.65rem;';
-                else if (navSh === 'glass') shCss = `background:color-mix(in srgb, ${navBg} 58%, transparent);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,0.18);border-radius:14px;max-width:${b.maxWidth}px;margin:0.65rem auto;`;
-                else if (navSh === 'minimal') shCss = `background:transparent;border-bottom:1px solid rgba(150,186,0,0.22);`;
+                else if (navSh === 'glass') {
+                    const hg = /^#[0-9a-fA-F]{6}$/.test(navBg) ? navBg : '#130e20';
+                    shCss = `background:rgba(${parseInt(hg.slice(1, 3), 16)},${parseInt(hg.slice(3, 5), 16)},${parseInt(hg.slice(5, 7), 16)},0.68);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,0.22);border-radius:14px;max-width:${b.maxWidth}px;margin:0.65rem auto;`;
+                } else if (navSh === 'minimal') shCss = `background:${b.customBg || 'transparent'};border-bottom:1px solid rgba(150,186,0,0.25);`;
                 return `<nav class="site-nav ${anim}" data-automin="${b.autoMinimize ? '1' : '0'}" data-mobile-menu="${b.mobileMenu ? '1' : '0'}" style="position:sticky;top:0;z-index:30;color:${b.textColor || '#f8fafc'};padding:${b.paddingY}px 1.6rem;${shCss}transition:padding 0.25s ease"><div class="site-nav-row" style="${rowExtra}"><div style="display:flex;align-items:center;gap:0.65rem">${esIzq ? burgerBtnExp : ''}${logoExp}${brandExp}</div><div class="site-nav-links">${(b.links || []).map(l => `<a href="${escHtml(l.href)}" style="color:${b.mutedColor || 'var(--muted)'};text-decoration:none;font-weight:600">${escHtml(l.label)}</a>`).join('')}${b.ctaText ? `<a style="${estiloBotonBloque(b)}" href="${escHtml(b.ctaHref)}">${ctaInnerExp}</a>` : ''}</div>${!esIzq ? burgerBtnExp : ''}</div>${drawerExp}</nav>`;
             }
             if (b.type === 'hero') {
