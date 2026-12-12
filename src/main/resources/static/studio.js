@@ -30,6 +30,46 @@ function claseTransicionCarrusel(tipo, dir = 1) {
     if (t === 'slide-up') return 'car-anim-slide-up';
     return 'car-anim-slide-next';
 }
+
+function renderMosaicoSplitHtml(imgUrl, slideIdx) {
+    if (!imgUrl) return '';
+    const safeUrl = escHtml(imgUrl);
+    const modo = slideIdx % 4;
+    let parts = '';
+    if (modo === 0) {
+        // 4 cuadrantes (2x2)
+        const quads = [
+            { l: 0, t: 0, bx: '0%', by: '0%', cls: 'car-sp-left', d: '0s' },
+            { l: 50, t: 0, bx: '100%', by: '0%', cls: 'car-sp-right', d: '0.06s' },
+            { l: 0, t: 50, bx: '0%', by: '100%', cls: 'car-sp-left', d: '0.14s' },
+            { l: 50, t: 50, bx: '100%', by: '100%', cls: 'car-sp-right', d: '0.2s' }
+        ];
+        parts = quads.map(q => `<div class="car-split-part ${q.cls}" style="left:${q.l}%;top:${q.t}%;width:50.4%;height:50.4%;background-image:url('${safeUrl}');background-size:200% 200%;background-position:${q.bx} ${q.by};animation-delay:${q.d};"></div>`).join('');
+    } else if (modo === 1) {
+        // 9 piezas 3D (3x3)
+        for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 3; c++) {
+                const del = ((r + c) * 0.07).toFixed(2);
+                parts += `<div class="car-split-part car-sp-3d" style="left:${(c * 33.333).toFixed(3)}%;top:${(r * 33.333).toFixed(3)}%;width:33.7%;height:33.7%;background-image:url('${safeUrl}');background-size:300% 300%;background-position:${c * 50}% ${r * 50}%;animation-delay:${del}s;"></div>`;
+            }
+        }
+    } else if (modo === 2) {
+        // 5 franjas verticales
+        const dels = [0, 0.08, 0.16, 0.08, 0];
+        for (let i = 0; i < 5; i++) {
+            parts += `<div class="car-split-part car-sp-bottom" style="left:${i * 20}%;top:0;width:20.4%;height:100%;background-image:url('${safeUrl}');background-size:500% 100%;background-position:${i * 25}% 50%;animation-delay:${dels[i]}s;"></div>`;
+        }
+    } else {
+        // 3 columnas diagonales + centro
+        const cols = [
+            { l: 0, bx: '0%', cls: 'car-sp-diag-l', d: '0s' },
+            { l: 33.333, bx: '50%', cls: 'car-sp-bottom', d: '0.1s' },
+            { l: 66.666, bx: '100%', cls: 'car-sp-diag-r', d: '0.05s' }
+        ];
+        parts = cols.map(c => `<div class="car-split-part ${c.cls}" style="left:${c.l}%;top:0;width:33.7%;height:100%;background-image:url('${safeUrl}');background-size:300% 100%;background-position:${c.bx} 50%;animation-delay:${c.d};"></div>`).join('');
+    }
+    return `<div class="car-split-grid">${parts}</div>`;
+}
 const checklistFiltros = {};
 let carouselTimers = [];
 let historialUndo = [];
@@ -1244,6 +1284,7 @@ function agregarBloque(tipo) {
             heading: 'Galería Destacada',
             autoplay: true,
             intervalSec: 4,
+            carouselStyle: 'classic',
             transition: 'slide',
             carouselHeight: 340,
             carouselWidthPct: 100,
@@ -2970,30 +3011,133 @@ function renderBloqueHTML(b, conAnimacion = false) {
     if (b.type === 'image-carousel') {
         const slides = Array.isArray(b.slides) && b.slides.length ? b.slides : [{ image: '', title: 'Slide 1', subtitle: '' }];
         const curIdx = ((carouselIndices[b.id] || 0) % slides.length + slides.length) % slides.length;
+        const prevIdx = (curIdx - 1 + slides.length) % slides.length;
+        const nextIdx = (curIdx + 1) % slides.length;
         const sl = slides[curIdx];
+        const prevSl = slides[prevIdx];
+        const nextSl = slides[nextIdx];
+        const estiloGal = b.carouselStyle || 'classic';
         const transCls = claseTransicionCarrusel(b.transition || 'slide', carouselDirs[b.id] || 1);
         const carH = Number(b.carouselHeight || 340);
         const carW = Number(b.carouselWidthPct || 100);
         const selCls = esObjetoSeleccionado(b.id, 'slide', curIdx) ? ' st-obj-selected' : '';
-        const tfCar = (b.offsetX || b.offsetY) ? `transform:translate3d(${Number(b.offsetX || 0)}px, ${Number(b.offsetY || 0)}px, 0);` : '';
         const dotsHtml = slides.map((_, idx) => `<button type="button" data-st-click="car-dot" data-a="${b.id}" data-b="${idx}" aria-label="Slide ${idx + 1}" style="width:${idx === curIdx ? '24px' : '9px'}; height:9px; border-radius:999px; border:none; background:${idx === curIdx ? blkAccent : 'rgba(255,255,255,0.45)'}; cursor:pointer; transition:all 0.2s ease;"></button>`).join('');
+        const navArrows = `<button type="button" data-st-click="car-nav" data-a="${b.id}" data-b="-1" aria-label="Anterior" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); z-index:4; width:38px; height:38px; border-radius:50%; border:1px solid rgba(255,255,255,0.35); background:rgba(17,12,29,0.72); color:#fff; cursor:pointer; font-size:1rem; font-weight:800;">‹</button><button type="button" data-st-click="car-nav" data-a="${b.id}" data-b="1" aria-label="Siguiente" style="position:absolute; right:12px; top:50%; transform:translateY(-50%); z-index:4; width:38px; height:38px; border-radius:50%; border:1px solid rgba(255,255,255,0.35); background:rgba(17,12,29,0.72); color:#fff; cursor:pointer; font-size:1rem; font-weight:800;">›</button>`;
+        const dotsBar = `<div style="position:absolute; left:50%; bottom:12px; transform:translateX(-50%); z-index:4; display:flex; gap:0.4rem;">${dotsHtml}</div>`;
+
+        let innerGalHtml = '';
+        if (estiloGal === 'peek') {
+            innerGalHtml = `
+                <div class="car-peek-track" style="height:${carH}px;">
+                    <div class="car-peek-card is-side" data-st-click="car-nav" data-a="${b.id}" data-b="-1" style="background:#1c162b;">
+                        ${prevSl.image ? `<img src="${escHtml(prevSl.image)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">` : ''}
+                    </div>
+                    <div class="car-peek-card is-active ${transCls}" style="background:#1c162b;">
+                        ${sl.image ? `<img src="${escHtml(sl.image)}" alt="${escHtml(sl.title || '')}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">` : ''}
+                        <div style="position:absolute;inset:0;background:linear-gradient(to top, rgba(10,6,18,0.85) 0%, transparent 65%);"></div>
+                        <div style="position:absolute;inset:auto 0 0 0;padding:1.1rem 1.3rem;color:#fff;z-index:2;">
+                            <h3 style="font-size:1.18rem;margin:0 0 0.2rem;">${escHtml(sl.title || '')}</h3>
+                            <p style="font-size:0.84rem;color:#e2dcf2;margin:0;">${escHtml(sl.subtitle || '')}</p>
+                        </div>
+                    </div>
+                    <div class="car-peek-card is-side" data-st-click="car-nav" data-a="${b.id}" data-b="1" style="background:#1c162b;">
+                        ${nextSl.image ? `<img src="${escHtml(nextSl.image)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">` : ''}
+                    </div>
+                </div>
+                ${navArrows}${dotsBar}
+            `;
+        } else if (estiloGal === 'split-parts') {
+            innerGalHtml = `
+                <div style="position:absolute; inset:0; border-radius:${rad}; overflow:hidden;">
+                    ${renderMosaicoSplitHtml(sl.image, curIdx)}
+                    <div style="position:absolute; inset:0; background:linear-gradient(to top, rgba(10,6,18,0.82) 0%, rgba(10,6,18,0.16) 55%, transparent 100%); z-index:1;"></div>
+                </div>
+                <div class="${transCls}" style="position:relative; z-index:2; padding:1.4rem 3.4rem 2.2rem 1.5rem; width:100%; color:#ffffff;">
+                    <h3 style="font-size:1.35rem; margin-bottom:0.3rem;">${escHtml(sl.title || '')}</h3>
+                    <p style="font-size:0.9rem; color:#e2dcf2; max-width:560px; margin:0;">${escHtml(sl.subtitle || '')}</p>
+                </div>
+                ${navArrows}${dotsBar}
+            `;
+        } else if (estiloGal === 'diagonal-blur') {
+            const imgL = escHtml(sl.image || '');
+            const imgR = escHtml(nextSl.image || sl.image || '');
+            innerGalHtml = `
+                <div style="position:absolute; inset:0; border-radius:${rad}; overflow:hidden; display:flex; align-items:center; justify-content:center;">
+                    ${imgL ? `<div class="car-diag-bg" style="background-image:url('${imgL}');"></div>` : ''}
+                    <div class="car-diag-panels">
+                        <div class="car-diag-panel is-left" style="${imgL ? `background-image:url('${imgL}');` : 'background:#271D3B;'}"></div>
+                        <div class="car-diag-panel is-right" style="${imgR ? `background-image:url('${imgR}');` : 'background:#3C00B9;'}"></div>
+                    </div>
+                    <div style="position:absolute; inset:auto 0 28px 0; text-align:center; z-index:3; padding:0 3.2rem; color:#fff; text-shadow:0 2px 12px rgba(0,0,0,0.75);">
+                        <h3 style="font-size:1.25rem; margin:0 0 0.2rem;">${escHtml(sl.title || '')}</h3>
+                        <p style="font-size:0.84rem; color:#f1effa; margin:0;">${escHtml(sl.subtitle || '')}</p>
+                    </div>
+                </div>
+                ${navArrows}${dotsBar}
+            `;
+        } else if (estiloGal === 'thumbs-side') {
+            const thumbsHtml = slides.map((s, idx) => `
+                <button type="button" class="car-thumb-btn ${idx === curIdx ? 'is-active' : ''}" data-st-click="car-dot" data-a="${b.id}" data-b="${idx}" style="${idx === curIdx ? `border-color:${blkAccent};` : ''}">
+                    ${s.image ? `<img src="${escHtml(s.image)}" alt="">` : ''}
+                    <span class="car-thumb-lbl">${escHtml(s.title || `Slide ${idx + 1}`)}</span>
+                </button>
+            `).join('');
+            innerGalHtml = `
+                <div class="car-thumbs-layout" style="height:${carH}px; padding:6px;">
+                    <div class="car-thumbs-main">
+                        ${sl.image ? `<img class="${transCls}" src="${escHtml(sl.image)}" alt="${escHtml(sl.title || '')}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">` : ''}
+                        <div style="position:absolute;inset:0;background:linear-gradient(to top, rgba(10,6,18,0.86) 0%, rgba(10,6,18,0.18) 60%, transparent 100%);"></div>
+                        <div class="${transCls}" style="position:relative;z-index:2;padding:1.2rem 2.8rem 1.2rem 1.3rem;width:100%;color:#fff;">
+                            <h3 style="font-size:1.28rem;margin-bottom:0.25rem;">${escHtml(sl.title || '')}</h3>
+                            <p style="font-size:0.86rem;color:#e2dcf2;max-width:480px;margin:0;">${escHtml(sl.subtitle || '')}</p>
+                        </div>
+                        ${navArrows}
+                    </div>
+                    <div class="car-thumbs-rail">${thumbsHtml}</div>
+                </div>
+            `;
+        } else if (estiloGal === 'coverflow-3d') {
+            innerGalHtml = `
+                <div class="car-coverflow-stage" style="height:${carH}px;">
+                    <div class="car-cf-card is-prev" data-st-click="car-nav" data-a="${b.id}" data-b="-1" style="background:#1c162b;">
+                        ${prevSl.image ? `<img src="${escHtml(prevSl.image)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">` : ''}
+                    </div>
+                    <div class="car-cf-card is-center ${transCls}" style="background:#1c162b; border:2px solid ${blkAccent};">
+                        ${sl.image ? `<img src="${escHtml(sl.image)}" alt="${escHtml(sl.title || '')}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">` : ''}
+                        <div style="position:absolute;inset:0;background:linear-gradient(to top, rgba(10,6,18,0.86) 0%, transparent 60%);"></div>
+                        <div style="position:absolute;inset:auto 0 0 0;padding:1rem 1.2rem;color:#fff;z-index:2;">
+                            <h3 style="font-size:1.15rem;margin:0 0 0.2rem;">${escHtml(sl.title || '')}</h3>
+                            <p style="font-size:0.82rem;color:#e2dcf2;margin:0;">${escHtml(sl.subtitle || '')}</p>
+                        </div>
+                    </div>
+                    <div class="car-cf-card is-next" data-st-click="car-nav" data-a="${b.id}" data-b="1" style="background:#1c162b;">
+                        ${nextSl.image ? `<img src="${escHtml(nextSl.image)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">` : ''}
+                    </div>
+                </div>
+                ${navArrows}${dotsBar}
+            `;
+        } else {
+            innerGalHtml = `
+                <div style="position:absolute; inset:0; border-radius:${rad}; overflow:hidden;">
+                    ${sl.image ? `<img class="${transCls}" src="${escHtml(sl.image)}" alt="${escHtml(sl.title || '')}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover;">` : ''}
+                    <div style="position:absolute; inset:0; background:linear-gradient(to top, rgba(10,6,18,0.86) 0%, rgba(10,6,18,0.18) 60%, transparent 100%);"></div>
+                </div>
+                <div class="${transCls}" style="position:relative; z-index:2; padding:1.4rem 3.4rem 2.2rem 1.5rem; width:100%; color:#ffffff;">
+                    <h3 style="font-size:1.3rem; margin-bottom:0.3rem;">${escHtml(sl.title || '')}</h3>
+                    <p style="font-size:0.9rem; color:#e2dcf2; max-width:560px; margin:0;">${escHtml(sl.subtitle || '')}</p>
+                </div>
+                ${navArrows}${dotsBar}
+            `;
+        }
+
+        const tfCar = (b.offsetX || b.offsetY) ? `transform:translate3d(${Number(b.offsetX || 0)}px, ${Number(b.offsetY || 0)}px, 0);` : '';
         return `
             <section class="${animClass}" style="position:relative; overflow:visible; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad};">
                 ${capaImg}${capaFormas}
                 <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
                     ${b.heading ? `<h2 data-st-click="select-field" data-a="${b.id}" data-b="heading" title="Clic para editar este título" style="text-align:center; font-size:1.55rem; color:${blkText}; margin-bottom:1.2rem; cursor:pointer;">${escHtml(b.heading)}</h2>` : ''}
                     <div class="st-carousel-stage${selCls}" data-st-down="drag-card-box" data-st-click="select-obj" data-a="${b.id}" data-b="slide" data-c="${curIdx}" title="Arrastra para mover • Clic para editar Slide • Tiradores verdes para ajustar tamaño" style="position:relative; width:${carW}%; margin:0 auto; border-radius:${rad}; overflow:visible; background:${cardSurface}; border:1px solid rgba(150,186,0,0.3); min-height:${carH}px; display:flex; align-items:flex-end; ${tfCar}">
-                        <div style="position:absolute; inset:0; border-radius:${rad}; overflow:hidden;">
-                            ${sl.image ? `<img class="${transCls}" src="${escHtml(sl.image)}" alt="${escHtml(sl.title || '')}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover;">` : ''}
-                            <div style="position:absolute; inset:0; background:linear-gradient(to top, rgba(10,6,18,0.86) 0%, rgba(10,6,18,0.18) 60%, transparent 100%);"></div>
-                        </div>
-                        <div class="${transCls}" style="position:relative; z-index:2; padding:1.4rem 3.4rem 2.2rem 1.5rem; width:100%; color:#ffffff;">
-                            <h3 style="font-size:1.3rem; margin-bottom:0.3rem;">${escHtml(sl.title || '')}</h3>
-                            <p style="font-size:0.9rem; color:#e2dcf2; max-width:560px; margin:0;">${escHtml(sl.subtitle || '')}</p>
-                        </div>
-                        <button type="button" data-st-click="car-nav" data-a="${b.id}" data-b="-1" aria-label="Anterior" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); z-index:3; width:38px; height:38px; border-radius:50%; border:1px solid rgba(255,255,255,0.3); background:rgba(17,12,29,0.72); color:#fff; cursor:pointer; font-size:1rem; font-weight:800;">‹</button>
-                        <button type="button" data-st-click="car-nav" data-a="${b.id}" data-b="1" aria-label="Siguiente" style="position:absolute; right:12px; top:50%; transform:translateY(-50%); z-index:3; width:38px; height:38px; border-radius:50%; border:1px solid rgba(255,255,255,0.3); background:rgba(17,12,29,0.72); color:#fff; cursor:pointer; font-size:1rem; font-weight:800;">›</button>
-                        <div style="position:absolute; left:50%; bottom:12px; transform:translateX(-50%); z-index:3; display:flex; gap:0.4rem;">${dotsHtml}</div>
+                        ${innerGalHtml}
                         <span class="st-handle st-handle-e" title="Más ancho / angosto" data-st-down="resize-carousel" data-a="${b.id}" data-b="e"></span>
                         <span class="st-handle st-handle-se" title="Cambiar tamaño del carrusel" data-st-down="resize-carousel" data-a="${b.id}" data-b="se"></span>
                     </div>
@@ -4683,6 +4827,7 @@ function renderInspector() {
             <button type="button" class="st-btn st-btn-lime" style="width:100%;justify-content:center;" data-st-click="add-faq">+ Agregar Pregunta</button>
         `;
     } else if (b.type === 'image-carousel') {
+        const estiloCur = b.carouselStyle || 'classic';
         const transCur = b.transition || 'slide';
         const carH = Number(b.carouselHeight || 340);
         const carW = Number(b.carouselWidthPct || 100);
@@ -4702,7 +4847,18 @@ function renderInspector() {
         contenidoHtml = `
             <div class="field-group"><label>Título del Carrusel</label><input type="text" value="${escHtml(b.heading || '')}" data-st-input="blk-field" data-a="heading"></div>
             <div class="item-editor-box" style="margin-bottom:0.85rem;">
-                <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.45rem;">Animación de Transición y Tamaño</strong>
+                <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.45rem;">Estilo de Galería, Animación y Tamaño</strong>
+                <div class="field-group">
+                    <label>Estilo de Galería (6 modelos)</label>
+                    <select data-st-change="blk-field" data-a="carouselStyle">
+                        <option value="classic" ${estiloCur === 'classic' ? 'selected' : ''}>1. Clásico / Minimalista</option>
+                        <option value="peek" ${estiloCur === 'peek' ? 'selected' : ''}>2. Peek Infinito (estilo Flickity)</option>
+                        <option value="split-parts" ${estiloCur === 'split-parts' ? 'selected' : ''}>3. Mosaico Fragmentado (4/5/9 partes 3D)</option>
+                        <option value="diagonal-blur" ${estiloCur === 'diagonal-blur' ? 'selected' : ''}>4. Corte Diagonal + Fondo Desenfocado</option>
+                        <option value="thumbs-side" ${estiloCur === 'thumbs-side' ? 'selected' : ''}>5. Principal + Miniaturas Laterales (Swiper)</option>
+                        <option value="coverflow-3d" ${estiloCur === 'coverflow-3d' ? 'selected' : ''}>6. Coverflow 3D (Perspectiva Editorial)</option>
+                    </select>
+                </div>
                 <div class="field-group">
                     <label>Efecto al cambiar de imagen</label>
                     <select data-st-change="blk-field" data-a="transition">
@@ -4897,6 +5053,41 @@ footer { background: #090612; color: #94a3b8; text-align: center; font-size: 0.8
 .car-anim-zoom { animation: stCarZoom 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .car-anim-flip { animation: stCarFlip 0.62s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .car-anim-slide-up { animation: stCarSlideUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.car-peek-track { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; height: 100%; padding: 14px 10px 38px; overflow: hidden; }
+.car-peek-card { position: relative; border-radius: 10px; overflow: hidden; flex-shrink: 0; height: 100%; cursor: pointer; transition: transform 0.45s ease, opacity 0.4s ease; }
+.car-peek-card.is-side { width: 20%; opacity: 0.52; transform: scale(0.9); }
+.car-peek-card.is-active { width: 64%; opacity: 1; z-index: 2; box-shadow: 0 14px 32px rgba(0,0,0,0.45); }
+.car-split-grid { position: absolute; inset: 0; overflow: hidden; perspective: 1200px; }
+.car-split-part { position: absolute; background-repeat: no-repeat; }
+@keyframes stSplitFromLeft { from { opacity: 0; transform: translateX(-100%); } to { opacity: 1; transform: translateX(0); } }
+@keyframes stSplitFromRight { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
+@keyframes stSplitFromBottom { from { opacity: 0; transform: translateY(100%); } to { opacity: 1; transform: translateY(0); } }
+@keyframes stSplitFlip3d { from { opacity: 0; transform: rotateX(85deg); } to { opacity: 1; transform: rotateX(0deg); } }
+@keyframes stSplitDiagL { from { opacity: 0; transform: translate(-70%,-35%); } to { opacity: 1; transform: translate(0,0); } }
+@keyframes stSplitDiagR { from { opacity: 0; transform: translate(70%,-35%); } to { opacity: 1; transform: translate(0,0); } }
+.car-sp-left { animation: stSplitFromLeft 0.7s cubic-bezier(0.22,1,0.36,1) both; }
+.car-sp-right { animation: stSplitFromRight 0.7s cubic-bezier(0.22,1,0.36,1) both; }
+.car-sp-bottom { animation: stSplitFromBottom 0.75s cubic-bezier(0.22,1,0.36,1) both; }
+.car-sp-3d { animation: stSplitFlip3d 0.78s cubic-bezier(0.22,1,0.36,1) both; transform-origin: 50% 100%; }
+.car-sp-diag-l { animation: stSplitDiagL 0.75s cubic-bezier(0.22,1,0.36,1) both; }
+.car-sp-diag-r { animation: stSplitDiagR 0.75s cubic-bezier(0.22,1,0.36,1) both; }
+.car-diag-bg { position: absolute; inset: -12%; background-size: cover; background-position: center; filter: blur(24px) brightness(0.65); transform: scale(1.12); animation: stCarFade 0.65s ease both; }
+.car-diag-panels { position: relative; z-index: 2; width: 88%; height: 76%; margin: auto; filter: drop-shadow(0 14px 28px rgba(0,0,0,0.45)); }
+.car-diag-panel { position: absolute; inset: 0; background-size: cover; background-position: center; border-radius: 8px; }
+.car-diag-panel.is-left { clip-path: polygon(0 0, 62% 0, 42% 100%, 0 100%); animation: stSplitDiagL 0.65s cubic-bezier(0.22,1,0.36,1) both; }
+.car-diag-panel.is-right { clip-path: polygon(64% 0, 100% 0, 100% 100%, 44% 100%); transform: translateY(10px); animation: stSplitDiagR 0.65s 0.08s cubic-bezier(0.22,1,0.36,1) both; }
+.car-thumbs-layout { display: grid; grid-template-columns: minmax(0, 4fr) minmax(90px, 1fr); gap: 6px; width: 100%; height: 100%; }
+.car-thumbs-main { position: relative; overflow: hidden; border-radius: 8px; display: flex; align-items: flex-end; }
+.car-thumbs-rail { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding: 4px 2px; }
+.car-thumb-btn { position: relative; flex: 1 0 58px; border-radius: 6px; overflow: hidden; border: 2px solid transparent; padding: 0; cursor: pointer; opacity: 0.48; background: #1a1429; }
+.car-thumb-btn.is-active, .car-thumb-btn:hover { opacity: 1; border-color: var(--accent); }
+.car-thumb-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.car-thumb-lbl { position: absolute; inset: auto 0 0 0; padding: 3px 5px; font-size: 0.65rem; font-weight: 700; color: #fff; background: rgba(10,6,18,0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.car-coverflow-stage { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; perspective: 1100px; padding: 18px 14px 40px; }
+.car-cf-card { position: relative; height: 100%; border-radius: 12px; overflow: hidden; cursor: pointer; box-shadow: 0 18px 36px rgba(0,0,0,0.45); }
+.car-cf-card.is-prev { width: 28%; transform: translateX(18%) rotateY(34deg) scale(0.84); opacity: 0.62; z-index: 1; }
+.car-cf-card.is-center { width: 56%; transform: translateZ(30px); opacity: 1; z-index: 3; border: 2px solid var(--accent); }
+.car-cf-card.is-next { width: 28%; transform: translateX(-18%) rotateY(-34deg) scale(0.84); opacity: 0.62; z-index: 1; }
 .car-btn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); background: rgba(17,12,29,0.72); color: #fff; cursor: pointer; font-size: 1.1rem; }
 
 /* Animaciones integradas */
@@ -5036,7 +5227,7 @@ function generarArchivosProyecto(stack) {
                 return `<section class="section ${anim}" data-mod="faq-accordion" style="${minHExp}padding:${pad};max-width:760px"><h2 style="text-align:center;margin-bottom:1.2rem">${escHtml(b.heading)}</h2>${items}</section>`;
             }
             if (b.type === 'image-carousel') {
-                return `<section class="section ${anim}" data-mod="image-carousel" data-config='${escHtml(JSON.stringify({ autoplay: !!b.autoplay, intervalSec: Number(b.intervalSec || 4), transition: b.transition || 'slide', height: Number(b.carouselHeight || 340), widthPct: Number(b.carouselWidthPct || 100), slides: b.slides || [] }))}' style="${minHExp}padding:${pad};max-width:${b.maxWidth}px">${b.heading ? `<h2 style="text-align:center;margin-bottom:1.1rem">${escHtml(b.heading)}</h2>` : ''}<div class="car-root"></div></section>`;
+                return `<section class="section ${anim}" data-mod="image-carousel" data-config='${escHtml(JSON.stringify({ autoplay: !!b.autoplay, intervalSec: Number(b.intervalSec || 4), style: b.carouselStyle || 'classic', transition: b.transition || 'slide', height: Number(b.carouselHeight || 340), widthPct: Number(b.carouselWidthPct || 100), slides: b.slides || [] }))}' style="${minHExp}padding:${pad};max-width:${b.maxWidth}px">${b.heading ? `<h2 style="text-align:center;margin-bottom:1.1rem">${escHtml(b.heading)}</h2>` : ''}<div class="car-root"></div></section>`;
             }
             if (b.type === 'cta') {
                 const ctaInnerExp = renderContenidoBoton(b.buttonText, b.btnIcon, b.btnIconPos || 'left', Math.max(15, Number(b.btnSize || 15)));
@@ -5280,12 +5471,15 @@ document.querySelectorAll('[data-mod="faq-accordion"] .faq-q').forEach(btn => {
   btn.addEventListener('click', () => btn.closest('.faq-item').classList.toggle('is-open'));
 });
 
-// Carrusel de Imágenes
+// Carrusel de Imágenes (6 Estilos de Galería + 6 Transiciones)
 document.querySelectorAll('[data-mod="image-carousel"]').forEach(sec => {
   const cfg = JSON.parse(sec.dataset.config);
   const slides = cfg.slides || [];
   if (!slides.length) return;
   const root = sec.querySelector('.car-root');
+  const h = cfg.height || 340;
+  const wPct = cfg.widthPct || 100;
+  const st = cfg.style || 'classic';
   let idx = 0;
   let dir = 1;
   function animCls() {
@@ -5294,11 +5488,48 @@ document.querySelectorAll('[data-mod="image-carousel"]').forEach(sec => {
     if (t === 'slide') return dir < 0 ? 'car-anim-slide-prev' : 'car-anim-slide-next';
     return 'car-anim-' + t;
   }
+  function splitHtml(url, sIdx) {
+    if (!url) return '';
+    const m = sIdx % 4;
+    let p = '';
+    if (m === 0) {
+      [[0,0,'0%','0%','car-sp-left','0s'],[50,0,'100%','0%','car-sp-right','0.06s'],[0,50,'0%','100%','car-sp-left','0.14s'],[50,50,'100%','100%','car-sp-right','0.2s']].forEach(q => {
+        p += '<div class="car-split-part ' + q[4] + '" style="left:' + q[0] + '%;top:' + q[1] + '%;width:50.4%;height:50.4%;background-image:url(\'' + url + '\');background-size:200% 200%;background-position:' + q[2] + ' ' + q[3] + ';animation-delay:' + q[5] + '"></div>';
+      });
+    } else if (m === 1) {
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) p += '<div class="car-split-part car-sp-3d" style="left:' + (c*33.333) + '%;top:' + (r*33.333) + '%;width:33.7%;height:33.7%;background-image:url(\'' + url + '\');background-size:300% 300%;background-position:' + (c*50) + '% ' + (r*50) + '%;animation-delay:' + ((r+c)*0.07).toFixed(2) + 's"></div>';
+    } else if (m === 2) {
+      [0,0.08,0.16,0.08,0].forEach((d, i) => { p += '<div class="car-split-part car-sp-bottom" style="left:' + (i*20) + '%;top:0;width:20.4%;height:100%;background-image:url(\'' + url + '\');background-size:500% 100%;background-position:' + (i*25) + '% 50%;animation-delay:' + d + 's"></div>'; });
+    } else {
+      [[0,'0%','car-sp-diag-l','0s'],[33.333,'50%','car-sp-bottom','0.1s'],[66.666,'100%','car-sp-diag-r','0.05s']].forEach(c => { p += '<div class="car-split-part ' + c[2] + '" style="left:' + c[0] + '%;top:0;width:33.7%;height:100%;background-image:url(\'' + url + '\');background-size:300% 100%;background-position:' + c[1] + ' 50%;animation-delay:' + c[3] + '"></div>'; });
+    }
+    return '<div class="car-split-grid">' + p + '</div>';
+  }
   function pintar() {
     const sl = slides[idx];
+    const pSl = slides[(idx - 1 + slides.length) % slides.length];
+    const nSl = slides[(idx + 1) % slides.length];
     const ac = animCls();
     const dots = slides.map((_, i) => '<button type="button" data-ci="' + i + '" style="width:' + (i === idx ? '22px' : '9px') + ';height:9px;border-radius:999px;border:none;background:' + (i === idx ? 'var(--accent)' : 'rgba(255,255,255,0.45)') + ';cursor:pointer"></button>').join('');
-    root.innerHTML = '<div class="car-wrap" style="min-height:' + (cfg.height || 340) + 'px;width:' + (cfg.widthPct || 100) + '%">' + (sl.image ? '<img class="' + ac + '" src="' + sl.image + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">' : '') + '<div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(10,6,18,0.85),transparent)"></div><div class="' + ac + '" style="position:relative;z-index:2;padding:1.5rem 3.4rem 2.2rem 1.5rem;color:#fff"><h3>' + (sl.title || '') + '</h3><p style="color:#e2dcf2">' + (sl.subtitle || '') + '</p></div><button type="button" class="car-btn" data-dir="-1" style="left:12px">‹</button><button type="button" class="car-btn" data-dir="1" style="right:12px">›</button><div style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;display:flex;gap:0.4rem">' + dots + '</div></div>';
+    const arrows = '<button type="button" class="car-btn" data-dir="-1" style="left:12px">‹</button><button type="button" class="car-btn" data-dir="1" style="right:12px">›</button>';
+    const dotsBar = '<div style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;display:flex;gap:0.4rem">' + dots + '</div>';
+    let body = '';
+    if (st === 'peek') {
+      body = '<div class="car-peek-track" style="height:' + h + 'px"><div class="car-peek-card is-side" data-dir="-1">' + (pSl.image ? '<img src="' + pSl.image + '" style="width:100%;height:100%;object-fit:cover">' : '') + '</div><div class="car-peek-card is-active ' + ac + '">' + (sl.image ? '<img src="' + sl.image + '" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">' : '') + '<div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(10,6,18,0.85),transparent)"></div><div style="position:absolute;inset:auto 0 0 0;padding:1.1rem;color:#fff"><h3>' + (sl.title || '') + '</h3><p style="color:#e2dcf2">' + (sl.subtitle || '') + '</p></div></div><div class="car-peek-card is-side" data-dir="1">' + (nSl.image ? '<img src="' + nSl.image + '" style="width:100%;height:100%;object-fit:cover">' : '') + '</div></div>' + arrows + dotsBar;
+    } else if (st === 'split-parts') {
+      body = splitHtml(sl.image || '', idx) + '<div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(10,6,18,0.82),transparent);z-index:1"></div><div class="' + ac + '" style="position:relative;z-index:2;padding:1.5rem 3.4rem 2.2rem 1.5rem;color:#fff"><h3>' + (sl.title || '') + '</h3><p style="color:#e2dcf2">' + (sl.subtitle || '') + '</p></div>' + arrows + dotsBar;
+    } else if (st === 'diagonal-blur') {
+      const iL = sl.image || ''; const iR = nSl.image || iL;
+      body = '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">' + (iL ? '<div class="car-diag-bg" style="background-image:url(\'' + iL + '\')"></div>' : '') + '<div class="car-diag-panels"><div class="car-diag-panel is-left" style="background-image:url(\'' + iL + '\')"></div><div class="car-diag-panel is-right" style="background-image:url(\'' + iR + '\')"></div></div><div style="position:absolute;inset:auto 0 28px 0;text-align:center;z-index:3;color:#fff"><h3>' + (sl.title || '') + '</h3><p style="color:#f1effa">' + (sl.subtitle || '') + '</p></div></div>' + arrows + dotsBar;
+    } else if (st === 'thumbs-side') {
+      const th = slides.map((s, i) => '<button type="button" class="car-thumb-btn ' + (i === idx ? 'is-active' : '') + '" data-ci="' + i + '">' + (s.image ? '<img src="' + s.image + '">' : '') + '<span class="car-thumb-lbl">' + (s.title || ('Slide ' + (i + 1))) + '</span></button>').join('');
+      body = '<div class="car-thumbs-layout" style="height:' + h + 'px;padding:6px"><div class="car-thumbs-main">' + (sl.image ? '<img class="' + ac + '" src="' + sl.image + '" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">' : '') + '<div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(10,6,18,0.85),transparent)"></div><div class="' + ac + '" style="position:relative;z-index:2;padding:1.2rem 2.8rem 1.2rem 1.3rem;color:#fff"><h3>' + (sl.title || '') + '</h3><p style="color:#e2dcf2">' + (sl.subtitle || '') + '</p></div>' + arrows + '</div><div class="car-thumbs-rail">' + th + '</div></div>';
+    } else if (st === 'coverflow-3d') {
+      body = '<div class="car-coverflow-stage" style="height:' + h + 'px"><div class="car-cf-card is-prev" data-dir="-1">' + (pSl.image ? '<img src="' + pSl.image + '" style="width:100%;height:100%;object-fit:cover">' : '') + '</div><div class="car-cf-card is-center ' + ac + '">' + (sl.image ? '<img src="' + sl.image + '" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">' : '') + '<div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(10,6,18,0.85),transparent)"></div><div style="position:absolute;inset:auto 0 0 0;padding:1rem;color:#fff"><h3>' + (sl.title || '') + '</h3><p style="color:#e2dcf2">' + (sl.subtitle || '') + '</p></div></div><div class="car-cf-card is-next" data-dir="1">' + (nSl.image ? '<img src="' + nSl.image + '" style="width:100%;height:100%;object-fit:cover">' : '') + '</div></div>' + arrows + dotsBar;
+    } else {
+      body = (sl.image ? '<img class="' + ac + '" src="' + sl.image + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">' : '') + '<div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(10,6,18,0.85),transparent)"></div><div class="' + ac + '" style="position:relative;z-index:2;padding:1.5rem 3.4rem 2.2rem 1.5rem;color:#fff"><h3>' + (sl.title || '') + '</h3><p style="color:#e2dcf2">' + (sl.subtitle || '') + '</p></div>' + arrows + dotsBar;
+    }
+    root.innerHTML = '<div class="car-wrap" style="min-height:' + h + 'px;width:' + wPct + '%">' + body + '</div>';
   }
   root.addEventListener('click', e => {
     const d = e.target.closest('[data-dir]');
