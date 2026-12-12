@@ -20,6 +20,17 @@ const navDrawersAbiertos = {};
 const faqAbiertos = {};
 const carouselIndices = {};
 const carouselDirs = {};
+const agendaEstado = {};
+const MESES_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+function estadoAgendaBloque(b) {
+    if (!agendaEstado[b.id]) {
+        const hoy = new Date();
+        const iso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+        agendaEstado[b.id] = { year: hoy.getFullYear(), month: hoy.getMonth(), date: iso, slot: '' };
+    }
+    return agendaEstado[b.id];
+}
 function claseTransicionCarrusel(tipo, dir = 1) {
     const t = tipo || 'slide';
     if (t === 'none') return '';
@@ -1293,6 +1304,19 @@ function agregarBloque(tipo) {
                 { image: './images/estrategia1.jpg', title: 'Diseño Visual de Alto Impacto', subtitle: 'Interfaces modernas optimizadas para velocidad y conversión.' },
                 { image: './images/inventary1.jpg', title: 'Sistemas Interactivos', subtitle: 'Herramientas a la medida que ahorran tiempo todos los días.' }
             ]
+        };
+    } else if (tipo === 'booking-agenda') {
+        nuevo = {
+            id: nuevoId(),
+            type: 'booking-agenda',
+            heading: 'Agenda tu Cita',
+            subtitle: 'Selecciona la fecha y horario que mejor te convenga. Confirmación rápida.',
+            durationMin: 45,
+            disableSundays: true,
+            whatsappPhone: '5215665920794',
+            slotsText: '09:00, 10:00, 11:30, 13:00, 16:00, 17:30',
+            servicesText: 'Consulta General\nDiagnóstico de Proyecto\nRevisión y Seguimiento',
+            bookings: []
         };
     } else if (tipo === 'cta') {
         nuevo = {
@@ -3146,6 +3170,80 @@ function renderBloqueHTML(b, conAnimacion = false) {
         `;
     }
 
+    if (b.type === 'booking-agenda') {
+        const st = estadoAgendaBloque(b);
+        const hoy = new Date();
+        const hoyIso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+        const primerDia = new Date(st.year, st.month, 1).getDay();
+        const diasMes = new Date(st.year, st.month + 1, 0).getDate();
+        const bookings = Array.isArray(b.bookings) ? b.bookings : [];
+        const slots = String(b.slotsText || '').split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+        const svs = String(b.servicesText || '').split('\n').map(s => s.trim()).filter(Boolean);
+
+        let calCells = '';
+        for (let i = 0; i < primerDia; i++) calCells += '<span></span>';
+        for (let d = 1; d <= diasMes; d++) {
+            const iso = `${st.year}-${String(st.month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            const dow = new Date(st.year, st.month, d).getDay();
+            const pasado = iso < hoyIso;
+            const bloq = pasado || (b.disableSundays && dow === 0);
+            const sel = st.date === iso;
+            calCells += `<button type="button" class="st-cal-day ${sel ? 'is-selected' : ''} ${iso === hoyIso ? 'is-today' : ''}" data-st-click="ag-day" data-a="${b.id}" data-b="${iso}" ${bloq ? 'disabled' : ''}>${d}</button>`;
+        }
+
+        const ocupados = new Set(bookings.filter(x => x.date === st.date).map(x => x.slot));
+        const slotsHtml = slots.map(sl => {
+            const occ = ocupados.has(sl);
+            const sel = !occ && st.slot === sl;
+            return `<button type="button" class="st-slot-btn ${sel ? 'is-selected' : ''}" data-st-click="ag-slot" data-a="${b.id}" data-b="${escHtml(sl)}" ${occ ? 'disabled title="Horario ocupado"' : ''}>${escHtml(sl)}</button>`;
+        }).join('');
+
+        const citasHtml = bookings.length
+            ? `<div style="margin-top:0.9rem; padding-top:0.75rem; border-top:1px dashed rgba(150,186,0,0.3);">
+                <strong style="display:block; font-size:0.78rem; color:${blkAccent}; margin-bottom:0.45rem;">Citas reservadas (${bookings.length})</strong>
+                ${bookings.map((bk, idx) => `<div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; font-size:0.78rem; padding:0.35rem 0.55rem; margin-bottom:0.35rem; background:rgba(0,0,0,0.18); border-radius:6px;"><span><strong>${escHtml(bk.date)} ${escHtml(bk.slot)}</strong> — ${escHtml(bk.name)} (${escHtml(bk.service)})</span><button type="button" data-st-click="ag-cancel" data-a="${b.id}" data-b="${idx}" style="background:#dc2626;color:#fff;border:none;border-radius:5px;padding:0.18rem 0.45rem;font-size:0.7rem;cursor:pointer;">Cancelar</button></div>`).join('')}
+               </div>`
+            : '';
+
+        return `
+            <section class="${animClass}" style="position:relative; overflow:visible; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad};">
+                ${capaImg}${capaFormas}
+                <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
+                    <h2 data-st-click="select-field" data-a="${b.id}" data-b="heading" title="Clic para editar este título" style="text-align:center; font-size:1.6rem; color:${blkText}; margin-bottom:0.35rem; cursor:pointer;">${escHtml(b.heading)}</h2>
+                    ${b.subtitle ? `<p style="text-align:center; color:${blkMuted}; font-size:0.92rem; max-width:580px; margin:0 auto 1.4rem;">${escHtml(b.subtitle)}</p>` : ''}
+                    <div class="st-agenda-grid">
+                        <div style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; padding:1.15rem;">
+                            <div class="st-cal-head">
+                                <button type="button" data-st-click="ag-month" data-a="${b.id}" data-b="-1" style="background:transparent;border:1px solid ${cardBorder};color:${blkText};border-radius:6px;padding:0.25rem 0.6rem;cursor:pointer;font-weight:700;">‹</button>
+                                <strong style="font-size:0.95rem; color:${blkText};">${MESES_ES[st.month]} ${st.year}</strong>
+                                <button type="button" data-st-click="ag-month" data-a="${b.id}" data-b="1" style="background:transparent;border:1px solid ${cardBorder};color:${blkText};border-radius:6px;padding:0.25rem 0.6rem;cursor:pointer;font-weight:700;">›</button>
+                            </div>
+                            <div class="st-cal-weekdays"><span>Do</span><span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span></div>
+                            <div class="st-cal-days">${calCells}</div>
+                            <small style="display:block; margin-top:0.7rem; font-size:0.74rem; color:${blkMuted};">Duración estimada: <strong>${Number(b.durationMin || 45)} min</strong>${b.disableSundays ? ' • Domingos cerrado' : ''}</small>
+                        </div>
+                        <div style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; padding:1.15rem;">
+                            <div style="font-size:0.82rem; font-weight:700; color:${blkAccent}; margin-bottom:0.45rem;">Horarios para ${escHtml(st.date)}</div>
+                            <div class="st-slots-grid">${slotsHtml}</div>
+                            <div style="display:grid; gap:0.55rem;">
+                                <select id="ag-srv-${b.id}" style="padding:0.5rem 0.65rem; border-radius:7px; border:1px solid ${cardBorder}; background:${blkBg}; color:${blkText}; font-size:0.84rem;">
+                                    ${svs.map(s => `<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('')}
+                                </select>
+                                <input id="ag-name-${b.id}" type="text" placeholder="Tu nombre completo" style="padding:0.5rem 0.65rem; border-radius:7px; border:1px solid ${cardBorder}; background:${blkBg}; color:${blkText}; font-size:0.84rem;">
+                                <input id="ag-contact-${b.id}" type="text" placeholder="WhatsApp o correo" style="padding:0.5rem 0.65rem; border-radius:7px; border:1px solid ${cardBorder}; background:${blkBg}; color:${blkText}; font-size:0.84rem;">
+                                <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.2rem;">
+                                    <button type="button" data-st-click="ag-book" data-a="${b.id}" style="${estiloBotonBloque(b)} flex:1; cursor:pointer;">Confirmar Cita</button>
+                                    ${b.whatsappPhone ? `<button type="button" data-st-click="ag-wa" data-a="${b.id}" style="background:#16a34a; color:#fff; border:none; border-radius:${rad}; padding:0.55rem 0.85rem; font-weight:700; font-size:0.82rem; cursor:pointer;">WhatsApp</button>` : ''}
+                                </div>
+                            </div>
+                            ${citasHtml}
+                        </div>
+                    </div>
+                </div>
+            </section>
+        `;
+    }
+
     if (b.type === 'cta') {
         const ctaBtnInner = renderContenidoBoton(b.buttonText, b.btnIcon, b.btnIconPos || 'left', Math.max(15, Number(b.btnSize || 15)));
         const tSize = Number(b.titleSize || 25);
@@ -4896,6 +4994,25 @@ function renderInspector() {
             ${slidesHtml}
             <button type="button" class="st-btn st-btn-lime" style="width:100%;justify-content:center;" data-st-click="add-slide">+ Agregar Slide</button>
         `;
+    } else if (b.type === 'booking-agenda') {
+        const cantCitas = Array.isArray(b.bookings) ? b.bookings.length : 0;
+        contenidoHtml = `
+            <div class="field-group"><label>Título de la Agenda</label><input type="text" value="${escHtml(b.heading || '')}" data-st-input="blk-field" data-a="heading"></div>
+            <div class="field-group"><label>Subtítulo</label><textarea rows="2" data-st-input="blk-field" data-a="subtitle">${escHtml(b.subtitle || '')}</textarea></div>
+            <div class="field-group"><label>WhatsApp para confirmar (con código de país, opcional)</label><input type="text" value="${escHtml(b.whatsappPhone || '')}" placeholder="5215665920794" data-st-input="blk-field" data-a="whatsappPhone"></div>
+            <div class="field-group"><label>Duración de cada cita (minutos)</label><input type="number" min="10" max="240" step="5" value="${Number(b.durationMin || 45)}" data-st-input="blk-num" data-a="durationMin" data-b="m"></div>
+            <div class="field-group">
+                <label style="display:flex;align-items:center;gap:0.45rem;cursor:pointer;color:var(--st-text);">
+                    <input type="checkbox" style="width:auto;" ${b.disableSundays ? 'checked' : ''} data-st-change="blk-bool" data-a="disableSundays">
+                    Bloquear domingos en el calendario
+                </label>
+            </div>
+            <div class="field-group"><label>Horarios disponibles (separados por coma)</label><textarea rows="2" data-st-input="blk-field" data-a="slotsText">${escHtml(b.slotsText || '')}</textarea></div>
+            <div class="field-group"><label>Servicios / Motivos de cita (uno por línea)</label><textarea rows="3" data-st-input="blk-field" data-a="servicesText">${escHtml(b.servicesText || '')}</textarea></div>
+            <div class="field-group">
+                <button type="button" class="st-btn st-btn-outline" style="width:100%;justify-content:center;" data-st-click="ag-clear" data-a="${b.id}">Limpiar citas de prueba (${cantCitas})</button>
+            </div>
+        `;
     } else if (b.type === 'cta') {
         const tFs = Number(b.titleSize || 25);
         const sFs = Number(b.subtitleSize || 15);
@@ -5089,6 +5206,16 @@ footer { background: #090612; color: #94a3b8; text-align: center; font-size: 0.8
 .car-cf-card.is-prev { width: 28%; transform: translateX(18%) rotateY(34deg) scale(0.84); opacity: 0.62; z-index: 1; }
 .car-cf-card.is-center { width: 56%; transform: translateZ(30px); opacity: 1; z-index: 3; border: 2px solid var(--accent); }
 .car-cf-card.is-next { width: 28%; transform: translateX(-18%) rotateY(-34deg) scale(0.84); opacity: 0.62; z-index: 1; }
+.ag-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.15rem; align-items: start; }
+.ag-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.7rem; }
+.ag-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.ag-day { border: 1px solid rgba(150,186,0,0.24); background: transparent; color: var(--text); border-radius: 8px; padding: 0.45rem 0; font-weight: 600; cursor: pointer; }
+.ag-day.is-sel { background: var(--accent); color: #130e20; font-weight: 800; }
+.ag-day:disabled { opacity: 0.28; cursor: not-allowed; }
+.ag-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 0.45rem; margin-bottom: 0.85rem; }
+.ag-slot { padding: 0.45rem; border-radius: 8px; border: 1px solid rgba(150,186,0,0.35); background: transparent; color: var(--text); font-weight: 700; cursor: pointer; }
+.ag-slot.is-sel { background: var(--primary); color: #fff; border-color: var(--accent); }
+.ag-slot:disabled { opacity: 0.35; text-decoration: line-through; cursor: not-allowed; }
 .car-btn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); background: rgba(17,12,29,0.72); color: #fff; cursor: pointer; font-size: 1.1rem; }
 
 /* Animaciones integradas */
@@ -5229,6 +5356,9 @@ function generarArchivosProyecto(stack) {
             }
             if (b.type === 'image-carousel') {
                 return `<section class="section ${anim}" data-mod="image-carousel" data-config='${escHtml(JSON.stringify({ autoplay: !!b.autoplay, intervalSec: Number(b.intervalSec || 4), style: b.carouselStyle || 'classic', transition: b.transition || 'slide', height: Number(b.carouselHeight || 340), widthPct: Number(b.carouselWidthPct || 100), slides: b.slides || [] }))}' style="${minHExp}padding:${pad};max-width:${b.maxWidth}px">${b.heading ? `<h2 style="text-align:center;margin-bottom:1.1rem">${escHtml(b.heading)}</h2>` : ''}<div class="car-root"></div></section>`;
+            }
+            if (b.type === 'booking-agenda') {
+                return `<section class="section ${anim}" data-mod="booking-agenda" data-id="${escHtml(b.id)}" data-config='${escHtml(JSON.stringify({ durationMin: Number(b.durationMin || 45), disableSundays: !!b.disableSundays, whatsappPhone: b.whatsappPhone || '', slots: String(b.slotsText || '').split(/[\n,]+/).map(s => s.trim()).filter(Boolean), services: String(b.servicesText || '').split('\n').map(s => s.trim()).filter(Boolean) }))}' style="${minHExp}padding:${pad};max-width:${b.maxWidth}px"><h2 style="text-align:center">${escHtml(b.heading)}</h2>${b.subtitle ? `<p style="text-align:center;color:var(--muted);margin:0.4rem auto 1.2rem;max-width:560px">${escHtml(b.subtitle)}</p>` : ''}<div class="ag-root"></div></section>`;
             }
             if (b.type === 'cta') {
                 const ctaInnerExp = renderContenidoBoton(b.buttonText, b.btnIcon, b.btnIconPos || 'left', Math.max(15, Number(b.btnSize || 15)));
@@ -5541,6 +5671,59 @@ document.querySelectorAll('[data-mod="image-carousel"]').forEach(sec => {
   if (cfg.autoplay && slides.length > 1) {
     setInterval(() => { dir = 1; idx = (idx + 1) % slides.length; pintar(); }, Math.max(2, cfg.intervalSec || 4) * 1000);
   }
+  pintar();
+});
+
+// Agenda / Reservas de Citas (Calendario + Horarios + localStorage + WhatsApp)
+document.querySelectorAll('[data-mod="booking-agenda"]').forEach(sec => {
+  const cfg = JSON.parse(sec.dataset.config);
+  const storeKey = 'agenda_citas_' + (sec.dataset.id || 'default');
+  const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const root = sec.querySelector('.ag-root');
+  const hoy = new Date();
+  const hoyIso = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+  let y = hoy.getFullYear(), m = hoy.getMonth(), selDate = hoyIso, selSlot = '';
+  let citas = [];
+  try { citas = JSON.parse(localStorage.getItem(storeKey) || '[]'); } catch (_) {}
+  function guardar() { try { localStorage.setItem(storeKey, JSON.stringify(citas)); } catch (_) {} }
+  function pintar() {
+    const first = new Date(y, m, 1).getDay();
+    const total = new Date(y, m + 1, 0).getDate();
+    let days = '';
+    for (let i = 0; i < first; i++) days += '<span></span>';
+    for (let d = 1; d <= total; d++) {
+      const iso = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      const dis = iso < hoyIso || (cfg.disableSundays && new Date(y, m, d).getDay() === 0);
+      days += '<button type="button" class="ag-day ' + (selDate === iso ? 'is-sel' : '') + '" data-d="' + iso + '" ' + (dis ? 'disabled' : '') + '>' + d + '</button>';
+    }
+    const occ = new Set(citas.filter(c => c.date === selDate).map(c => c.slot));
+    const slots = (cfg.slots || []).map(sl => '<button type="button" class="ag-slot ' + (!occ.has(sl) && selSlot === sl ? 'is-sel' : '') + '" data-s="' + sl + '" ' + (occ.has(sl) ? 'disabled' : '') + '>' + sl + '</button>').join('');
+    const svs = (cfg.services || []).map(s => '<option>' + s + '</option>').join('');
+    const list = citas.map((c, i) => '<div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;padding:0.35rem 0.5rem;margin-top:0.35rem;background:rgba(0,0,0,0.2);border-radius:6px"><span><strong>' + c.date + ' ' + c.slot + '</strong> — ' + c.name + ' (' + c.service + ')</span><button type="button" data-del="' + i + '" style="background:#dc2626;color:#fff;border:none;border-radius:4px;padding:0.15rem 0.45rem;cursor:pointer">✕</button></div>').join('');
+    root.innerHTML = '<div class="ag-grid"><div class="card"><div class="card-pad"><div class="ag-cal-head"><button type="button" class="btn" data-m="-1" style="padding:0.25rem 0.65rem">‹</button><strong>' + meses[m] + ' ' + y + '</strong><button type="button" class="btn" data-m="1" style="padding:0.25rem 0.65rem">›</button></div><div class="ag-days" style="font-size:0.75rem;opacity:0.7;margin-bottom:4px"><span>Do</span><span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span></div><div class="ag-days">' + days + '</div></div></div><div class="card"><div class="card-pad"><strong style="display:block;margin-bottom:0.5rem;color:var(--accent)">Horarios para ' + selDate + '</strong><div class="ag-slots">' + slots + '</div><form class="ag-form" style="display:grid;gap:0.55rem"><select name="srv" style="padding:0.55rem;border-radius:8px;border:1px solid rgba(150,186,0,0.3);background:var(--bg);color:var(--text)">' + svs + '</select><input required name="name" placeholder="Tu nombre completo" style="padding:0.55rem;border-radius:8px;border:1px solid rgba(150,186,0,0.3);background:var(--bg);color:var(--text)"><input name="contact" placeholder="WhatsApp o correo" style="padding:0.55rem;border-radius:8px;border:1px solid rgba(150,186,0,0.3);background:var(--bg);color:var(--text)"><button type="submit" class="btn">Confirmar Cita</button></form>' + list + '</div></div></div>';
+  }
+  root.addEventListener('click', e => {
+    const bm = e.target.closest('[data-m]');
+    const bd = e.target.closest('[data-d]');
+    const bs = e.target.closest('[data-s]');
+    const del = e.target.closest('[data-del]');
+    if (bm) { m += Number(bm.dataset.m); if (m < 0) { m = 11; y--; } else if (m > 11) { m = 0; y++; } pintar(); }
+    if (bd) { selDate = bd.dataset.d; selSlot = ''; pintar(); }
+    if (bs) { selSlot = bs.dataset.s; pintar(); }
+    if (del) { citas.splice(Number(del.dataset.del), 1); guardar(); pintar(); }
+  });
+  root.addEventListener('submit', e => {
+    e.preventDefault();
+    if (!selSlot) { alert('Selecciona primero un horario disponible.'); return; }
+    const fd = new FormData(e.target);
+    const cita = { date: selDate, slot: selSlot, service: fd.get('srv') || 'Cita', name: String(fd.get('name') || '').trim(), contact: String(fd.get('contact') || '').trim() };
+    citas.push(cita); guardar();
+    if (cfg.whatsappPhone) {
+      const msg = 'Hola, acabo de agendar una cita:%0A• Fecha: ' + cita.date + ' ' + cita.slot + '%0A• Servicio: ' + encodeURIComponent(cita.service) + '%0A• Nombre: ' + encodeURIComponent(cita.name);
+      window.open('https://wa.me/' + String(cfg.whatsappPhone).replace(/\D/g, '') + '?text=' + msg, '_blank');
+    }
+    selSlot = ''; pintar();
+  });
   pintar();
 });
 `,
@@ -6331,6 +6514,70 @@ document.addEventListener('click', (e) => {
     else if (act === 'del-slide') {
         const cur = obtenerBloqueActual();
         if (cur && cur.type === 'image-carousel' && cur.slides.length > 1) { cur.slides.splice(Number(a), 1); renderCanvas(); renderInspector(); }
+    }
+    else if (act === 'ag-month') {
+        e.stopPropagation();
+        const blk = proyecto?.blocks.find(x => x.id === a);
+        if (!blk) return;
+        const st = estadoAgendaBloque(blk);
+        st.month += Number(b);
+        if (st.month < 0) { st.month = 11; st.year--; }
+        else if (st.month > 11) { st.month = 0; st.year++; }
+        renderCanvas();
+    }
+    else if (act === 'ag-day') {
+        e.stopPropagation();
+        const blk = proyecto?.blocks.find(x => x.id === a);
+        if (!blk) return;
+        const st = estadoAgendaBloque(blk);
+        st.date = b;
+        st.slot = '';
+        renderCanvas();
+    }
+    else if (act === 'ag-slot') {
+        e.stopPropagation();
+        const blk = proyecto?.blocks.find(x => x.id === a);
+        if (!blk) return;
+        const st = estadoAgendaBloque(blk);
+        st.slot = b;
+        renderCanvas();
+    }
+    else if (act === 'ag-book' || act === 'ag-wa') {
+        e.stopPropagation();
+        const blk = proyecto?.blocks.find(x => x.id === a);
+        if (!blk) return;
+        const st = estadoAgendaBloque(blk);
+        if (!st.slot) { alert('Selecciona primero un horario disponible.'); return; }
+        const nombre = (document.getElementById(`ag-name-${a}`)?.value || '').trim() || 'Cliente';
+        const contacto = (document.getElementById(`ag-contact-${a}`)?.value || '').trim();
+        const servicio = document.getElementById(`ag-srv-${a}`)?.value || 'Cita';
+        if (!Array.isArray(blk.bookings)) blk.bookings = [];
+        blk.bookings.push({ date: st.date, slot: st.slot, name: nombre, contact: contacto, service: servicio });
+        if (act === 'ag-wa' && blk.whatsappPhone) {
+            const tel = String(blk.whatsappPhone).replace(/\D/g, '');
+            const txt = `Hola, quiero confirmar mi cita:\n• Fecha: ${st.date} ${st.slot}\n• Servicio: ${servicio}\n• Nombre: ${nombre}${contacto ? `\n• Contacto: ${contacto}` : ''}`;
+            window.open(`https://wa.me/${tel}?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
+        }
+        st.slot = '';
+        renderCanvas();
+        renderInspector();
+    }
+    else if (act === 'ag-cancel') {
+        e.stopPropagation();
+        const blk = proyecto?.blocks.find(x => x.id === a);
+        if (blk && Array.isArray(blk.bookings)) {
+            blk.bookings.splice(Number(b), 1);
+            renderCanvas();
+            renderInspector();
+        }
+    }
+    else if (act === 'ag-clear') {
+        const blk = proyecto?.blocks.find(x => x.id === a);
+        if (blk) {
+            blk.bookings = [];
+            renderCanvas();
+            renderInspector();
+        }
     }
     else if (act === 'burger-style') {
         const cur = obtenerBloqueActual();
