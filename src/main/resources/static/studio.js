@@ -634,6 +634,7 @@ function asegurarEstilos(b) {
         if (b.mobileMenu == null) b.mobileMenu = true;
         if (!b.mobileMenuStyle) b.mobileMenuStyle = 'menu';
         if (!b.mobileMenuPos) b.mobileMenuPos = 'right';
+        if (!b.navShape) b.navShape = 'classic';
     }
     return b;
 }
@@ -1348,9 +1349,18 @@ function agregarBloque(tipo) {
 }
 
 function seleccionarBloque(id) {
+    const cambioBloque = bloqueSeleccionadoId !== id;
     bloqueSeleccionadoId = id;
     objetoSeleccionado = null;
     liveCodeContext = 'block';
+    const blk = proyecto?.blocks.find(x => x.id === id);
+    if (cambioBloque && (blk?.type === 'navbar' || pestanaInspector === 'formas')) {
+        pestanaInspector = 'texto';
+    }
+    const accProp = document.getElementById('inspector-bloque')?.closest('.sidebar-acc');
+    if (accProp && !accProp.classList.contains('is-open')) {
+        accProp.classList.add('is-open');
+    }
     renderCanvas();
     renderInspector();
 }
@@ -2590,7 +2600,8 @@ function renderBloqueHTML(b, conAnimacion = false) {
     }
 
     if (b.type === 'navbar') {
-        const linksHtml = (b.links || []).map(l => `<a class="st-nav-link" href="${escHtml(l.href)}" data-st-prevent="1" style="color:${blkMuted}; text-decoration:none; font-weight:600; font-size:0.88rem; transition:font-size 0.2s ease;">${escHtml(l.label)}</a>`).join('');
+        const navShape = b.navShape || 'classic';
+        const linksHtml = (b.links || []).map((l, idx) => `<a class="st-nav-link ${esObjetoSeleccionado(b.id, 'navlink', idx) ? 'st-obj-selected' : ''}" href="${escHtml(l.href)}" data-st-prevent="1" data-st-click="select-obj" data-a="${b.id}" data-b="navlink" data-c="${idx}" title="Clic para editar este enlace" style="color:${blkMuted}; text-decoration:none; font-weight:600; font-size:0.88rem; transition:font-size 0.2s ease;">${escHtml(l.label)}</a>`).join('');
         const drawerLinksHtml = (b.links || []).map(l => `<a class="st-nav-drawer-link" href="${escHtml(l.href)}" data-st-prevent="1" style="color:${blkText};">${escHtml(l.label)}</a>`).join('');
         const logoH = Number(b.logoHeight || 36);
         const logoHtml = b.logoImage
@@ -2598,8 +2609,8 @@ function renderBloqueHTML(b, conAnimacion = false) {
             : '';
         const brandTxt = b.brand !== undefined ? b.brand : siteName;
         const brandHtml = brandTxt
-            ? `<strong class="st-nav-brand" style="font-size:1.12rem; color:${blkText}; transition:font-size 0.2s ease;">${escHtml(brandTxt)}</strong>`
-            : (!b.logoImage ? `<strong class="st-nav-brand" style="font-size:1.12rem; color:${blkText}; transition:font-size 0.2s ease;">${escHtml(siteName)}</strong>` : '');
+            ? `<strong class="st-nav-brand ${esObjetoSeleccionado(b.id, 'field', 'brand') ? 'st-obj-selected' : ''}" data-st-click="select-field" data-a="${b.id}" data-b="brand" title="Clic para editar el nombre/marca" style="font-size:1.12rem; color:${blkText}; cursor:pointer; transition:font-size 0.2s ease;">${escHtml(brandTxt)}</strong>`
+            : (!b.logoImage ? `<strong class="st-nav-brand" data-st-click="select-field" data-a="${b.id}" data-b="brand" style="font-size:1.12rem; color:${blkText}; cursor:pointer; transition:font-size 0.2s ease;">${escHtml(siteName)}</strong>` : '');
         const ctaInner = renderContenidoBoton(b.ctaText, b.btnIcon, b.btnIconPos || 'left', Math.max(15, Number(b.btnSize || 15)));
         const ctaBtnHtml = b.ctaText
             ? `<span class="studio-btn-wrap"><a href="${escHtml(b.ctaHref)}" data-st-prevent="1" style="${estiloBotonBloque(b)}">${ctaInner}</a><span class="st-handle st-handle-se" title="Cambiar tamaño del botón" data-st-down="resize-btn" data-a="${b.id}"></span></span>`
@@ -2610,15 +2621,35 @@ function renderBloqueHTML(b, conAnimacion = false) {
             ? `<button type="button" class="st-nav-burger-btn" data-st-click="toggle-nav-drawer" data-a="${b.id}" aria-label="Abrir o cerrar menú móvil" aria-expanded="${drawerAbierto ? 'true' : 'false'}" title="Probar menú móvil">${renderIconoSvg(burgerIconId, 20)}</button>`
             : '';
         const esIzq = b.mobileMenuPos === 'left';
+        const navBgBase = b.customBg || '#090612';
+        let navShapeStyle = `background:${navBgBase}; border-bottom:2px solid ${blkAccent};`;
+        let wrapStyle = '';
+        let rowStyle = 'display:flex; justify-content:space-between; align-items:center; gap:1rem; width:100%;';
+        if (navShape === 'floating-pill') {
+            wrapStyle = `padding:0.75rem 1.1rem; background:transparent;`;
+            navShapeStyle = `background:${navBgBase}; border:1.5px solid ${blkAccent}; border-radius:999px; max-width:${mw}; margin:0 auto; box-shadow:0 12px 30px rgba(0,0,0,0.38);`;
+        } else if (navShape === 'floating-card') {
+            wrapStyle = `padding:0.75rem 1.1rem; background:transparent;`;
+            navShapeStyle = `background:${navBgBase}; border:1px solid rgba(150,186,0,0.35); border-radius:16px; max-width:${mw}; margin:0 auto; box-shadow:0 10px 26px rgba(0,0,0,0.34);`;
+        } else if (navShape === 'centered') {
+            navShapeStyle = `background:${navBgBase}; border-bottom:2px solid ${blkAccent};`;
+            rowStyle = 'display:flex; flex-direction:column; justify-content:center; align-items:center; gap:0.65rem; width:100%;';
+        } else if (navShape === 'glass') {
+            wrapStyle = `padding:0.65rem 1rem; background:transparent;`;
+            navShapeStyle = `background:color-mix(in srgb, ${navBgBase} 58%, transparent); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,0.18); border-radius:14px; max-width:${mw}; margin:0 auto; box-shadow:0 10px 28px rgba(0,0,0,0.28);`;
+        } else if (navShape === 'minimal') {
+            navShapeStyle = `background:transparent; border-bottom:1px solid rgba(150,186,0,0.22);`;
+        }
         return `
-            <nav class="st-nav-block ${animClass}" data-automin="${b.autoMinimize ? '1' : '0'}" data-mobile-menu="${b.mobileMenu ? '1' : '0'}" style="background:${b.customBg || '#090612'}; color:${blkText}; padding:${b.paddingY}px 1.6rem; border-bottom:2px solid ${blkAccent};">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; width:100%;">
+            <div style="${wrapStyle}">
+            <nav class="st-nav-block st-nav-shape-${escHtml(navShape)} ${animClass}" data-automin="${b.autoMinimize ? '1' : '0'}" data-mobile-menu="${b.mobileMenu ? '1' : '0'}" style="color:${blkText}; padding:${b.paddingY}px 1.6rem; ${navShapeStyle}">
+                <div style="${rowStyle}">
                     <div style="display:flex; align-items:center; gap:0.65rem;">
                         ${esIzq ? burgerBtnHtml : ''}
                         ${logoHtml}
                         ${brandHtml}
                     </div>
-                    <div class="st-nav-desktop-links" style="display:flex; align-items:center; gap:1.1rem; flex-wrap:wrap;">
+                    <div class="st-nav-desktop-links" style="display:flex; align-items:center; gap:1.1rem; flex-wrap:wrap; justify-content:center;">
                         ${linksHtml}
                         ${ctaBtnHtml}
                     </div>
@@ -2630,6 +2661,7 @@ function renderBloqueHTML(b, conAnimacion = false) {
                     ${b.ctaText ? `<a href="${escHtml(b.ctaHref)}" data-st-prevent="1" style="${estiloBotonBloque(b)} width:100%; margin-top:0.25rem;">${ctaInner}</a>` : ''}
                 </div>` : ''}
             </nav>
+            </div>
         `;
     }
 
@@ -4651,14 +4683,28 @@ function renderInspector() {
             ${elemsHtml}
         `;
     } else if (b.type === 'navbar') {
+        const navShapeCur = b.navShape || 'classic';
         const linksHtml = (b.links || []).map((l, i) => `
-            <div class="item-editor-box">
+            <div class="item-editor-box${esObjetoSeleccionado(b.id, 'navlink', i) ? ' is-focused-obj' : ''}">
                 <div class="field-group"><label>Enlace #${i + 1}</label><input type="text" value="${escHtml(l.label)}" data-st-input="navlink-field" data-a="${i}" data-b="label"></div>
                 <div class="field-group"><label>Destino (ej. #contacto)</label><input type="text" value="${escHtml(l.href)}" data-st-input="navlink-field" data-a="${i}" data-b="href"></div>
                 <button type="button" class="st-btn st-btn-danger" style="padding:0.24rem 0.55rem; font-size:0.72rem;" data-st-click="del-navlink" data-a="${i}">Quitar enlace</button>
             </div>
         `).join('');
         contenidoHtml = `
+            <div class="item-editor-box" style="margin-bottom:0.75rem;">
+                <strong style="display:block; font-size:0.76rem; color:var(--st-lime); margin-bottom:0.45rem;">Forma / Estilo de la Barra</strong>
+                <div class="field-group" style="margin-bottom:0;">
+                    <select data-st-change="blk-field" data-a="navShape">
+                        <option value="classic" ${navShapeCur === 'classic' ? 'selected' : ''}>1. Clásica (Ancho completo)</option>
+                        <option value="floating-pill" ${navShapeCur === 'floating-pill' ? 'selected' : ''}>2. Cápsula Flotante (Pill redondeada)</option>
+                        <option value="floating-card" ${navShapeCur === 'floating-card' ? 'selected' : ''}>3. Tarjeta Flotante (Esquinas suaves)</option>
+                        <option value="centered" ${navShapeCur === 'centered' ? 'selected' : ''}>4. Logo Centrado (Editorial 2 filas)</option>
+                        <option value="glass" ${navShapeCur === 'glass' ? 'selected' : ''}>5. Cristal Translúcido (Glassmorphism)</option>
+                        <option value="minimal" ${navShapeCur === 'minimal' ? 'selected' : ''}>6. Minimalista (Fondo transparente)</option>
+                    </select>
+                </div>
+            </div>
             <div class="item-editor-box">
                 <strong style="display:block; font-size:0.76rem; color:var(--st-lime); margin-bottom:0.45rem;">Logotipo (PNG / SVG / JPG)</strong>
                 <div class="field-group" style="margin-bottom:0.45rem;">
@@ -5367,6 +5413,7 @@ function generarArchivosProyecto(stack) {
                 return `<section class="section ${anim}" style="position:relative;overflow:hidden;background:${b.customBg || proyecto.bg};${minHExp}padding:${pad};max-width:${b.maxWidth}px">${capaImg}${capaFormasExp}${inner}</section>`;
             }
             if (b.type === 'navbar') {
+                const navSh = b.navShape || 'classic';
                 const logoExp = b.logoImage ? `<img src="${escHtml(b.logoImage)}" alt="${escHtml(b.brand || proyecto.siteName)}" style="height:${Number(b.logoHeight || 36)}px;width:auto;object-fit:contain;display:block">` : '';
                 const brandExp = (b.brand || (!b.logoImage ? proyecto.siteName : '')) ? `<strong>${escHtml(b.brand || proyecto.siteName)}</strong>` : '';
                 const ctaInnerExp = renderContenidoBoton(b.ctaText, b.btnIcon, b.btnIconPos || 'left', Math.max(15, Number(b.btnSize || 15)));
@@ -5376,7 +5423,15 @@ function generarArchivosProyecto(stack) {
                 const drawerExp = b.mobileMenu
                     ? `<div class="site-nav-drawer">${(b.links || []).map(l => `<a class="drawer-link" href="${escHtml(l.href)}">${escHtml(l.label)}</a>`).join('')}${b.ctaText ? `<a style="${estiloBotonBloque(b)}width:100%" href="${escHtml(b.ctaHref)}">${ctaInnerExp}</a>` : ''}</div>`
                     : '';
-                return `<nav class="site-nav ${anim}" data-automin="${b.autoMinimize ? '1' : '0'}" data-mobile-menu="${b.mobileMenu ? '1' : '0'}" style="position:sticky;top:0;z-index:30;background:${b.customBg || '#090612'};color:${b.textColor || '#f8fafc'};padding:${b.paddingY}px 1.6rem;border-bottom:2px solid ${b.borderColor || 'var(--accent)'};transition:padding 0.25s ease"><div class="site-nav-row"><div style="display:flex;align-items:center;gap:0.65rem">${esIzq ? burgerBtnExp : ''}${logoExp}${brandExp}</div><div class="site-nav-links">${(b.links || []).map(l => `<a href="${escHtml(l.href)}" style="color:${b.mutedColor || 'var(--muted)'};text-decoration:none;font-weight:600">${escHtml(l.label)}</a>`).join('')}${b.ctaText ? `<a style="${estiloBotonBloque(b)}" href="${escHtml(b.ctaHref)}">${ctaInnerExp}</a>` : ''}</div>${!esIzq ? burgerBtnExp : ''}</div>${drawerExp}</nav>`;
+                const navBg = b.customBg || '#090612';
+                let shCss = `background:${navBg};border-bottom:2px solid ${b.borderColor || 'var(--accent)'};`;
+                let rowExtra = '';
+                if (navSh === 'floating-pill') shCss = `background:${navBg};border:1.5px solid ${b.borderColor || 'var(--accent)'};border-radius:999px;max-width:${b.maxWidth}px;margin:0.75rem auto;box-shadow:0 12px 30px rgba(0,0,0,0.38);`;
+                else if (navSh === 'floating-card') shCss = `background:${navBg};border:1px solid rgba(150,186,0,0.35);border-radius:16px;max-width:${b.maxWidth}px;margin:0.75rem auto;box-shadow:0 10px 26px rgba(0,0,0,0.34);`;
+                else if (navSh === 'centered') rowExtra = 'flex-direction:column;justify-content:center;gap:0.65rem;';
+                else if (navSh === 'glass') shCss = `background:color-mix(in srgb, ${navBg} 58%, transparent);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,0.18);border-radius:14px;max-width:${b.maxWidth}px;margin:0.65rem auto;`;
+                else if (navSh === 'minimal') shCss = `background:transparent;border-bottom:1px solid rgba(150,186,0,0.22);`;
+                return `<nav class="site-nav ${anim}" data-automin="${b.autoMinimize ? '1' : '0'}" data-mobile-menu="${b.mobileMenu ? '1' : '0'}" style="position:sticky;top:0;z-index:30;color:${b.textColor || '#f8fafc'};padding:${b.paddingY}px 1.6rem;${shCss}transition:padding 0.25s ease"><div class="site-nav-row" style="${rowExtra}"><div style="display:flex;align-items:center;gap:0.65rem">${esIzq ? burgerBtnExp : ''}${logoExp}${brandExp}</div><div class="site-nav-links">${(b.links || []).map(l => `<a href="${escHtml(l.href)}" style="color:${b.mutedColor || 'var(--muted)'};text-decoration:none;font-weight:600">${escHtml(l.label)}</a>`).join('')}${b.ctaText ? `<a style="${estiloBotonBloque(b)}" href="${escHtml(b.ctaHref)}">${ctaInnerExp}</a>` : ''}</div>${!esIzq ? burgerBtnExp : ''}</div>${drawerExp}</nav>`;
             }
             if (b.type === 'hero') {
                 const heroInnerExp = renderContenidoBoton(b.ctaText, b.btnIcon, b.btnIconPos || 'left', Math.max(15, Number(b.btnSize || 15)));
