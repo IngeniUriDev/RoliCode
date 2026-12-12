@@ -231,6 +231,169 @@ function alternarDrawerNavbarPreview(blockId, evento) {
 let historialRedo = [];
 let ultimoSnapshotJson = '';
 let contadorId = 1;
+let mediaPickerDestino = null; // { tipo: 'nav-logo'|'blk-img'|'item-img'|'slide-img'|'shape-img'|'free-img', idx: number }
+
+function hashTextoRapido(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+    }
+    return `${str.length}-${(h >>> 0).toString(16)}`;
+}
+
+function asegurarBibliotecaMedios() {
+    if (!proyecto) return {};
+    if (!proyecto.media || typeof proyecto.media !== 'object') {
+        proyecto.media = {};
+    }
+    return proyecto.media;
+}
+
+function registrarMediaEnProyecto(dataUrl, nombreSugerido = 'imagen') {
+    if (!dataUrl || typeof dataUrl !== 'string') return '';
+    if (!dataUrl.startsWith('data:')) return dataUrl;
+    const media = asegurarBibliotecaMedios();
+    const hash = hashTextoRapido(dataUrl);
+    for (const [id, item] of Object.entries(media)) {
+        if (item && item.hash === hash && item.dataUrl === dataUrl) {
+            return `media://${id}`;
+        }
+    }
+    let n = Object.keys(media).length + 1;
+    while (media[`m-${n}`]) n++;
+    const id = `m-${n}`;
+    const sizeKb = Math.max(1, Math.round((dataUrl.length * 0.75) / 1024));
+    const limpio = String(nombreSugerido || `imagen-${n}`).replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 40);
+    media[id] = { name: limpio, dataUrl, hash, sizeKb };
+    return `media://${id}`;
+}
+
+function resolverMediaUrl(src) {
+    if (!src || typeof src !== 'string') return '';
+    if (src.startsWith('media://')) {
+        const id = src.slice(8);
+        return proyecto?.media?.[id]?.dataUrl || '';
+    }
+    return src;
+}
+
+function dataUrlABytesYExt(dataUrl) {
+    const m = String(dataUrl || '').match(/^data:image\/([a-zA-Z0-9+.-]+)(;base64)?,([\s\S]*)$/);
+    if (!m) return null;
+    let ext = m[1].toLowerCase();
+    if (ext === 'jpeg') ext = 'jpg';
+    if (ext.includes('svg')) ext = 'svg';
+    const esB64 = !!m[2];
+    const payload = m[3];
+    if (esB64) {
+        const bin = atob(payload);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return { bytes, ext };
+    }
+    return { bytes: new TextEncoder().encode(decodeURIComponent(payload)), ext };
+}
+
+function abrirModalMedios(destino = null) {
+    mediaPickerDestino = destino;
+    const tit = document.getElementById('media-modal-title');
+    const desc = document.getElementById('media-modal-desc');
+    if (tit) tit.textContent = destino ? 'Elegir Imagen / SVG de tu Biblioteca' : 'Biblioteca de Medios del Proyecto';
+    if (desc) desc.textContent = destino
+        ? 'Haz clic en cualquier imagen ya guardada para reutilizarla sin gastar memoria adicional, o sube una nueva.'
+        : 'Cada imagen o SVG se guarda una sola vez (deduplicación automática) para ahorrar memoria y reutilizarla en cualquier bloque.';
+    document.getElementById('modal-media')?.classList.remove('hidden');
+    renderBibliotecaMedios();
+}
+
+function cerrarModalMedios() {
+    mediaPickerDestino = null;
+    document.getElementById('modal-media')?.classList.add('hidden');
+}
+
+function renderBibliotecaMedios() {
+    const grid = document.getElementById('media-library-grid');
+    const badge = document.getElementById('media-stats-badge');
+    if (!grid) return;
+    const media = asegurarBibliotecaMedios();
+    const entries = Object.entries(media);
+    const totalKb = entries.reduce((acc, [, it]) => acc + Number(it?.sizeKb || 0), 0);
+    if (badge) badge.textContent = `${entries.length} ${entries.length === 1 ? 'archivo' : 'archivos'} • ${totalKb} KB`;
+
+    if (!entries.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1; padding:1.6rem; text-align:center; color:var(--st-muted); font-size:0.84rem; border:1px dashed var(--st-border); border-radius:10px;">Aún no has subido imágenes o SVG a este proyecto. Sube una arriba o desde cualquier bloque y aparecerá aquí automáticamente.</div>`;
+        return;
+    }
+
+    const modoPicker = !!mediaPickerDestino;
+    grid.innerHTML = entries.map(([id, it]) => `
+        <div class="media-lib-card">
+            <img class="media-lib-thumb" src="${escHtml(it.dataUrl)}" alt="${escHtml(it.name)}" ${modoPicker ? `data-st-click="choose-media" data-a="${escHtml(id)}" title="Clic para usar esta imagen"` : ''}>
+            <div class="media-lib-meta">
+                <span class="media-lib-name" title="${escHtml(it.name)}">${escHtml(it.name)}</span>
+                <div class="media-lib-actions">
+                    <small style="font-size:0.68rem; color:var(--st-muted);">${Number(it.sizeKb || 1)} KB</small>
+                    <div style="display:flex; gap:0.25rem;">
+                        ${modoPicker ? `<button type="button" class="st-btn st-btn-lime" style="padding:0.18rem 0.45rem; font-size:0.68rem;" data-st-click="choose-media" data-a="${escHtml(id)}">Usar</button>` : ''}
+                        <button type="button" class="st-btn st-btn-danger" style="padding:0.18rem 0.4rem; font-size:0.68rem;" data-st-click="del-media" data-a="${escHtml(id)}" title="Eliminar de la biblioteca">✕</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function seleccionarDeBiblioteca(mediaId) {
+    if (!mediaPickerDestino || !proyecto?.media?.[mediaId]) return;
+    const ref = `media://${mediaId}`;
+    const { tipo, idx } = mediaPickerDestino;
+    if (tipo === 'nav-logo') actualizarCampoBloque('logoImage', ref);
+    else if (tipo === 'blk-img') actualizarCampoBloque('image', ref);
+    else if (tipo === 'item-img') actualizarItemBloque(idx, 'image', ref);
+    else if (tipo === 'shape-img') actualizarFormaBloque(idx, 'image', ref);
+    else if (tipo === 'free-img') actualizarElementoLibre(idx, 'src', ref);
+    else if (tipo === 'slide-img') {
+        const cur = obtenerBloqueActual();
+        if (cur?.slides?.[idx]) {
+            cur.slides[idx].image = ref;
+            renderCanvas();
+        }
+    }
+    renderInspector();
+    cerrarModalMedios();
+}
+
+function eliminarDeBiblioteca(mediaId) {
+    const media = asegurarBibliotecaMedios();
+    delete media[mediaId];
+    guardarEstadoHistorial();
+    renderBibliotecaMedios();
+    renderCanvas();
+    renderInspector();
+}
+
+function subirAMediaBiblioteca(input) {
+    const file = input?.files?.[0];
+    if (!file) return;
+    const finalizar = (dataUrl) => {
+        const ref = registrarMediaEnProyecto(dataUrl, file.name);
+        guardarEstadoHistorial();
+        if (mediaPickerDestino && ref.startsWith('media://')) {
+            seleccionarDeBiblioteca(ref.slice(8));
+        } else {
+            renderBibliotecaMedios();
+        }
+    };
+    if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
+        const reader = new FileReader();
+        reader.onload = () => finalizar(reader.result);
+        reader.readAsDataURL(file);
+    } else {
+        comprimirImagenConWebp(file, true, finalizar);
+    }
+    input.value = '';
+}
 
 const KEY_DRAFT_LOCAL = 'rolicode_studio_draft_v1';
 const KEY_CHECKPOINTS_LOCAL = 'rolicode_studio_checkpoints_v1';
@@ -2149,14 +2312,14 @@ function subirImagenForma(idx, input) {
     if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
         const reader = new FileReader();
         reader.onload = () => {
-            actualizarFormaBloque(idx, 'image', reader.result);
+            actualizarFormaBloque(idx, 'image', registrarMediaEnProyecto(reader.result, file.name));
             renderInspector();
         };
         reader.readAsDataURL(file);
         return;
     }
     comprimirImagenConWebp(file, sh.autoWebp !== false, dataUrl => {
-        actualizarFormaBloque(idx, 'image', dataUrl);
+        actualizarFormaBloque(idx, 'image', registrarMediaEnProyecto(dataUrl, file.name));
         renderInspector();
     });
 }
@@ -2170,7 +2333,7 @@ function aplicarSvgPegadoForma(idx) {
     }
     const limpio = raw.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son[a-z]+\s*=\s*(['"]).*?\1/gi, '');
     const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(limpio);
-    actualizarFormaBloque(idx, 'image', dataUrl);
+    actualizarFormaBloque(idx, 'image', registrarMediaEnProyecto(dataUrl, `vector-${idx + 1}.svg`));
     renderInspector();
 }
 
@@ -2183,7 +2346,7 @@ function subirImagenBloque(input) {
     const file = input.files?.[0];
     if (!file) return;
     comprimirImagenADataUrl(file, dataUrl => {
-        actualizarCampoBloque('image', dataUrl);
+        actualizarCampoBloque('image', registrarMediaEnProyecto(dataUrl, file.name));
         renderInspector();
     });
 }
@@ -2192,7 +2355,7 @@ function subirImagenItem(indice, input) {
     const file = input.files?.[0];
     if (!file) return;
     comprimirImagenADataUrl(file, dataUrl => {
-        actualizarItemBloque(indice, 'image', dataUrl);
+        actualizarItemBloque(indice, 'image', registrarMediaEnProyecto(dataUrl, file.name));
         renderInspector();
     });
 }
@@ -2241,7 +2404,7 @@ function subirLogoNavbar(input) {
     const file = input.files?.[0];
     if (!file) return;
     comprimirLogoConTransparencia(file, dataUrl => {
-        actualizarCampoBloque('logoImage', dataUrl);
+        actualizarCampoBloque('logoImage', registrarMediaEnProyecto(dataUrl, file.name));
         renderInspector();
     });
 }
@@ -2300,13 +2463,14 @@ function claseAnimacion(anim) {
 
 function renderCapaImagenBloque(b, esPreview = true) {
     if (!b.image) return '';
+    const imgSrcRes = esPreview ? resolverMediaUrl(b.image) : b.image;
     const op = (Number(b.imgOpacity ?? 100) / 100).toFixed(2);
     const sr = atributosScrollReveal(b.imgReveal, b.imgDelay);
     const selCls = esPreview && esObjetoSeleccionado(b.id, 'capa-img', 0) ? ' st-obj-selected' : '';
     const dragAttr = esPreview ? ` class="studio-free-img ${sr.cls}${selCls}" title="Arrastra para mover la imagen" data-st-down="drag-img" data-a="${b.id}"${sr.attrs}` : (sr.cls ? ` class="${sr.cls}"${sr.attrs}` : '');
 
     if (b.imgLayer === 'background') {
-        return `<img src="${escHtml(b.image)}" alt=""${dragAttr} style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:${b.imgX}% ${b.imgY}%; opacity:${op}; z-index:0; pointer-events:${esPreview ? 'auto' : 'none'}; ${sr.style}">`;
+        return `<img src="${escHtml(imgSrcRes)}" alt=""${dragAttr} style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:${b.imgX}% ${b.imgY}%; opacity:${op}; z-index:0; pointer-events:${esPreview ? 'auto' : 'none'}; ${sr.style}">`;
     }
 
     const zIndex = b.imgLayer === 'behind' ? 1 : 6;
@@ -2314,9 +2478,9 @@ function renderCapaImagenBloque(b, esPreview = true) {
     const imgRot = Number(b.imgRotate || 0);
     const rotTf = imgRot ? `translate(-50%, -50%) rotate(${imgRot}deg)` : 'translate(-50%, -50%)';
     if (esPreview) {
-        return `<div class="studio-img-wrap ${sr.cls}${selCls}"${sr.attrs} title="Clic para seleccionar • Arrastra para mover • Esquina verde para escalar" data-st-down="drag-img" data-a="${b.id}" style="position:absolute; left:${b.imgX}%; top:${b.imgY}%; transform:${rotTf}; width:${b.imgScale}%; opacity:${op}; z-index:${zIndex}; ${sr.style}"><img src="${escHtml(b.image)}" alt="" style="border-radius:${rad};">${renderTiradorRotacionHtml(b.id, 'capa-img', 0)}<span class="st-handle st-handle-se" title="Escalar proporcionalmente" data-st-down="resize-capa-img" data-a="${b.id}"></span></div>`;
+        return `<div class="studio-img-wrap ${sr.cls}${selCls}"${sr.attrs} title="Clic para seleccionar • Arrastra para mover • Esquina verde para escalar" data-st-down="drag-img" data-a="${b.id}" style="position:absolute; left:${b.imgX}%; top:${b.imgY}%; transform:${rotTf}; width:${b.imgScale}%; opacity:${op}; z-index:${zIndex}; ${sr.style}"><img src="${escHtml(imgSrcRes)}" alt="" style="border-radius:${rad};">${renderTiradorRotacionHtml(b.id, 'capa-img', 0)}<span class="st-handle st-handle-se" title="Escalar proporcionalmente" data-st-down="resize-capa-img" data-a="${b.id}"></span></div>`;
     }
-    return `<img src="${escHtml(b.image)}" alt=""${sr.cls ? ` class="${sr.cls}"${sr.attrs}` : ''} style="position:absolute; left:${b.imgX}%; top:${b.imgY}%; transform:${rotTf}; width:${b.imgScale}%; height:auto; border-radius:${rad}; opacity:${op}; z-index:${zIndex}; ${sr.style}">`;
+    return `<img src="${escHtml(imgSrcRes)}" alt=""${sr.cls ? ` class="${sr.cls}"${sr.attrs}` : ''} style="position:absolute; left:${b.imgX}%; top:${b.imgY}%; transform:${rotTf}; width:${b.imgScale}%; height:auto; border-radius:${rad}; opacity:${op}; z-index:${zIndex}; ${sr.style}">`;
 }
 
 function sanitizarIdHtml(str) {
@@ -2459,8 +2623,9 @@ function renderFormasBloque(b, esPreview = true) {
         const justify = align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center';
         const imgFit = sh.imageFit === 'contain' ? 'contain' : 'cover';
         const overlayPct = Math.max(0, Math.min(80, Number(sh.imageOverlay ?? (sh.shape === 'image' ? 0 : 25))));
-        const imgBgHtml = sh.image
-            ? `<img src="${escHtml(sh.image)}" alt="" style="position:absolute; inset:0; width:100%; height:100%; object-fit:${imgFit}; pointer-events:none; user-select:none; z-index:0;">${overlayPct > 0 ? `<span style="position:absolute; inset:0; background:rgba(0,0,0,${(overlayPct / 100).toFixed(2)}); pointer-events:none; z-index:1;"></span>` : ''}`
+        const imgBgSrc = sh.image ? (esPreview ? resolverMediaUrl(sh.image) : sh.image) : '';
+        const imgBgHtml = imgBgSrc
+            ? `<img src="${escHtml(imgBgSrc)}" alt="" style="position:absolute; inset:0; width:100%; height:100%; object-fit:${imgFit}; pointer-events:none; user-select:none; z-index:0;">${overlayPct > 0 ? `<span style="position:absolute; inset:0; background:rgba(0,0,0,${(overlayPct / 100).toFixed(2)}); pointer-events:none; z-index:1;"></span>` : ''}`
             : (sh.shape === 'image' && esPreview ? `<span style="font-size:0.74rem; color:#96BA00; font-weight:700; text-align:center; pointer-events:none;">Sube SVG / Imagen</span>` : '');
         const lightLayerHtml = fx.matOverlay
             ? `<span style="position:absolute; inset:0; background:${fx.matOverlay}; pointer-events:none; z-index:2;"></span>`
@@ -2584,8 +2749,9 @@ function renderBloqueHTML(b, conAnimacion = false) {
                     return `<${tag} ${drag}${hrefAttr} aria-label="${escHtml(el.label || 'Icono')}" style="${pos} display:inline-flex; align-items:center; justify-content:center; padding:${padIc}px; background:${bgIc}; color:${el.color || '#ffffff'}; border:${borderIc}; border-radius:${radIc}%; text-decoration:none; line-height:1; ${sr.style}">${svgIc}${rotHandle}</${tag}>`;
                 }
                 if (el.kind === 'image') {
-                    return el.src
-                        ? `<div class="studio-img-wrap ${sr.cls}${selCls}"${sr.attrs}${smAttr} title="Clic para seleccionar • Arrastra para mover • Esquina verde para escalar" data-st-down="drag-free" data-a="${b.id}" data-b="${idx}" style="${pos} width:${Number(el.width || 220)}px; max-width:92%; ${sr.style}"><img src="${escHtml(el.src)}" alt="" style="border-radius:${rad};">${rotHandle}<span class="st-handle st-handle-se" title="Escalar proporcionalmente" data-st-down="resize-free" data-a="${b.id}" data-b="${idx}" data-c="se"></span></div>`
+                    const freeImgSrc = resolverMediaUrl(el.src);
+                    return freeImgSrc
+                        ? `<div class="studio-img-wrap ${sr.cls}${selCls}"${sr.attrs}${smAttr} title="Clic para seleccionar • Arrastra para mover • Esquina verde para escalar" data-st-down="drag-free" data-a="${b.id}" data-b="${idx}" style="${pos} width:${Number(el.width || 220)}px; max-width:92%; ${sr.style}"><img src="${escHtml(freeImgSrc)}" alt="" style="border-radius:${rad};">${rotHandle}<span class="st-handle st-handle-se" title="Escalar proporcionalmente" data-st-down="resize-free" data-a="${b.id}" data-b="${idx}" data-c="se"></span></div>`
                         : `<div ${drag} style="${pos} padding:0.7rem 1rem; border:1px dashed ${blkAccent}; border-radius:${rad}; color:${blkMuted}; font-size:0.8rem; ${sr.style}">Sube una imagen en el panel derecho</div>`;
                 }
                 return '';
@@ -2604,8 +2770,9 @@ function renderBloqueHTML(b, conAnimacion = false) {
         const linksHtml = (b.links || []).map((l, idx) => `<a class="st-nav-link ${esObjetoSeleccionado(b.id, 'navlink', idx) ? 'st-obj-selected' : ''}" href="${escHtml(l.href)}" data-st-prevent="1" data-st-click="select-obj" data-a="${b.id}" data-b="navlink" data-c="${idx}" title="Clic para editar este enlace" style="color:${blkMuted}; text-decoration:none; font-weight:600; font-size:0.88rem; transition:font-size 0.2s ease;">${escHtml(l.label)}</a>`).join('');
         const drawerLinksHtml = (b.links || []).map(l => `<a class="st-nav-drawer-link" href="${escHtml(l.href)}" data-st-prevent="1" style="color:${blkText};">${escHtml(l.label)}</a>`).join('');
         const logoH = Number(b.logoHeight || 36);
-        const logoHtml = b.logoImage
-            ? `<img class="st-nav-logo" src="${escHtml(b.logoImage)}" alt="${escHtml(b.brand || siteName)}" style="height:${logoH}px; width:auto; object-fit:contain; display:block; transition:max-height 0.2s ease, height 0.2s ease;">`
+        const navLogoRes = resolverMediaUrl(b.logoImage);
+        const logoHtml = navLogoRes
+            ? `<img class="st-nav-logo" src="${escHtml(navLogoRes)}" alt="${escHtml(b.brand || siteName)}" style="height:${logoH}px; width:auto; object-fit:contain; display:block; transition:max-height 0.2s ease, height 0.2s ease;">`
             : '';
         const brandTxt = b.brand !== undefined ? b.brand : siteName;
         const brandHtml = brandTxt
@@ -2739,7 +2906,7 @@ function renderBloqueHTML(b, conAnimacion = false) {
             const tf = (it.offsetX || it.offsetY) ? `transform:translate3d(${Number(it.offsetX || 0)}px, ${Number(it.offsetY || 0)}px, 0);` : '';
             return `
             <div class="st-selectable-card${selCls}" data-st-down="drag-card-box" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" title="Arrastra para mover • Clic para editar • Tiradores verdes para cambiar tamaño" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-top:3px solid ${blkAccent}; border-radius:${rad}; overflow:visible; text-align:left; ${mh} ${tf}">
-                ${it.image ? `<div class="studio-card-img-wrap" style="border-radius:${rad} ${rad} 0 0; overflow:hidden;"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 145)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño de imagen sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>` : ''}
+                ${it.image ? `<div class="studio-card-img-wrap" style="border-radius:${rad} ${rad} 0 0; overflow:hidden;"><img src="${escHtml(resolverMediaUrl(it.image))}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 145)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño de imagen sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>` : ''}
                 <div style="padding:1.2rem;">
                     <h3 style="color:${blkText}; font-size:1.05rem; margin-bottom:0.45rem;">${escHtml(it.title)}</h3>
                     <p style="color:${blkMuted}; font-size:0.88rem; line-height:1.5; margin:0;">${escHtml(it.desc)}</p>
@@ -2768,7 +2935,7 @@ function renderBloqueHTML(b, conAnimacion = false) {
             const tf = (it.offsetX || it.offsetY) ? `transform:translate3d(${Number(it.offsetX || 0)}px, ${Number(it.offsetY || 0)}px, 0);` : '';
             return `
             <div class="st-selectable-card${selCls}" data-st-down="drag-card-box" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" title="Arrastra para mover • Clic para editar • Tiradores verdes para cambiar tamaño" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; overflow:visible; display:flex; flex-direction:column; ${mh} ${tf}">
-                ${it.image ? `<div class="studio-card-img-wrap" style="border-radius:${rad} ${rad} 0 0; overflow:hidden;"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 160)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño de imagen sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>` : ''}
+                ${it.image ? `<div class="studio-card-img-wrap" style="border-radius:${rad} ${rad} 0 0; overflow:hidden;"><img src="${escHtml(resolverMediaUrl(it.image))}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 160)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño de imagen sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>` : ''}
                 <div style="padding:1.2rem; display:flex; flex-direction:column; gap:0.5rem; flex:1;">
                     <h3 style="color:${blkText}; font-size:1.05rem; margin:0;">${escHtml(it.title)}</h3>
                     <p style="color:${blkMuted}; font-size:0.86rem; margin:0; flex:1;">${escHtml(it.desc)}</p>
@@ -2800,7 +2967,7 @@ function renderBloqueHTML(b, conAnimacion = false) {
             return `
             <figure class="st-selectable-card${selCls}" data-st-down="drag-card-box" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" title="Arrastra para mover • Clic para editar • Tiradores verdes para cambiar tamaño" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; overflow:visible; margin:0; ${mh} ${tf}">
                 ${it.image
-                    ? `<div class="studio-card-img-wrap" style="border-radius:${rad} ${rad} 0 0; overflow:hidden;"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 190)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño de imagen sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>`
+                    ? `<div class="studio-card-img-wrap" style="border-radius:${rad} ${rad} 0 0; overflow:hidden;"><img src="${escHtml(resolverMediaUrl(it.image))}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 190)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño de imagen sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>`
                     : `<div style="height:190px; display:flex; align-items:center; justify-content:center; color:${blkMuted}; font-size:0.82rem;">Sube o pega una imagen (Ctrl+V)</div>`
                 }
                 <figcaption style="padding:0.65rem 0.85rem; font-size:0.85rem; color:${blkText}; font-weight:600;">${escHtml(it.title)}</figcaption>
@@ -3090,7 +3257,8 @@ function renderBloqueHTML(b, conAnimacion = false) {
     }
 
     if (b.type === 'image-carousel') {
-        const slides = Array.isArray(b.slides) && b.slides.length ? b.slides : [{ image: '', title: 'Slide 1', subtitle: '' }];
+        const slides = (Array.isArray(b.slides) && b.slides.length ? b.slides : [{ image: '', title: 'Slide 1', subtitle: '' }])
+            .map(s => ({ ...s, image: resolverMediaUrl(s.image) }));
         const curIdx = ((carouselIndices[b.id] || 0) % slides.length + slides.length) % slides.length;
         const prevIdx = (curIdx - 1 + slides.length) % slides.length;
         const nextIdx = (curIdx + 1) % slides.length;
@@ -3747,12 +3915,13 @@ function renderControlesTamanoYAnimacion(b) {
         <div class="item-editor-box ${esObjetoSeleccionado(b.id, 'capa-img', 0) ? 'is-focused-obj' : ''}" style="margin-bottom:0.9rem;">
             <strong style="display:block; font-size:0.78rem; color:var(--st-lime); margin-bottom:0.45rem;">Imagen del Contenedor (Capa, Posición y Tamaño)</strong>
             <div class="img-upload-box" style="margin-bottom:0.55rem;">
-                ${b.image ? `<img src="${escHtml(b.image)}" alt="Vista previa">` : '<small style="color:var(--st-muted);display:block;margin-bottom:0.45rem;">Sube una imagen o pégala con Ctrl+V</small>'}
+                ${b.image ? `<img src="${escHtml(resolverMediaUrl(b.image))}" alt="Vista previa">` : '<small style="color:var(--st-muted);display:block;margin-bottom:0.45rem;">Sube una imagen o pégala con Ctrl+V</small>'}
                 <div class="img-upload-actions">
                     <label class="st-btn st-btn-outline" style="padding:0.28rem 0.65rem; font-size:0.74rem; margin:0; cursor:pointer;">
                         Elegir Imagen
                         <input type="file" accept="image/webp,image/png,image/jpeg,image/svg+xml,image/avif,image/*" style="display:none;" data-st-change="upload-blk-img">
                     </label>
+                    <button type="button" class="st-btn st-btn-outline" style="padding:0.28rem 0.6rem; font-size:0.74rem;" data-st-click="pick-media" data-a="blk-img" data-b="0">Biblioteca</button>
                     ${b.image ? `<button type="button" class="st-btn st-btn-danger" style="padding:0.28rem 0.6rem; font-size:0.74rem;" data-st-click="clear-blk-img">Quitar</button>` : ''}
                 </div>
             </div>
@@ -4154,12 +4323,13 @@ function renderPestanaFormas(b) {
             const srImgHtml = renderControlesScrollRevealHtml(sh.reveal, sh.delay, 'shape-field', 'shape-field', i);
             tabBody = `
                 <div class="img-upload-box" style="margin-bottom:0.55rem; text-align:left;">
-                    ${sh.image ? `<img src="${escHtml(sh.image)}" alt="Vista previa" style="width:100%;height:84px;object-fit:${sh.imageFit === 'contain' ? 'contain' : 'cover'};border-radius:6px;margin-bottom:0.45rem;background:var(--st-card);">` : '<small style="display:block;color:var(--st-muted);margin-bottom:0.4rem;">Sube un archivo SVG (vector transparente), PNG o WebP.</small>'}
+                    ${sh.image ? `<img src="${escHtml(resolverMediaUrl(sh.image))}" alt="Vista previa" style="width:100%;height:84px;object-fit:${sh.imageFit === 'contain' ? 'contain' : 'cover'};border-radius:6px;margin-bottom:0.45rem;background:var(--st-card);">` : '<small style="display:block;color:var(--st-muted);margin-bottom:0.4rem;">Sube un archivo SVG (vector transparente), PNG o WebP.</small>'}
                     <div style="display:flex;gap:0.35rem;flex-wrap:wrap;margin-bottom:0.45rem;">
                         <label class="st-btn st-btn-lime" style="padding:0.26rem 0.6rem;font-size:0.72rem;margin:0;cursor:pointer;">
                             ${sh.image ? 'Cambiar SVG / Imagen' : 'Subir SVG / Imagen'}
                             <input type="file" accept=".svg,image/svg+xml,image/png,image/webp,image/jpeg,image/*" style="display:none;" data-st-change="upload-shape-img" data-a="${i}">
                         </label>
+                        <button type="button" class="st-btn st-btn-outline" style="padding:0.26rem 0.55rem;font-size:0.72rem;" data-st-click="pick-media" data-a="shape-img" data-b="${i}">Biblioteca</button>
                         ${sh.image ? `<button type="button" class="st-btn st-btn-danger" style="padding:0.26rem 0.55rem;font-size:0.72rem;" data-st-click="clear-shape-img" data-a="${i}">Quitar</button>` : ''}
                     </div>
                     <div class="field-group" style="margin-bottom:0.4rem;">
@@ -4391,7 +4561,7 @@ function subirImagenElementoLibre(idx, input) {
     const file = input.files?.[0];
     if (!file) return;
     comprimirImagenADataUrl(file, dataUrl => {
-        actualizarElementoLibre(idx, 'src', dataUrl);
+        actualizarElementoLibre(idx, 'src', registrarMediaEnProyecto(dataUrl, file.name));
         renderInspector();
     });
 }
@@ -4660,8 +4830,11 @@ function renderInspector() {
                 <div class="item-editor-box${foc}">
                     <strong style="display:flex;align-items:center;gap:0.4rem;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.4rem;">Imagen #${i + 1}${editPillFree}</strong>
                     <div class="img-upload-box" style="margin-bottom:0.45rem;">
-                        ${el.src ? `<img src="${escHtml(el.src)}" alt="">` : '<small style="color:var(--st-muted);display:block;margin-bottom:0.35rem;">Sin imagen</small>'}
-                        <label class="st-btn st-btn-outline" style="padding:0.24rem 0.55rem;font-size:0.72rem;margin:0;cursor:pointer;">Subir Imagen<input type="file" accept="image/webp,image/png,image/jpeg,image/svg+xml,image/avif,image/*" style="display:none;" data-st-change="upload-free-img" data-a="${i}"></label>
+                        ${el.src ? `<img src="${escHtml(resolverMediaUrl(el.src))}" alt="">` : '<small style="color:var(--st-muted);display:block;margin-bottom:0.35rem;">Sin imagen</small>'}
+                        <div style="display:flex;gap:0.35rem;justify-content:center;flex-wrap:wrap;">
+                            <label class="st-btn st-btn-outline" style="padding:0.24rem 0.55rem;font-size:0.72rem;margin:0;cursor:pointer;">Subir Imagen<input type="file" accept="image/webp,image/png,image/jpeg,image/svg+xml,image/avif,image/*" style="display:none;" data-st-change="upload-free-img" data-a="${i}"></label>
+                            <button type="button" class="st-btn st-btn-outline" style="padding:0.24rem 0.55rem;font-size:0.72rem;" data-st-click="pick-media" data-a="free-img" data-b="${i}">Biblioteca</button>
+                        </div>
                     </div>
                     <div class="field-group"><label>Ancho (${el.width || 220}px)</label><input type="range" min="60" max="780" value="${el.width || 220}" data-st-input="free-field" data-a="${i}" data-b="width"></div>
                     <div class="field-group"><label>Rotación (${Number(el.rotate || 0)}°)</label><input type="range" min="0" max="360" value="${Number(el.rotate || 0)}" data-st-input="free-field" data-a="${i}" data-b="rotate"></div>
@@ -4713,12 +4886,13 @@ function renderInspector() {
             </div>
             <div class="item-editor-box">
                 <strong style="display:block; font-size:0.76rem; color:var(--st-lime); margin-bottom:0.45rem;">Logotipo (PNG / SVG / JPG)</strong>
-                <div class="field-group" style="margin-bottom:0.45rem;">
-                    <input type="file" accept="image/webp,image/png,image/jpeg,image/svg+xml,image/avif,image/*" data-st-change="upload-nav-logo">
+                <div class="field-group" style="margin-bottom:0.45rem; display:flex; gap:0.35rem; flex-wrap:wrap; align-items:center;">
+                    <input type="file" accept="image/webp,image/png,image/jpeg,image/svg+xml,image/avif,image/*" data-st-change="upload-nav-logo" style="flex:1; min-width:140px;">
+                    <button type="button" class="st-btn st-btn-outline" style="padding:0.24rem 0.55rem; font-size:0.72rem;" data-st-click="pick-media" data-a="nav-logo" data-b="0">Biblioteca</button>
                 </div>
                 ${b.logoImage ? `
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.5rem; padding:0.4rem; background:var(--st-bg); border:1px solid var(--st-border); border-radius:6px;">
-                        <img src="${escHtml(b.logoImage)}" alt="Logo" style="max-height:36px; max-width:120px; object-fit:contain;">
+                        <img src="${escHtml(resolverMediaUrl(b.logoImage))}" alt="Logo" style="max-height:36px; max-width:120px; object-fit:contain;">
                         <button type="button" class="st-btn st-btn-danger" style="padding:0.24rem 0.55rem; font-size:0.72rem;" data-st-click="del-nav-logo">Quitar logo</button>
                     </div>
                     <div class="field-group" style="margin-bottom:0;">
@@ -4888,12 +5062,13 @@ function renderInspector() {
                 <div class="field-group">
                     <label>Imagen (galería o Ctrl+V)</label>
                     <div class="img-upload-box">
-                        ${it.image ? `<img src="${escHtml(it.image)}" alt="Foto">` : '<small style="color:var(--st-muted);display:block;margin-bottom:0.4rem;">Sin foto</small>'}
+                        ${it.image ? `<img src="${escHtml(resolverMediaUrl(it.image))}" alt="Foto">` : '<small style="color:var(--st-muted);display:block;margin-bottom:0.4rem;">Sin foto</small>'}
                         <div class="img-upload-actions">
                             <label class="st-btn st-btn-outline" style="padding:0.26rem 0.58rem; font-size:0.72rem; margin:0; cursor:pointer;">
                                 Subir Foto
                                 <input type="file" accept="image/webp,image/png,image/jpeg,image/svg+xml,image/avif,image/*" style="display:none;" data-st-change="upload-item-img" data-a="${i}">
                             </label>
+                            <button type="button" class="st-btn st-btn-outline" style="padding:0.26rem 0.55rem; font-size:0.72rem;" data-st-click="pick-media" data-a="item-img" data-b="${i}">Biblioteca</button>
                             ${it.image ? `<button type="button" class="st-btn st-btn-danger" style="padding:0.26rem 0.55rem; font-size:0.72rem;" data-st-click="clear-item-img" data-a="${i}">Quitar</button>` : ''}
                         </div>
                     </div>
@@ -5052,9 +5227,10 @@ function renderInspector() {
         const slidesHtml = (b.slides || []).map((sl, i) => `
             <div class="item-editor-box${esObjetoSeleccionado(b.id, 'slide', i) ? ' is-focused-obj' : ''}">
                 <strong style="display:block;font-size:0.75rem;color:var(--st-lime);margin-bottom:0.4rem;">Slide #${i + 1}</strong>
-                ${sl.image ? `<img src="${escHtml(sl.image)}" alt="" style="width:100%;height:72px;object-fit:cover;border-radius:6px;margin-bottom:0.4rem;">` : ''}
-                <div style="margin-bottom:0.4rem;">
+                ${sl.image ? `<img src="${escHtml(resolverMediaUrl(sl.image))}" alt="" style="width:100%;height:72px;object-fit:cover;border-radius:6px;margin-bottom:0.4rem;">` : ''}
+                <div style="margin-bottom:0.4rem; display:flex; gap:0.35rem; flex-wrap:wrap;">
                     <label class="st-btn st-btn-outline" style="padding:0.24rem 0.55rem;font-size:0.72rem;margin:0;cursor:pointer;">Subir imagen (WebP auto)<input type="file" accept="image/webp,image/png,image/jpeg,image/svg+xml,image/avif,image/*" style="display:none;" data-st-change="upload-slide-img" data-a="${i}"></label>
+                    <button type="button" class="st-btn st-btn-outline" style="padding:0.24rem 0.55rem;font-size:0.72rem;" data-st-click="pick-media" data-a="slide-img" data-b="${i}">Biblioteca</button>
                 </div>
                 <div class="field-group"><label>o URL de imagen</label><input type="text" value="${sl.image && !sl.image.startsWith('data:') ? escHtml(sl.image) : ''}" placeholder="./images/foto.webp" data-st-input="slide-field" data-a="${i}" data-b="image"></div>
                 <div class="field-group"><label>Título</label><input type="text" value="${escHtml(sl.title || '')}" data-st-input="slide-field" data-a="${i}" data-b="title"></div>
@@ -5953,7 +6129,7 @@ function crearZipBlob(archivosObj) {
 
     for (const [nombre, contenido] of Object.entries(archivosObj)) {
         const nameBytes = encoder.encode(nombre);
-        const dataBytes = encoder.encode(contenido);
+        const dataBytes = contenido instanceof Uint8Array ? contenido : encoder.encode(String(contenido));
         const crc = crc32(dataBytes);
 
         const local = new Uint8Array(30 + nameBytes.length);
@@ -5998,6 +6174,25 @@ function crearZipBlob(archivosObj) {
 
 function descargarProyectoZip() {
     const archivos = generarArchivosProyecto(stackSeleccionado);
+    const media = asegurarBibliotecaMedios();
+    const reemplazos = [];
+    for (const [id, item] of Object.entries(media)) {
+        const dec = dataUrlABytesYExt(item?.dataUrl);
+        if (dec) {
+            const rutaZip = `images/${id}.${dec.ext}`;
+            archivos[rutaZip] = dec.bytes;
+            reemplazos.push([`media://${id}`, `./${rutaZip}`]);
+        }
+    }
+    if (reemplazos.length) {
+        for (const [k, v] of Object.entries(archivos)) {
+            if (typeof v === 'string') {
+                let txt = v;
+                reemplazos.forEach(([from, to]) => { txt = txt.split(from).join(to); });
+                archivos[k] = txt;
+            }
+        }
+    }
     archivos['rolicode-project.json'] = JSON.stringify(proyecto, null, 2);
     const blob = crearZipBlob(archivos);
     const slug = proyecto.siteName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'proyecto';
@@ -6470,6 +6665,7 @@ document.addEventListener('click', (e) => {
         if (e.target.id === 'modal-exportar') cerrarModalExportar();
         else if (e.target.id === 'modal-checkpoints') cerrarModalCheckpoints();
         else if (e.target.id === 'modal-importar') cerrarModalImportar();
+        else if (e.target.id === 'modal-media') cerrarModalMedios();
         return;
     }
     if (e.target.closest('[data-st-prevent]')) {
@@ -6487,6 +6683,11 @@ document.addEventListener('click', (e) => {
     else if (act === 'close-export') cerrarModalExportar();
     else if (act === 'open-import') abrirModalImportar();
     else if (act === 'close-import') cerrarModalImportar();
+    else if (act === 'open-media') abrirModalMedios(null);
+    else if (act === 'close-media') cerrarModalMedios();
+    else if (act === 'pick-media') abrirModalMedios({ tipo: a, idx: Number(b || 0) });
+    else if (act === 'choose-media') seleccionarDeBiblioteca(a);
+    else if (act === 'del-media') eliminarDeBiblioteca(a);
     else if (act === 'download-json') descargarProyectoJson();
     else if (act === 'import-html-paste') importarHtmlPegado();
     else if (act === 'logout') cerrarSesionStudio();
@@ -6760,6 +6961,11 @@ document.addEventListener('keydown', (e) => {
             cerrarModalImportar();
             return;
         }
+        const mMed = document.getElementById('modal-media');
+        if (mMed && !mMed.classList.contains('hidden')) {
+            cerrarModalMedios();
+            return;
+        }
     }
     const enCampoTexto = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
     if (enCampoTexto) return;
@@ -6881,12 +7087,13 @@ document.addEventListener('change', (e) => {
         const cur = obtenerBloqueActual();
         if (file && cur?.slides?.[Number(a)]) {
             comprimirImagenConWebp(file, true, dataUrl => {
-                cur.slides[Number(a)].image = dataUrl;
+                cur.slides[Number(a)].image = registrarMediaEnProyecto(dataUrl, file.name);
                 renderCanvas();
                 renderInspector();
             });
         }
     }
+    else if (act === 'upload-media-lib') subirAMediaBiblioteca(el);
 });
 
 function exportarChecklistCsv(blockId) {

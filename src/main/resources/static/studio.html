@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>RoliCode Studio — Constructor Visual Privado</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-    <link rel="stylesheet" href="./studio.css?v=34">
+    <link rel="stylesheet" href="./studio.css?v=35">
 </head>
 
 <body>
@@ -56,6 +56,9 @@
                 <span class="topbar-sep" aria-hidden="true"></span>
                 <button type="button" class="st-btn st-btn-outline" data-st-click="open-checkpoints" title="Guardar o restaurar checkpoints locales (tipo Git)">
                     Checkpoints
+                </button>
+                <button type="button" class="st-btn st-btn-outline" data-st-click="open-media" title="Biblioteca de imágenes y SVG reutilizables del proyecto">
+                    Medios
                 </button>
                 <button type="button" class="st-btn st-btn-outline" data-st-click="test-scroll-reveal" title="Reiniciar y probar transiciones al hacer scroll">
                     Probar Scroll
@@ -563,7 +566,32 @@
         </div>
     </div>
 
-    <script src="./studio.js?v=44"></script>
+    <!-- MODAL DE BIBLIOTECA DE MEDIOS DEL PROYECTO (DEDUPLICACIÓN / FLYWEIGHT) -->
+    <div id="modal-media" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Biblioteca de Medios">
+        <div class="modal-box" style="max-width: 740px;">
+            <div class="modal-header">
+                <div>
+                    <h2 style="font-size: 1.2rem;" id="media-modal-title">Biblioteca de Medios del Proyecto</h2>
+                    <p style="font-size: 0.82rem; color: var(--st-muted); margin-top: 0.2rem;" id="media-modal-desc">
+                        Cada imagen o SVG se guarda una sola vez (deduplicación automática) para ahorrar memoria y reutilizarla en cualquier bloque.
+                    </p>
+                </div>
+                <button type="button" class="st-btn st-btn-danger" data-st-click="close-media">Cerrar</button>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.6rem; flex-wrap:wrap; margin-bottom:0.9rem;">
+                <label class="st-btn st-btn-lime" style="cursor:pointer; margin:0;">
+                    + Subir Imagen / SVG a la Biblioteca
+                    <input type="file" accept=".svg,image/svg+xml,image/webp,image/png,image/jpeg,image/*" style="display:none;" data-st-change="upload-media-lib">
+                </label>
+                <span id="media-stats-badge" style="font-size:0.78rem; color:var(--st-muted);">0 archivos • 0 KB</span>
+            </div>
+
+            <div id="media-library-grid" class="media-lib-grid"></div>
+        </div>
+    </div>
+
+    <script src="./studio.js?v=45"></script>
 </body>
 
 </html>
