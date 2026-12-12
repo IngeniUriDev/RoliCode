@@ -2348,12 +2348,18 @@ body.light-mode .live-copy-btn.is-copied {
     }
 }
 
-/* Objetos precargados seleccionables y redimensionables en bloques visuales */
+/* Objetos precargados seleccionables, arrastrables y redimensionables en bloques visuales */
 .st-selectable-card,
 .st-carousel-stage {
     position: relative;
-    cursor: pointer;
+    cursor: grab;
+    user-select: none;
     transition: outline-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.st-selectable-card:active,
+.st-carousel-stage:active {
+    cursor: grabbing;
 }
 
 .st-selectable-card:hover,

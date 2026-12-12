@@ -1948,6 +1948,61 @@ function iniciarResizeCajaTextoBloque(evento, blockId, modo) {
     window.addEventListener('mouseup', onUp);
 }
 
+// Arrastrar cualquier recuadro/tarjeta precargada libremente en X / Y sin parpadeo (60fps con translate3d)
+function iniciarDragCardBloque(evento, blockId, tipo, idx) {
+    if (evento.target.closest('.st-handle, button, a, input, select, textarea')) return;
+    evento.stopPropagation();
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b) return;
+
+    let targetObj = b;
+    if (tipo === 'item' || tipo === 'faq') targetObj = b.items?.[idx];
+    else if (tipo === 'plan') targetObj = b.plans?.[idx];
+    if (!targetObj) return;
+
+    const cardEl = (evento._target || evento.currentTarget);
+    const startClientX = evento.clientX;
+    const startClientY = evento.clientY;
+    const startOX = Number(targetObj.offsetX || 0);
+    const startOY = Number(targetObj.offsetY || 0);
+    let movio = false;
+
+    function onMove(ev) {
+        const dx = ev.clientX - startClientX;
+        const dy = ev.clientY - startClientY;
+        if (!movio && Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
+        movio = true;
+        targetObj.offsetX = Math.max(-450, Math.min(450, Math.round(startOX + dx)));
+        targetObj.offsetY = Math.max(-320, Math.min(320, Math.round(startOY + dy)));
+        cardEl.style.transform = `translate3d(${targetObj.offsetX}px, ${targetObj.offsetY}px, 0)`;
+        cardEl.style.zIndex = '12';
+    }
+
+    function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        if (movio) {
+            finalizarInteraccionDirecta();
+        }
+    }
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+}
+
+function resetearPosicionRecuadro(blockId, tipo, idx) {
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b) return;
+    let targetObj = b;
+    if (tipo === 'item' || tipo === 'faq') targetObj = b.items?.[idx];
+    else if (tipo === 'plan') targetObj = b.plans?.[idx];
+    if (!targetObj) return;
+    targetObj.offsetX = 0;
+    targetObj.offsetY = 0;
+    renderCanvas();
+    renderInspector();
+}
+
 function cambiarViewport(modo, btn) {
     const frame = document.getElementById('preview-frame');
     frame.classList.remove('vp-tablet', 'vp-mobile');
@@ -2496,11 +2551,12 @@ function renderBloqueHTML(b, conAnimacion = false) {
         const sSize = Number(b.subtitleSize || 16);
         const align = b.textAlign || 'center';
         const mAuto = align === 'center' ? 'margin-left:auto; margin-right:auto;' : align === 'right' ? 'margin-left:auto; margin-right:0;' : 'margin-left:0; margin-right:auto;';
+        const tfHero = (b.offsetX || b.offsetY) ? `transform:translate3d(${Number(b.offsetX || 0)}px, ${Number(b.offsetY || 0)}px, 0);` : '';
         return `
-            <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad}; text-align:${align}; border-bottom:3px solid ${blkAccent};">
+            <section class="${animClass}" style="position:relative; overflow:visible; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad}; text-align:${align}; border-bottom:3px solid ${blkAccent};">
                 ${capaImg}
                 ${capaFormas}
-                <div class="st-selectable-card" style="position:relative; z-index:3; max-width:${mw}; margin:0 auto; padding:0.5rem 0.75rem; border-radius:${rad};">
+                <div class="st-selectable-card" data-st-down="drag-card-box" data-a="${b.id}" data-b="tpl" data-c="0" title="Arrastra para mover este recuadro • Clic en texto para editar" style="position:relative; z-index:3; max-width:${mw}; margin:0 auto; padding:0.5rem 0.75rem; border-radius:${rad}; ${tfHero}">
                     <div style="font-size:0.8rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:${blkAccent}; margin-bottom:0.7rem;">
                         ${escHtml(siteName)}
                     </div>
@@ -2558,8 +2614,9 @@ function renderBloqueHTML(b, conAnimacion = false) {
         const cards = (b.items || []).map((it, idx) => {
             const selCls = esObjetoSeleccionado(b.id, 'item', idx) ? ' st-obj-selected' : '';
             const mh = it.cardMinH ? `min-height:${Number(it.cardMinH)}px;` : '';
+            const tf = (it.offsetX || it.offsetY) ? `transform:translate3d(${Number(it.offsetX || 0)}px, ${Number(it.offsetY || 0)}px, 0);` : '';
             return `
-            <div class="st-selectable-card${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" title="Clic para editar esta tarjeta • Tiradores verdes para cambiar tamaño" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-top:3px solid ${blkAccent}; border-radius:${rad}; overflow:visible; text-align:left; ${mh}">
+            <div class="st-selectable-card${selCls}" data-st-down="drag-card-box" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" title="Arrastra para mover • Clic para editar • Tiradores verdes para cambiar tamaño" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-top:3px solid ${blkAccent}; border-radius:${rad}; overflow:visible; text-align:left; ${mh} ${tf}">
                 ${it.image ? `<div class="studio-card-img-wrap" style="border-radius:${rad} ${rad} 0 0; overflow:hidden;"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 145)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño de imagen sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>` : ''}
                 <div style="padding:1.2rem;">
                     <h3 style="color:${blkText}; font-size:1.05rem; margin-bottom:0.45rem;">${escHtml(it.title)}</h3>
@@ -2586,8 +2643,9 @@ function renderBloqueHTML(b, conAnimacion = false) {
         const cards = (b.items || []).map((it, idx) => {
             const selCls = esObjetoSeleccionado(b.id, 'item', idx) ? ' st-obj-selected' : '';
             const mh = it.cardMinH ? `min-height:${Number(it.cardMinH)}px;` : '';
+            const tf = (it.offsetX || it.offsetY) ? `transform:translate3d(${Number(it.offsetX || 0)}px, ${Number(it.offsetY || 0)}px, 0);` : '';
             return `
-            <div class="st-selectable-card${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" title="Clic para editar este producto • Tiradores verdes para cambiar tamaño" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; overflow:visible; display:flex; flex-direction:column; ${mh}">
+            <div class="st-selectable-card${selCls}" data-st-down="drag-card-box" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" title="Arrastra para mover • Clic para editar • Tiradores verdes para cambiar tamaño" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; overflow:visible; display:flex; flex-direction:column; ${mh} ${tf}">
                 ${it.image ? `<div class="studio-card-img-wrap" style="border-radius:${rad} ${rad} 0 0; overflow:hidden;"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 160)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño de imagen sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>` : ''}
                 <div style="padding:1.2rem; display:flex; flex-direction:column; gap:0.5rem; flex:1;">
                     <h3 style="color:${blkText}; font-size:1.05rem; margin:0;">${escHtml(it.title)}</h3>
@@ -2616,8 +2674,9 @@ function renderBloqueHTML(b, conAnimacion = false) {
         const photos = (b.items || []).map((it, idx) => {
             const selCls = esObjetoSeleccionado(b.id, 'item', idx) ? ' st-obj-selected' : '';
             const mh = it.cardMinH ? `min-height:${Number(it.cardMinH)}px;` : '';
+            const tf = (it.offsetX || it.offsetY) ? `transform:translate3d(${Number(it.offsetX || 0)}px, ${Number(it.offsetY || 0)}px, 0);` : '';
             return `
-            <figure class="st-selectable-card${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" title="Clic para editar esta foto • Tiradores verdes para cambiar tamaño" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; overflow:visible; margin:0; ${mh}">
+            <figure class="st-selectable-card${selCls}" data-st-down="drag-card-box" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" title="Arrastra para mover • Clic para editar • Tiradores verdes para cambiar tamaño" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; overflow:visible; margin:0; ${mh} ${tf}">
                 ${it.image
                     ? `<div class="studio-card-img-wrap" style="border-radius:${rad} ${rad} 0 0; overflow:hidden;"><img src="${escHtml(it.image)}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 190)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño de imagen sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>`
                     : `<div style="height:190px; display:flex; align-items:center; justify-content:center; color:${blkMuted}; font-size:0.82rem;">Sube o pega una imagen (Ctrl+V)</div>`
@@ -2847,11 +2906,12 @@ function renderBloqueHTML(b, conAnimacion = false) {
         const cardsHtml = plans.map((pl, idx) => {
             const feats = String(pl.featuresText || '').split('\n').map(x => x.trim()).filter(Boolean);
             const featsHtml = feats.map(f => `<li style="display:flex; align-items:flex-start; gap:0.45rem; font-size:0.86rem; color:${blkMuted}; margin-bottom:0.45rem;"><span style="color:${blkAccent}; margin-top:2px;">${renderIconoSvg('check', 15)}</span><span>${escHtml(f)}</span></li>`).join('');
-            const borderSt = pl.featured ? `border:2px solid ${blkAccent}; box-shadow:0 12px 30px rgba(0,0,0,0.28); transform:translateY(-4px);` : `border:1px solid rgba(150,186,0,0.22);`;
+            const borderSt = pl.featured ? `border:2px solid ${blkAccent}; box-shadow:0 12px 30px rgba(0,0,0,0.28);` : `border:1px solid rgba(150,186,0,0.22);`;
             const selCls = esObjetoSeleccionado(b.id, 'plan', idx) ? ' st-obj-selected' : '';
             const mh = pl.cardMinH ? `min-height:${Number(pl.cardMinH)}px;` : '';
+            const tf = (pl.offsetX || pl.offsetY) ? `transform:translate3d(${Number(pl.offsetX || 0)}px, ${Number(pl.offsetY || 0)}px, 0);` : (pl.featured ? 'transform:translateY(-4px);' : '');
             return `
-                <div class="st-selectable-card${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="plan" data-c="${idx}" title="Clic para editar este plan • Tiradores verdes para cambiar tamaño" style="background:${cardSurface}; ${borderSt} border-radius:${rad}; padding:1.35rem; display:flex; flex-direction:column; position:relative; ${mh}">
+                <div class="st-selectable-card${selCls}" data-st-down="drag-card-box" data-st-click="select-obj" data-a="${b.id}" data-b="plan" data-c="${idx}" title="Arrastra para mover • Clic para editar • Tiradores verdes para cambiar tamaño" style="background:${cardSurface}; ${borderSt} border-radius:${rad}; padding:1.35rem; display:flex; flex-direction:column; position:relative; ${mh} ${tf}">
                     ${pl.badge ? `<span style="align-self:flex-start; background:${blkAccent}; color:#130e20; font-size:0.7rem; font-weight:800; text-transform:uppercase; padding:0.22rem 0.55rem; border-radius:999px; margin-bottom:0.55rem;">${escHtml(pl.badge)}</span>` : ''}
                     <h3 style="font-size:1.15rem; color:${blkText}; margin-bottom:0.35rem;">${escHtml(pl.title)}</h3>
                     <div style="margin-bottom:1rem;">
@@ -2885,8 +2945,9 @@ function renderBloqueHTML(b, conAnimacion = false) {
             const key = `${b.id}:${idx}`;
             const open = faqAbiertos[key] !== undefined ? faqAbiertos[key] : (idx === 0);
             const selCls = esObjetoSeleccionado(b.id, 'faq', idx) ? ' st-obj-selected' : '';
+            const tf = (it.offsetX || it.offsetY) ? `transform:translate3d(${Number(it.offsetX || 0)}px, ${Number(it.offsetY || 0)}px, 0);` : '';
             return `
-                <div class="st-faq-item st-selectable-card ${open ? 'is-open' : ''}${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="faq" data-c="${idx}" title="Clic para editar esta pregunta" style="background:${cardSurface}; border:1px solid ${open ? blkAccent : 'rgba(150,186,0,0.22)'};">
+                <div class="st-faq-item st-selectable-card ${open ? 'is-open' : ''}${selCls}" data-st-down="drag-card-box" data-st-click="select-obj" data-a="${b.id}" data-b="faq" data-c="${idx}" title="Arrastra para mover • Clic para editar esta pregunta" style="background:${cardSurface}; border:1px solid ${open ? blkAccent : 'rgba(150,186,0,0.22)'}; ${tf}">
                     <button type="button" class="st-faq-q" data-st-click="toggle-faq" data-a="${b.id}" data-b="${idx}" aria-expanded="${open ? 'true' : 'false'}" style="color:${blkText};">
                         <span>${escHtml(it.q)}</span>
                         <span class="st-faq-arrow" style="color:${blkAccent};">${renderIconoSvg('chevron-down', 18)}</span>
@@ -2914,13 +2975,14 @@ function renderBloqueHTML(b, conAnimacion = false) {
         const carH = Number(b.carouselHeight || 340);
         const carW = Number(b.carouselWidthPct || 100);
         const selCls = esObjetoSeleccionado(b.id, 'slide', curIdx) ? ' st-obj-selected' : '';
+        const tfCar = (b.offsetX || b.offsetY) ? `transform:translate3d(${Number(b.offsetX || 0)}px, ${Number(b.offsetY || 0)}px, 0);` : '';
         const dotsHtml = slides.map((_, idx) => `<button type="button" data-st-click="car-dot" data-a="${b.id}" data-b="${idx}" aria-label="Slide ${idx + 1}" style="width:${idx === curIdx ? '24px' : '9px'}; height:9px; border-radius:999px; border:none; background:${idx === curIdx ? blkAccent : 'rgba(255,255,255,0.45)'}; cursor:pointer; transition:all 0.2s ease;"></button>`).join('');
         return `
-            <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad};">
+            <section class="${animClass}" style="position:relative; overflow:visible; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad};">
                 ${capaImg}${capaFormas}
                 <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
                     ${b.heading ? `<h2 data-st-click="select-field" data-a="${b.id}" data-b="heading" title="Clic para editar este título" style="text-align:center; font-size:1.55rem; color:${blkText}; margin-bottom:1.2rem; cursor:pointer;">${escHtml(b.heading)}</h2>` : ''}
-                    <div class="st-carousel-stage${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="slide" data-c="${curIdx}" title="Clic para editar este Slide • Tiradores verdes para ajustar ancho y alto" style="position:relative; width:${carW}%; margin:0 auto; border-radius:${rad}; overflow:visible; background:${cardSurface}; border:1px solid rgba(150,186,0,0.3); min-height:${carH}px; display:flex; align-items:flex-end;">
+                    <div class="st-carousel-stage${selCls}" data-st-down="drag-card-box" data-st-click="select-obj" data-a="${b.id}" data-b="slide" data-c="${curIdx}" title="Arrastra para mover • Clic para editar Slide • Tiradores verdes para ajustar tamaño" style="position:relative; width:${carW}%; margin:0 auto; border-radius:${rad}; overflow:visible; background:${cardSurface}; border:1px solid rgba(150,186,0,0.3); min-height:${carH}px; display:flex; align-items:flex-end; ${tfCar}">
                         <div style="position:absolute; inset:0; border-radius:${rad}; overflow:hidden;">
                             ${sl.image ? `<img class="${transCls}" src="${escHtml(sl.image)}" alt="${escHtml(sl.title || '')}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover;">` : ''}
                             <div style="position:absolute; inset:0; background:linear-gradient(to top, rgba(10,6,18,0.86) 0%, rgba(10,6,18,0.18) 60%, transparent 100%);"></div>
@@ -2946,10 +3008,11 @@ function renderBloqueHTML(b, conAnimacion = false) {
         const sSize = Number(b.subtitleSize || 15);
         const align = b.textAlign || 'center';
         const mAuto = align === 'center' ? 'margin-left:auto; margin-right:auto;' : align === 'right' ? 'margin-left:auto; margin-right:0;' : 'margin-left:0; margin-right:auto;';
+        const tfCta = (b.offsetX || b.offsetY) ? `transform:translate3d(${Number(b.offsetX || 0)}px, ${Number(b.offsetY || 0)}px, 0);` : '';
         return `
-            <section id="contacto" class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad}; text-align:${align};">
+            <section id="contacto" class="${animClass}" style="position:relative; overflow:visible; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad}; text-align:${align};">
                 ${capaImg}
-                <div class="st-selectable-card" style="position:relative; z-index:3; max-width:${mw}; margin:0 auto; padding:0.5rem 0.75rem; border-radius:${rad};">
+                <div class="st-selectable-card" data-st-down="drag-card-box" data-a="${b.id}" data-b="tpl" data-c="0" title="Arrastra para mover este recuadro • Clic en texto para editar" style="position:relative; z-index:3; max-width:${mw}; margin:0 auto; padding:0.5rem 0.75rem; border-radius:${rad}; ${tfCta}">
                     <h2 class="${esObjetoSeleccionado(b.id, 'field', 'title') ? 'st-obj-selected' : ''}" data-st-click="select-field" data-a="${b.id}" data-b="title" title="Clic para editar el título" style="font-size:${tSize}px; margin-bottom:0.5rem; color:${blkText}; cursor:pointer;">${escHtml(b.title)}</h2>
                     <p class="${esObjetoSeleccionado(b.id, 'field', 'subtitle') ? 'st-obj-selected' : ''}" data-st-click="select-field" data-a="${b.id}" data-b="subtitle" title="Clic para editar el subtítulo" style="font-size:${sSize}px; color:${blkMuted}; max-width:580px; ${mAuto} margin-bottom:1.25rem; cursor:pointer;">${escHtml(b.subtitle)}</p>
                     <span class="studio-btn-wrap">
@@ -2967,10 +3030,11 @@ function renderBloqueHTML(b, conAnimacion = false) {
 
     const footFs = Number(b.footerSize || 14);
     const footAlign = b.textAlign || 'center';
+    const tfFoot = (b.offsetX || b.offsetY) ? `transform:translate3d(${Number(b.offsetX || 0)}px, ${Number(b.offsetY || 0)}px, 0);` : '';
     return `
-        <footer class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkMuted}; text-align:${footAlign}; padding:${pad};">
+        <footer class="${animClass}" style="position:relative; overflow:visible; background:${blkBg}; color:${blkMuted}; text-align:${footAlign}; padding:${pad};">
             ${capaImg}
-            <div class="st-selectable-card ${esObjetoSeleccionado(b.id, 'field', 'text') ? 'st-obj-selected' : ''}" data-st-click="select-field" data-a="${b.id}" data-b="text" title="Clic para editar el pie de página • Esquina verde para cambiar tamaño" style="position:relative; z-index:3; max-width:${mw}; margin:0 auto; padding:0.35rem 0.6rem; font-size:${footFs}px; border-radius:${rad};">
+            <div class="st-selectable-card ${esObjetoSeleccionado(b.id, 'field', 'text') ? 'st-obj-selected' : ''}" data-st-down="drag-card-box" data-st-click="select-field" data-a="${b.id}" data-b="text" title="Arrastra para mover • Clic para editar • Esquina verde para cambiar tamaño" style="position:relative; z-index:3; max-width:${mw}; margin:0 auto; padding:0.35rem 0.6rem; font-size:${footFs}px; border-radius:${rad}; ${tfFoot}">
                 ${escHtml(b.text)}
                 <span class="st-handle st-handle-se" title="Ajustar tamaño del texto" data-st-down="resize-tpl-box" data-a="${b.id}" data-b="se"></span>
             </div>
@@ -4472,7 +4536,10 @@ function renderInspector() {
                         </div>
                     </div>
                 </div>
-                <button type="button" class="st-btn st-btn-danger" style="padding:0.25rem 0.6rem; font-size:0.74rem;" data-st-click="del-item" data-a="${i}">Eliminar ${esCat ? 'producto' : esGal ? 'foto' : 'tarjeta'}</button>
+                <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                    ${(it.offsetX || it.offsetY) ? `<button type="button" class="st-btn st-btn-outline" style="padding:0.25rem 0.6rem; font-size:0.74rem;" data-st-click="reset-card-pos" data-a="${b.id}" data-b="item" data-c="${i}">Centrar posición</button>` : ''}
+                    <button type="button" class="st-btn st-btn-danger" style="padding:0.25rem 0.6rem; font-size:0.74rem;" data-st-click="del-item" data-a="${i}">Eliminar ${esCat ? 'producto' : esGal ? 'foto' : 'tarjeta'}</button>
+                </div>
             </div>
         `).join('');
         contenidoHtml = `
@@ -4589,7 +4656,10 @@ function renderInspector() {
                         Destacar este plan (borde y color acento)
                     </label>
                 </div>
-                <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" data-st-click="del-plan" data-a="${i}">Quitar plan</button>
+                <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                    ${(pl.offsetX || pl.offsetY) ? `<button type="button" class="st-btn st-btn-outline" style="padding:0.22rem 0.55rem;font-size:0.72rem;" data-st-click="reset-card-pos" data-a="${b.id}" data-b="plan" data-c="${i}">Centrar posición</button>` : ''}
+                    <button type="button" class="st-btn st-btn-danger" style="padding:0.22rem 0.55rem;font-size:0.72rem;" data-st-click="del-plan" data-a="${i}">Quitar plan</button>
+                </div>
             </div>
         `).join('');
         contenidoHtml = `
@@ -4727,7 +4797,8 @@ function renderInspector() {
     }
 
     cont.innerHTML = tabsHtml + contenidoHtml + `
-        <div style="margin-top:1rem; padding-top:0.8rem; border-top:1px solid var(--st-border);">
+        <div style="margin-top:1rem; padding-top:0.8rem; border-top:1px solid var(--st-border); display:grid; gap:0.45rem;">
+            ${(b.offsetX || b.offsetY) ? `<button type="button" class="st-btn st-btn-outline" style="width:100%; justify-content:center;" data-st-click="reset-card-pos" data-a="${b.id}" data-b="tpl" data-c="0">Centrar posición del recuadro</button>` : ''}
             <button type="button" class="st-btn st-btn-danger" style="width:100%; justify-content:center;" data-st-click="del-block" data-a="${b.id}">
                 Eliminar este Bloque
             </button>
@@ -4925,7 +4996,8 @@ function generarArchivosProyecto(stack) {
                 const tSz = Number(b.titleSize || 34);
                 const sSz = Number(b.subtitleSize || 16);
                 const al = b.textAlign || 'center';
-                return `<header class="hero ${anim}" style="position:relative;overflow:hidden;background:${b.customBg || proyecto.bg};color:${b.textColor || '#f8fafc'};text-align:${al};${minHExp}padding:${pad}">${capaImg}<div style="position:relative;z-index:3;max-width:${b.maxWidth}px;margin:0 auto"><small style="color:${b.borderColor || 'var(--accent)'};font-weight:700;">${escHtml(proyecto.siteName)}</small><h1 style="font-size:${tSz}px">${escHtml(b.title)}</h1><p style="font-size:${sSz}px;color:${b.mutedColor || 'var(--muted)'}">${escHtml(b.subtitle)}</p><a class="btn" style="${estiloBotonBloque(b)}" href="${escHtml(b.ctaHref)}">${heroInnerExp}</a></div></header>`;
+                const tf = (b.offsetX || b.offsetY) ? `transform:translate(${Number(b.offsetX || 0)}px,${Number(b.offsetY || 0)}px);` : '';
+                return `<header class="hero ${anim}" style="position:relative;overflow:hidden;background:${b.customBg || proyecto.bg};color:${b.textColor || '#f8fafc'};text-align:${al};${minHExp}padding:${pad}">${capaImg}<div style="position:relative;z-index:3;max-width:${b.maxWidth}px;margin:0 auto;${tf}"><small style="color:${b.borderColor || 'var(--accent)'};font-weight:700;">${escHtml(proyecto.siteName)}</small><h1 style="font-size:${tSz}px">${escHtml(b.title)}</h1><p style="font-size:${sSz}px;color:${b.mutedColor || 'var(--muted)'}">${escHtml(b.subtitle)}</p><a class="btn" style="${estiloBotonBloque(b)}" href="${escHtml(b.ctaHref)}">${heroInnerExp}</a></div></header>`;
             }
             if (b.type === 'textbox') {
                 const boxes = Array.isArray(b.boxes) && b.boxes.length ? b.boxes : [{ title: b.title || '', body: b.body || '', bg: b.customBg || '#271D3B', textColor: b.textColor || '#f8fafc', mutedColor: b.mutedColor || '#cbd5e1', borderColor: b.borderColor || proyecto.accent, offsetX: 0, offsetY: 0 }];
@@ -4936,9 +5008,9 @@ function generarArchivosProyecto(stack) {
                     return `<div${srAttr} style="transform:translate(${Number(cx.offsetX || 0)}px,${Number(cx.offsetY || 0)}px);${look}color:${cx.textColor || '#f8fafc'};text-align:${b.textAlign};${sr.style}">${cx.title ? `<h2 style="font-size:${Math.round(b.fontSize * 1.3)}px;margin-bottom:0.6rem">${escHtml(cx.title)}</h2>` : ''}<p style="font-size:${b.fontSize}px;color:${cx.mutedColor || 'var(--muted)'};white-space:pre-line">${escHtml(cx.body || '')}</p></div>`;
                 }).join('')}</div></section>`;
             }
-            if (b.type === 'features') return `<section class="section ${anim}" style="position:relative;overflow:hidden;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<div class="card" style="border-radius:${b.radius}px">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="card-pad"><h3>${escHtml(i.title)}</h3><p>${escHtml(i.desc)}</p></div></div>`).join('')}</div></div></section>`;
-            if (b.type === 'catalog') return `<section id="catalogo" class="section ${anim}" style="position:relative;overflow:hidden;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<div class="card" style="border-radius:${b.radius}px">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="card-pad"><h3>${escHtml(i.title)}</h3><p>${escHtml(i.desc)}</p><div class="price">$${Number(i.price).toFixed(2)} MXN</div><button class="btn" style="border-radius:${b.radius}px" onclick="agregarAlCarrito('${escHtml(i.title)}', ${Number(i.price)})">Agregar al carrito</button></div></div>`).join('')}</div></div></section>`;
-            if (b.type === 'gallery') return `<section class="section ${anim}" style="position:relative;overflow:hidden;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<figure class="card" style="border-radius:${b.radius}px">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<figcaption class="card-pad"><strong>${escHtml(i.title)}</strong></figcaption></figure>`).join('')}</div></div></section>`;
+            if (b.type === 'features') return `<section class="section ${anim}" style="position:relative;overflow:visible;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<div class="card" style="border-radius:${b.radius}px;${(i.offsetX || i.offsetY) ? `transform:translate(${Number(i.offsetX || 0)}px,${Number(i.offsetY || 0)}px);` : ''}${i.cardMinH ? `min-height:${Number(i.cardMinH)}px;` : ''}">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="card-pad"><h3>${escHtml(i.title)}</h3><p>${escHtml(i.desc)}</p></div></div>`).join('')}</div></div></section>`;
+            if (b.type === 'catalog') return `<section id="catalogo" class="section ${anim}" style="position:relative;overflow:visible;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<div class="card" style="border-radius:${b.radius}px;${(i.offsetX || i.offsetY) ? `transform:translate(${Number(i.offsetX || 0)}px,${Number(i.offsetY || 0)}px);` : ''}${i.cardMinH ? `min-height:${Number(i.cardMinH)}px;` : ''}">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="card-pad"><h3>${escHtml(i.title)}</h3><p>${escHtml(i.desc)}</p><div class="price">$${Number(i.price).toFixed(2)} MXN</div><button class="btn" style="border-radius:${b.radius}px" onclick="agregarAlCarrito('${escHtml(i.title)}', ${Number(i.price)})">Agregar al carrito</button></div></div>`).join('')}</div></div></section>`;
+            if (b.type === 'gallery') return `<section class="section ${anim}" style="position:relative;overflow:visible;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<figure class="card" style="border-radius:${b.radius}px;${(i.offsetX || i.offsetY) ? `transform:translate(${Number(i.offsetX || 0)}px,${Number(i.offsetY || 0)}px);` : ''}${i.cardMinH ? `min-height:${Number(i.cardMinH)}px;` : ''}">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<figcaption class="card-pad"><strong>${escHtml(i.title)}</strong></figcaption></figure>`).join('')}</div></div></section>`;
             if (b.type === 'restaurant-pos') {
                 return `<section class="section ${anim}" data-mod="restaurant-pos" data-config='${escHtml(JSON.stringify({ ivaPct: b.ivaPct, propinaPct: b.propinaPct, dishes: b.dishes }))}' style="padding:${pad};max-width:${b.maxWidth}px"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="pos-root" style="margin-top:1.2rem"></div></section>`;
             }
@@ -4971,9 +5043,11 @@ function generarArchivosProyecto(stack) {
                 const tSz = Number(b.titleSize || 25);
                 const sSz = Number(b.subtitleSize || 15);
                 const al = b.textAlign || 'center';
-                return `<section id="contacto" class="cta-band ${anim}" style="position:relative;overflow:hidden;text-align:${al};${minHExp}padding:${pad}">${capaImg}<div style="position:relative;z-index:3;max-width:${b.maxWidth}px;margin:0 auto"><h2 style="font-size:${tSz}px">${escHtml(b.title)}</h2><p style="font-size:${sSz}px;margin:0.5rem auto 1.2rem;max-width:580px">${escHtml(b.subtitle)}</p><a class="btn btn-accent" style="${estiloBotonBloque(b)}" href="${escHtml(b.buttonHref)}">${ctaInnerExp}</a></div></section>`;
+                const tf = (b.offsetX || b.offsetY) ? `transform:translate(${Number(b.offsetX || 0)}px,${Number(b.offsetY || 0)}px);` : '';
+                return `<section id="contacto" class="cta-band ${anim}" style="position:relative;overflow:hidden;text-align:${al};${minHExp}padding:${pad}">${capaImg}<div style="position:relative;z-index:3;max-width:${b.maxWidth}px;margin:0 auto;${tf}"><h2 style="font-size:${tSz}px">${escHtml(b.title)}</h2><p style="font-size:${sSz}px;margin:0.5rem auto 1.2rem;max-width:580px">${escHtml(b.subtitle)}</p><a class="btn btn-accent" style="${estiloBotonBloque(b)}" href="${escHtml(b.buttonHref)}">${ctaInnerExp}</a></div></section>`;
             }
-            return `<footer class="${anim}" style="position:relative;overflow:hidden;text-align:${b.textAlign || 'center'};font-size:${Number(b.footerSize || 14)}px;padding:${pad}">${capaImg}<div style="position:relative;z-index:3">${escHtml(b.text)}</div></footer>`;
+            const tfF = (b.offsetX || b.offsetY) ? `transform:translate(${Number(b.offsetX || 0)}px,${Number(b.offsetY || 0)}px);` : '';
+            return `<footer class="${anim}" style="position:relative;overflow:hidden;text-align:${b.textAlign || 'center'};font-size:${Number(b.footerSize || 14)}px;padding:${pad}">${capaImg}<div style="position:relative;z-index:3;${tfF}">${escHtml(b.text)}</div></footer>`;
         }).join('\n  ');
 
         const cartBar = tieneCatalogo ? `<div class="cart-bar"><strong>${escHtml(proyecto.siteName)}</strong><span id="cart-info">Carrito: 0 productos ($0.00 MXN)</span></div>\n  ` : '';
@@ -5585,6 +5659,9 @@ document.addEventListener('click', (e) => {
         e.stopPropagation();
         seleccionarCampoBloque(a, b, el);
     }
+    else if (act === 'reset-card-pos') {
+        resetearPosicionRecuadro(a, b, Number(el.dataset.c || 0));
+    }
     else if (act === 'car-nav') {
         e.stopPropagation();
         const blk = proyecto?.blocks.find(x => x.id === a);
@@ -5851,6 +5928,7 @@ document.addEventListener('mousedown', (e) => {
     else if (act === 'resize-carousel') iniciarResizeCarrusel(e, a, b);
     else if (act === 'resize-card-box') iniciarResizeCardBloque(e, a, b, Number(c), el.dataset.d);
     else if (act === 'resize-tpl-box') iniciarResizeCajaTextoBloque(e, a, b);
+    else if (act === 'drag-card-box') iniciarDragCardBloque(e, a, b, Number(c));
 });
 
 // =========================================================================
