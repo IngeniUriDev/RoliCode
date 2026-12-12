@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>RoliCode Studio — Constructor Visual Privado</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-    <link rel="stylesheet" href="./studio.css?v=36">
+    <link rel="stylesheet" href="./studio.css?v=37">
 </head>
 
 <body>
@@ -213,6 +213,10 @@
 
             <!-- PANEL CENTRAL: LIENZO DE VISTA PREVIA + INSPECTOR DE CÓDIGO EN VIVO -->
             <main class="studio-canvas-area">
+                <div id="vp-mode-banner" class="vp-mode-banner hidden" role="status">
+                    <span id="vp-mode-banner-text">Editando vista Móvil — tus cambios de tamaño y posición no afectan Escritorio.</span>
+                    <button type="button" class="st-btn st-btn-outline" style="padding:0.2rem 0.55rem; font-size:0.71rem;" data-st-click="reset-vp-block">Restaurar bloque desde Escritorio</button>
+                </div>
                 <div id="preview-frame" class="preview-frame"></div>
 
                 <section id="code-inspector-panel" class="code-inspector-panel hidden" aria-label="Inspector de Código en Vivo">
@@ -591,7 +595,7 @@
         </div>
     </div>
 
-    <script src="./studio.js?v=48"></script>
+    <script src="./studio.js?v=49"></script>
 </body>
 
 </html>

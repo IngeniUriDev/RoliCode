@@ -6,7 +6,105 @@ let proyecto = null;
 let bloqueSeleccionadoId = null;
 let objetoSeleccionado = null; // { blockId, tipo: 'free' | 'box' | 'capa-img', index }
 let studioScrollObserver = null;
+let viewportActual = 'desktop'; // 'desktop' | 'tablet' | 'mobile'
 let stackSeleccionado = 'html';
+
+const PROPS_RESPONSIVE = new Set([
+    'x', 'y', 'w', 'h', 'width', 'minH', 'offsetX', 'offsetY', 'rotate',
+    'fontSize', 'titleSize', 'subtitleSize', 'footerSize', 'btnSize',
+    'paddingY', 'maxWidth', 'cardSize', 'boxWidth', 'boxPadding',
+    'imgX', 'imgY', 'imgScale', 'carouselHeight', 'carouselWidthPct',
+    'minHeight', 'textAlign', 'hiddenOnVp', 'cardMinH', 'imgH'
+]);
+
+function leerPropVp(obj, prop, fallback) {
+    if (!obj) return fallback;
+    if (viewportActual !== 'desktop' && obj.responsive?.[viewportActual]?.[prop] !== undefined) {
+        return obj.responsive[viewportActual][prop];
+    }
+    return obj[prop] !== undefined ? obj[prop] : fallback;
+}
+
+function escribirPropVp(obj, prop, valor) {
+    if (!obj) return;
+    if (viewportActual !== 'desktop' && PROPS_RESPONSIVE.has(prop)) {
+        if (!obj.responsive || typeof obj.responsive !== 'object') obj.responsive = {};
+        if (!obj.responsive[viewportActual] || typeof obj.responsive[viewportActual] !== 'object') {
+            obj.responsive[viewportActual] = {};
+        }
+        obj.responsive[viewportActual][prop] = valor;
+    } else {
+        obj[prop] = valor;
+    }
+}
+
+function resolverObjetoParaVista(obj) {
+    if (!obj || viewportActual === 'desktop' || !obj.responsive?.[viewportActual]) return obj;
+    return { ...obj, ...obj.responsive[viewportActual] };
+}
+
+function restaurarOverridesBloqueVistaActual() {
+    if (viewportActual === 'desktop') return;
+    const b = obtenerBloqueActual();
+    if (!b) return;
+    if (b.responsive?.[viewportActual]) delete b.responsive[viewportActual];
+    (b.shapes || []).forEach(s => { if (s.responsive?.[viewportActual]) delete s.responsive[viewportActual]; });
+    (b.elements || []).forEach(e => { if (e.responsive?.[viewportActual]) delete e.responsive[viewportActual]; });
+    (b.boxes || []).forEach(x => { if (x.responsive?.[viewportActual]) delete x.responsive[viewportActual]; });
+    (b.items || []).forEach(it => { if (it.responsive?.[viewportActual]) delete it.responsive[viewportActual]; });
+    (b.plans || []).forEach(pl => { if (pl.responsive?.[viewportActual]) delete pl.responsive[viewportActual]; });
+    renderCanvas();
+    renderInspector();
+}
+
+function generarCssResponsiveExport() {
+    if (!proyecto?.blocks?.length) return '';
+    const reglas = { tablet: [], mobile: [] };
+    ['tablet', 'mobile'].forEach(vp => {
+        proyecto.blocks.forEach(b => {
+            const ov = b.responsive?.[vp];
+            if (ov) {
+                const decl = [];
+                if (ov.hiddenOnVp) decl.push('display:none!important');
+                if (ov.paddingY !== undefined) decl.push(`padding-top:${ov.paddingY}px!important;padding-bottom:${ov.paddingY}px!important`);
+                if (ov.maxWidth !== undefined) decl.push(`max-width:${ov.maxWidth}px!important`);
+                if (ov.textAlign !== undefined) decl.push(`text-align:${ov.textAlign}!important`);
+                if (ov.offsetX !== undefined || ov.offsetY !== undefined) decl.push(`transform:translate(${Number(ov.offsetX || 0)}px,${Number(ov.offsetY || 0)}px)!important`);
+                if (decl.length) reglas[vp].push(`[data-r-id="blk-${b.id}"]{${decl.join(';')}}`);
+                if (ov.titleSize !== undefined) reglas[vp].push(`[data-r-id="blk-${b.id}"] h1,[data-r-id="blk-${b.id}"] h2{font-size:${ov.titleSize}px!important}`);
+                if (ov.subtitleSize !== undefined) reglas[vp].push(`[data-r-id="blk-${b.id}"] p{font-size:${ov.subtitleSize}px!important}`);
+                if (ov.footerSize !== undefined) reglas[vp].push(`[data-r-id="blk-${b.id}"]{font-size:${ov.footerSize}px!important}`);
+            }
+            (b.shapes || []).forEach((sh, idx) => {
+                const so = sh.responsive?.[vp];
+                if (!so) return;
+                const d = [];
+                if (so.hiddenOnVp) d.push('display:none!important');
+                if (so.x !== undefined) d.push(`left:${so.x}%!important`);
+                if (so.y !== undefined) d.push(`top:${so.y}%!important`);
+                if (so.w !== undefined) d.push(`width:${so.w}px!important`);
+                if (so.h !== undefined) d.push(`height:${so.h}px!important`);
+                if (so.rotate !== undefined) d.push(`transform:translate(-50%,-50%) rotate(${so.rotate}deg)!important`);
+                if (d.length) reglas[vp].push(`[data-r-id="sh-${b.id}-${idx}"]{${d.join(';')}}`);
+            });
+            (b.elements || []).forEach((el, idx) => {
+                const eo = el.responsive?.[vp];
+                if (!eo) return;
+                const d = [];
+                if (eo.hiddenOnVp) d.push('display:none!important');
+                if (eo.x !== undefined) d.push(`left:${eo.x}%!important`);
+                if (eo.y !== undefined) d.push(`top:${eo.y}%!important`);
+                if (eo.width !== undefined) d.push(`width:${eo.width}px!important`);
+                if (eo.fontSize !== undefined) d.push(`font-size:${eo.fontSize}px!important`);
+                if (d.length) reglas[vp].push(`[data-r-id="el-${b.id}-${idx}"]{${d.join(';')}}`);
+            });
+        });
+    });
+    let out = '';
+    if (reglas.tablet.length) out += `\n@media (max-width: 1024px) {\n  ${reglas.tablet.join('\n  ')}\n}\n`;
+    if (reglas.mobile.length) out += `\n@media (max-width: 640px) {\n  ${reglas.mobile.join('\n  ')}\n}\n`;
+    return out;
+}
 let pestanaInspector = 'texto'; // 'texto' | 'colores' | 'formas' | 'diseno'
 let pestanaForma = 'aspecto';   // 'aspecto' | 'texto' | 'movimiento' | '3d'
 let codigoVivoFijado = false;
@@ -1752,14 +1850,16 @@ function iniciarDragElementoLibre(evento, blockId, elemIdx) {
     const item = b.elements[elemIdx];
     const startClientX = evento.clientX;
     const startClientY = evento.clientY;
-    const startX = Number(item.x ?? 50);
-    const startY = Number(item.y ?? 50);
+    const startX = Number(leerPropVp(item, 'x', 50));
+    const startY = Number(leerPropVp(item, 'y', 50));
 
     function onMove(ev) {
-        item.x = Math.max(2, Math.min(98, Math.round(startX + ((ev.clientX - startClientX) / Math.max(rect.width, 1)) * 100)));
-        item.y = Math.max(4, Math.min(96, Math.round(startY + ((ev.clientY - startClientY) / Math.max(rect.height, 1)) * 100)));
-        domEl.style.left = `${item.x}%`;
-        domEl.style.top = `${item.y}%`;
+        const nx = Math.max(2, Math.min(98, Math.round(startX + ((ev.clientX - startClientX) / Math.max(rect.width, 1)) * 100)));
+        const ny = Math.max(4, Math.min(96, Math.round(startY + ((ev.clientY - startClientY) / Math.max(rect.height, 1)) * 100)));
+        escribirPropVp(item, 'x', nx);
+        escribirPropVp(item, 'y', ny);
+        domEl.style.left = `${nx}%`;
+        domEl.style.top = `${ny}%`;
     }
 
     function onUp() {
@@ -1788,14 +1888,16 @@ function iniciarDragFormaBloque(evento, blockId, shapeIdx) {
     const sh = b.shapes[shapeIdx];
     const startClientX = evento.clientX;
     const startClientY = evento.clientY;
-    const startX = Number(sh.x ?? 50);
-    const startY = Number(sh.y ?? 50);
+    const startX = Number(leerPropVp(sh, 'x', 50));
+    const startY = Number(leerPropVp(sh, 'y', 50));
 
     function onMove(ev) {
-        sh.x = Math.max(0, Math.min(100, Math.round(startX + ((ev.clientX - startClientX) / Math.max(rect.width, 1)) * 100)));
-        sh.y = Math.max(0, Math.min(100, Math.round(startY + ((ev.clientY - startClientY) / Math.max(rect.height, 1)) * 100)));
-        domEl.style.left = `${sh.x}%`;
-        domEl.style.top = `${sh.y}%`;
+        const nx = Math.max(0, Math.min(100, Math.round(startX + ((ev.clientX - startClientX) / Math.max(rect.width, 1)) * 100)));
+        const ny = Math.max(0, Math.min(100, Math.round(startY + ((ev.clientY - startClientY) / Math.max(rect.height, 1)) * 100)));
+        escribirPropVp(sh, 'x', nx);
+        escribirPropVp(sh, 'y', ny);
+        domEl.style.left = `${nx}%`;
+        domEl.style.top = `${ny}%`;
     }
 
     function onUp() {
@@ -1880,19 +1982,21 @@ function iniciarResizeFormaBloque(evento, blockId, shapeIdx, modo) {
     domEl.dataset.dragging = '1';
     const startX = evento.clientX;
     const startY = evento.clientY;
-    const startW = Number(sh.w || 140);
-    const startH = Number(sh.h || 120);
+    const startW = Number(leerPropVp(sh, 'w', 140));
+    const startH = Number(leerPropVp(sh, 'h', 120));
 
     function onMove(ev) {
         const dx = ev.clientX - startX;
         const dy = ev.clientY - startY;
         if (modo === 'e' || modo === 'se') {
-            sh.w = Math.max(12, Math.min(1200, Math.round(startW + dx)));
-            domEl.style.width = `${sh.w}px`;
+            const nw = Math.max(12, Math.min(1200, Math.round(startW + dx)));
+            escribirPropVp(sh, 'w', nw);
+            domEl.style.width = `${nw}px`;
         }
         if (modo === 's' || modo === 'se') {
-            sh.h = Math.max(4, Math.min(1200, Math.round(startH + dy)));
-            domEl.style.height = `${sh.h}px`;
+            const nh = Math.max(4, Math.min(1200, Math.round(startH + dy)));
+            escribirPropVp(sh, 'h', nh);
+            domEl.style.height = `${nh}px`;
         }
     }
 
@@ -2258,8 +2362,8 @@ function iniciarDragCardBloque(evento, blockId, tipo, idx) {
     const cardEl = (evento._target || evento.currentTarget);
     const startClientX = evento.clientX;
     const startClientY = evento.clientY;
-    const startOX = Number(targetObj.offsetX || 0);
-    const startOY = Number(targetObj.offsetY || 0);
+    const startOX = Number(leerPropVp(targetObj, 'offsetX', 0));
+    const startOY = Number(leerPropVp(targetObj, 'offsetY', 0));
     let movio = false;
 
     function onMove(ev) {
@@ -2267,9 +2371,11 @@ function iniciarDragCardBloque(evento, blockId, tipo, idx) {
         const dy = ev.clientY - startClientY;
         if (!movio && Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
         movio = true;
-        targetObj.offsetX = Math.max(-450, Math.min(450, Math.round(startOX + dx)));
-        targetObj.offsetY = Math.max(-320, Math.min(320, Math.round(startOY + dy)));
-        cardEl.style.transform = `translate3d(${targetObj.offsetX}px, ${targetObj.offsetY}px, 0)`;
+        const ox = Math.max(-450, Math.min(450, Math.round(startOX + dx)));
+        const oy = Math.max(-320, Math.min(320, Math.round(startOY + dy)));
+        escribirPropVp(targetObj, 'offsetX', ox);
+        escribirPropVp(targetObj, 'offsetY', oy);
+        cardEl.style.transform = `translate3d(${ox}px, ${oy}px, 0)`;
         cardEl.style.zIndex = '12';
     }
 
@@ -2299,13 +2405,24 @@ function resetearPosicionRecuadro(blockId, tipo, idx) {
 }
 
 function cambiarViewport(modo, btn) {
+    viewportActual = (modo === 'tablet' || modo === 'mobile') ? modo : 'desktop';
     const frame = document.getElementById('preview-frame');
     frame.classList.remove('vp-tablet', 'vp-mobile');
-    if (modo === 'tablet') frame.classList.add('vp-tablet');
-    if (modo === 'mobile') frame.classList.add('vp-mobile');
+    if (viewportActual === 'tablet') frame.classList.add('vp-tablet');
+    if (viewportActual === 'mobile') frame.classList.add('vp-mobile');
 
     document.querySelectorAll('.vp-btn').forEach(b => b.classList.remove('active'));
     if (btn) btn.classList.add('active');
+
+    const banner = document.getElementById('vp-mode-banner');
+    const txt = document.getElementById('vp-mode-banner-text');
+    if (banner) banner.classList.toggle('hidden', viewportActual === 'desktop');
+    if (txt && viewportActual !== 'desktop') {
+        const lbl = viewportActual === 'mobile' ? 'Móvil (≤ 640px)' : 'Tablet (≤ 1024px)';
+        txt.textContent = `Editando vista ${lbl} — tus ajustes de tamaño, posición y visibilidad no afectan Escritorio.`;
+    }
+    renderCanvas();
+    renderInspector();
 }
 
 // =========================================================================
@@ -2640,7 +2757,9 @@ function construirEstilos3DyLuzForma(sh) {
 function renderFormasBloque(b, esPreview = true) {
     const shapes = Array.isArray(b.shapes) ? b.shapes : [];
     if (!shapes.length) return '';
-    return shapes.map((sh, idx) => {
+    return shapes.map((shOrig, idx) => {
+        const sh = esPreview ? resolverObjetoParaVista(shOrig) : shOrig;
+        if (esPreview && sh.hiddenOnVp) return '';
         const op = (Number(sh.opacity ?? 100) / 100).toFixed(2);
         const z = sh.layer === 'front' ? 7 : 1;
         const rot = Number(sh.rotate || 0);
@@ -2652,9 +2771,10 @@ function renderFormasBloque(b, esPreview = true) {
         const shapeHtmlId = sanitizarIdHtml(sh.name || sh.customId || '');
         const idReservado = /^(studio-|preview-frame|modal-|btn-|inspector-|live-code-|acc-|code-|lista-|stack-|proj-|col-|scroll-|chk-|font-|inp-|opt-|pop-|color-)/.test(shapeHtmlId);
         const idAttr = shapeHtmlId && (!esPreview || !idReservado) ? ` id="${escHtml(shapeHtmlId)}"` : '';
+        const rIdAttr = !esPreview ? ` data-r-id="sh-${escHtml(b.id)}-${idx}"` : '';
         const dragAttr = esPreview
             ? `${idAttr} class="studio-free-box${selCls}" title="${shapeHtmlId ? '#' + escHtml(shapeHtmlId) + ' • ' : ''}Clic para editar • Arrastra para mover la forma" data-st-down="drag-shape" data-a="${b.id}" data-b="${idx}"${smAttr}${tiltAttr}`
-            : `${idAttr}${smAttr}${tiltAttr}`;
+            : `${idAttr}${rIdAttr}${smAttr}${tiltAttr}`;
 
         const customRad = sh.shapeRadius != null ? Number(sh.shapeRadius) : 10;
         let extra = `border-radius:${customRad}px;`;
@@ -2740,8 +2860,9 @@ function renderFormasBloque(b, esPreview = true) {
     }).join('');
 }
 
-function renderBloqueHTML(b, conAnimacion = false) {
-    asegurarEstilos(b);
+function renderBloqueHTML(bOrig, conAnimacion = false) {
+    asegurarEstilos(bOrig);
+    const b = resolverObjetoParaVista(bOrig);
     const { primary, accent, bg, siteName } = proyecto;
     const animClass = conAnimacion ? claseAnimacion(b.animation) : '';
     const pad = `${b.paddingY}px 2rem`;
@@ -2770,7 +2891,9 @@ function renderBloqueHTML(b, conAnimacion = false) {
         const elems = b.elements || [];
         const inner = (elems.length === 0 && (!b.shapes || b.shapes.length === 0))
             ? `<div style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:80%; max-width:520px; text-align:center; border:1.5px dashed rgba(150,186,0,0.45); border-radius:${rad}; padding:1.5rem; color:${blkMuted}; font-size:0.88rem; pointer-events:none;">Contenedor en blanco libre — agrega textos, botones, imágenes o formas y arrástralos donde quieras.</div>`
-            : elems.map((el, idx) => {
+            : elems.map((elOrig, idx) => {
+                const el = resolverObjetoParaVista(elOrig);
+                if (el.hiddenOnVp) return '';
                 const elRot = Number(el.rotate || 0);
                 const elBaseTf = elRot ? `translate(-50%, -50%) rotate(${elRot}deg)` : 'translate(-50%, -50%)';
                 const pos = `position:absolute; left:${Number(el.x ?? 50)}%; top:${Number(el.y ?? 50)}%; transform:${elBaseTf}; z-index:5;`;
@@ -3578,7 +3701,7 @@ function renderCanvas(conAnimacion = false) {
     }
 
     frame.innerHTML = proyecto.blocks.map(b => `
-        <div class="canvas-block ${b.id === bloqueSeleccionadoId ? 'selected' : ''}" data-st-click="select-block" data-a="${b.id}">
+        <div class="canvas-block ${b.id === bloqueSeleccionadoId ? 'selected' : ''} ${leerPropVp(b, 'hiddenOnVp', false) ? 'is-vp-hidden' : ''}" data-st-click="select-block" data-a="${b.id}">
             <div class="block-toolbar">
                 <button type="button" class="tb-mini" title="Subir bloque" aria-label="Subir bloque" data-st-click="move-block" data-a="${b.id}" data-b="-1">↑</button>
                 <button type="button" class="tb-mini" title="Bajar bloque" aria-label="Bajar bloque" data-st-click="move-block" data-a="${b.id}" data-b="1">↓</button>
@@ -3807,7 +3930,7 @@ function actualizarCampoBloque(campo, valor) {
     const b = obtenerBloqueActual();
     if (!b) return;
     liveCodeContext = 'block';
-    b[campo] = valor;
+    escribirPropVp(b, campo, valor);
     renderCanvas();
 }
 
@@ -3815,7 +3938,7 @@ function actualizarEstiloNum(campo, valor, sufijo = 'px') {
     const b = obtenerBloqueActual();
     if (!b) return;
     liveCodeContext = 'block';
-    b[campo] = Number(valor);
+    escribirPropVp(b, campo, Number(valor));
     const valEl = document.getElementById('val-' + campo);
     if (valEl) valEl.textContent = `${valor}${sufijo}`;
     renderCanvas();
@@ -4245,7 +4368,8 @@ function actualizarFormaBloque(idx, campo, valor) {
     const sh = b.shapes[idx];
     const numCampos = ['x', 'y', 'w', 'h', 'rotate', 'opacity', 'fontSize', 'scrollSpeed', 'imageOverlay', 'gradAngle', 'shapeRadius', 'idleDuration', 'depth3d', 'rotateX', 'rotateY', 'perspective', 'lightAngle', 'shadowElevation', 'lightIntensity', 'delay'];
     const prevDepth = Number(sh.depth3d || 0);
-    sh[campo] = numCampos.includes(campo) ? Number(valor) : valor;
+    const valFinal = numCampos.includes(campo) ? Number(valor) : valor;
+    escribirPropVp(sh, campo, valFinal);
     if (campo === 'depth3d' && prevDepth === 0 && sh.depth3d > 0 && Number(sh.rotateX || 0) === 0 && Number(sh.rotateY || 0) === 0) {
         sh.rotateX = 14;
         sh.rotateY = -20;
@@ -4611,7 +4735,7 @@ function actualizarElementoLibre(idx, campo, valor) {
     if (!b || !b.elements || !b.elements[idx]) return;
     liveCodeContext = 'block';
     const nums = ['fontSize', 'btnSize', 'width', 'pad', 'x', 'y', 'delay', 'size', 'radius', 'scrollSpeed', 'rotate'];
-    b.elements[idx][campo] = nums.includes(campo) ? Number(valor) : valor;
+    escribirPropVp(b.elements[idx], campo, nums.includes(campo) ? Number(valor) : valor);
     renderCanvas();
     if (campo === 'noBox' || campo === 'noBg' || campo === 'reveal' || campo === 'scrollEffect') renderInspector();
 }
@@ -4772,20 +4896,29 @@ function renderPestanaColores(b) {
 
 function renderInspector() {
     const cont = document.getElementById('inspector-bloque');
-    const b = obtenerBloqueActual();
-    if (!b) {
+    const bOrig = obtenerBloqueActual();
+    if (!bOrig) {
         cont.innerHTML = `<p style="font-size:0.84rem; color:var(--st-muted);">Selecciona un bloque del lienzo para editarlo.</p>`;
         renderInspectorCodigoLateral();
         return;
     }
-    asegurarEstilos(b);
+    asegurarEstilos(bOrig);
+    const b = resolverObjetoParaVista(bOrig);
     renderInspectorCodigoLateral();
+
+    const vpBannerInsp = viewportActual !== 'desktop' ? `
+        <div style="margin-bottom:0.6rem; padding:0.45rem 0.6rem; border-radius:8px; background:rgba(60,0,185,0.16); border:1px solid var(--st-lime); font-size:0.72rem;">
+            <label style="display:flex; align-items:center; gap:0.45rem; cursor:pointer; color:var(--st-text); margin:0;">
+                <input type="checkbox" style="width:auto;" ${b.hiddenOnVp ? 'checked' : ''} data-st-change="blk-bool" data-a="hiddenOnVp">
+                Ocultar este bloque en <strong>${viewportActual === 'mobile' ? 'Móvil' : 'Tablet'}</strong>
+            </label>
+        </div>` : '';
 
     const tabObjetivo = objetoSeleccionado && objetoSeleccionado.blockId === b.id
         ? (objetoSeleccionado.tipo === 'shape' ? 'formas' : objetoSeleccionado.tipo === 'capa-img' ? 'diseno' : 'texto')
         : '';
 
-    const tabsHtml = `
+    const tabsHtml = `${vpBannerInsp}
         <div class="inspector-tabs" role="tablist">
             <button type="button" class="insp-tab-btn ${pestanaInspector === 'texto' ? 'active' : ''} ${tabObjetivo === 'texto' ? 'is-editing-target' : ''}" data-st-click="insp-tab" data-a="texto">Texto</button>
             <button type="button" class="insp-tab-btn ${pestanaInspector === 'colores' ? 'active' : ''} ${tabObjetivo === 'colores' ? 'is-editing-target' : ''}" data-st-click="insp-tab" data-a="colores">Colores</button>
@@ -5632,6 +5765,7 @@ footer { background: #090612; color: #94a3b8; text-align: center; font-size: 0.8
 .sr-el[data-sr="slide-left"] { translate: -46px 0; }
 .sr-el[data-sr="slide-right"] { translate: 46px 0; }
 .sr-el.sr-visible { opacity: 1; translate: 0 0; scale: 1; }
+${generarCssResponsiveExport()}
 `;
 }
 
@@ -5649,13 +5783,14 @@ function generarArchivosProyecto(stack) {
             const minHExp = estiloMinHeightBloque(b);
             if (b.type === 'blank') {
                 const capaFormasExp = renderFormasBloque(b, false);
-                const inner = (b.elements || []).map(el => {
+                const inner = (b.elements || []).map((el, idx) => {
+                    const rElAttr = ` data-r-id="el-${escHtml(b.id)}-${idx}"`;
                     const elRotExp = Number(el.rotate || 0);
                     const elBaseTfExp = elRotExp ? `translate(-50%, -50%) rotate(${elRotExp}deg)` : 'translate(-50%, -50%)';
                     const pos = `position:absolute;left:${Number(el.x ?? 50)}%;top:${Number(el.y ?? 50)}%;transform:${elBaseTfExp};z-index:5;`;
                     const sr = atributosScrollReveal(el.reveal, el.delay);
                     const smExp = atributosScrollMotion(el.scrollEffect, el.scrollSpeed, elBaseTfExp);
-                    const srAttr = (sr.cls ? ` class="${sr.cls}"${sr.attrs}` : '') + smExp;
+                    const srAttr = rElAttr + (sr.cls ? ` class="${sr.cls}"${sr.attrs}` : '') + smExp;
                     if (el.kind === 'text') {
                         const look = el.noBox
                             ? `background:transparent;border:none;padding:${Number(el.pad ?? 4)}px;`
@@ -7036,6 +7171,7 @@ document.addEventListener('click', (e) => {
     else if (act === 'undo') deshacerCambio();
     else if (act === 'redo') rehacerCambio();
     else if (act === 'open-checkpoints') abrirModalCheckpoints();
+    else if (act === 'reset-vp-block') restaurarOverridesBloqueVistaActual();
     else if (act === 'test-scroll-reveal') iniciarObservadorScrollStudio(true);
     else if (act === 'close-checkpoints') cerrarModalCheckpoints();
     else if (act === 'save-checkpoint') guardarCheckpointLocal();

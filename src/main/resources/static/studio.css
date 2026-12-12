@@ -2774,3 +2774,26 @@ body.light-mode .live-copy-btn.is-copied {
     align-items: center;
     gap: 0.3rem;
 }
+
+/* Banner indicador de edición independiente por vista (Tablet / Móvil) */
+.vp-mode-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 820px;
+    margin: 0 auto 0.65rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 9px;
+    background: rgba(60, 0, 185, 0.16);
+    border: 1px solid var(--st-lime);
+    color: var(--st-text);
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+.canvas-block.is-vp-hidden {
+    opacity: 0.34;
+    outline: 1.5px dashed var(--st-gold);
+}
