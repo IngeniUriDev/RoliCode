@@ -449,6 +449,27 @@ function seleccionarObjeto(blockId, tipo, index = 0, domEl = null) {
     }
 }
 
+function seleccionarCampoBloque(blockId, campo, domEl = null) {
+    bloqueSeleccionadoId = blockId;
+    objetoSeleccionado = { blockId, tipo: 'field', index: campo };
+    liveCodeContext = 'block';
+    pestanaInspector = 'texto';
+
+    document.querySelectorAll('.canvas-block.selected').forEach(el => el.classList.remove('selected'));
+    document.querySelectorAll('.st-obj-selected').forEach(el => el.classList.remove('st-obj-selected'));
+    if (domEl) {
+        domEl.closest('.canvas-block')?.classList.add('selected');
+        domEl.classList.add('st-obj-selected');
+    }
+    renderInspector();
+
+    const input = document.querySelector(`#inspector-bloque [data-st-input="blk-field"][data-a="${campo}"]`);
+    if (input) {
+        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        input.focus();
+    }
+}
+
 function iniciarObservadorScrollStudio(reiniciar = false) {
     if (studioScrollObserver) {
         studioScrollObserver.disconnect();
@@ -1872,6 +1893,61 @@ function iniciarResizeCardBloque(evento, blockId, tipo, idx, modo) {
     window.addEventListener('mouseup', onUp);
 }
 
+// Redimensionar contenedores de texto de plantillas base (Hero, CTA, Footer) directamente con tiradores verdes
+function iniciarResizeCajaTextoBloque(evento, blockId, modo) {
+    evento.stopPropagation();
+    evento.preventDefault();
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b) return;
+
+    const boxEl = (evento._target || evento.currentTarget).parentElement;
+    const hEl = boxEl.querySelector('h1, h2');
+    const pEl = boxEl.querySelector('p');
+    const startX = evento.clientX;
+    const startY = evento.clientY;
+    const startMaxW = Number(b.maxWidth || 980);
+    const startTitleFs = Number(b.titleSize || (b.type === 'hero' ? 34 : 25));
+    const startSubFs = Number(b.subtitleSize || (b.type === 'hero' ? 16 : 15));
+    const startFootFs = Number(b.footerSize || 14);
+
+    function onMove(ev) {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        if (modo === 'e' || modo === 'se') {
+            b.maxWidth = Math.max(360, Math.min(1200, Math.round(startMaxW + dx * 1.4)));
+            boxEl.style.maxWidth = `${b.maxWidth}px`;
+            const lblW = document.getElementById('val-maxWidth');
+            if (lblW) lblW.textContent = `${b.maxWidth}px`;
+        }
+        if (modo === 'se') {
+            if (b.type === 'footer') {
+                b.footerSize = Math.max(11, Math.min(26, Math.round(startFootFs + dy * 0.12)));
+                boxEl.style.fontSize = `${b.footerSize}px`;
+                const lblF = document.getElementById('val-footerSize');
+                if (lblF) lblF.textContent = `${b.footerSize}px`;
+            } else {
+                b.titleSize = Math.max(18, Math.min(68, Math.round(startTitleFs + dy * 0.18)));
+                b.subtitleSize = Math.max(12, Math.min(28, Math.round(startSubFs + dy * 0.08)));
+                if (hEl) hEl.style.fontSize = `${b.titleSize}px`;
+                if (pEl) pEl.style.fontSize = `${b.subtitleSize}px`;
+                const lblT = document.getElementById('val-titleSize');
+                const lblS = document.getElementById('val-subtitleSize');
+                if (lblT) lblT.textContent = `${b.titleSize}px`;
+                if (lblS) lblS.textContent = `${b.subtitleSize}px`;
+            }
+        }
+    }
+
+    function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        finalizarInteraccionDirecta();
+    }
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+}
+
 function cambiarViewport(modo, btn) {
     const frame = document.getElementById('preview-frame');
     frame.classList.remove('vp-tablet', 'vp-mobile');
@@ -2416,22 +2492,28 @@ function renderBloqueHTML(b, conAnimacion = false) {
 
     if (b.type === 'hero') {
         const heroBtnInner = renderContenidoBoton(b.ctaText, b.btnIcon, b.btnIconPos || 'left', Math.max(15, Number(b.btnSize || 15)));
+        const tSize = Number(b.titleSize || 34);
+        const sSize = Number(b.subtitleSize || 16);
+        const align = b.textAlign || 'center';
+        const mAuto = align === 'center' ? 'margin-left:auto; margin-right:auto;' : align === 'right' ? 'margin-left:auto; margin-right:0;' : 'margin-left:0; margin-right:auto;';
         return `
-            <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad}; text-align:center; border-bottom:3px solid ${blkAccent};">
+            <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad}; text-align:${align}; border-bottom:3px solid ${blkAccent};">
                 ${capaImg}
                 ${capaFormas}
-                <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
+                <div class="st-selectable-card" style="position:relative; z-index:3; max-width:${mw}; margin:0 auto; padding:0.5rem 0.75rem; border-radius:${rad};">
                     <div style="font-size:0.8rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:${blkAccent}; margin-bottom:0.7rem;">
                         ${escHtml(siteName)}
                     </div>
-                    <h1 style="font-size:2.1rem; line-height:1.18; max-width:680px; margin:0 auto 0.9rem; color:${blkText};">${escHtml(b.title)}</h1>
-                    <p style="font-size:1rem; color:${blkMuted}; max-width:580px; margin:0 auto 1.5rem; line-height:1.6;">${escHtml(b.subtitle)}</p>
+                    <h1 class="${esObjetoSeleccionado(b.id, 'field', 'title') ? 'st-obj-selected' : ''}" data-st-click="select-field" data-a="${b.id}" data-b="title" title="Clic para editar el título" style="font-size:${tSize}px; line-height:1.18; max-width:740px; ${mAuto} margin-bottom:0.9rem; color:${blkText}; cursor:pointer;">${escHtml(b.title)}</h1>
+                    <p class="${esObjetoSeleccionado(b.id, 'field', 'subtitle') ? 'st-obj-selected' : ''}" data-st-click="select-field" data-a="${b.id}" data-b="subtitle" title="Clic para editar el subtítulo" style="font-size:${sSize}px; color:${blkMuted}; max-width:620px; ${mAuto} margin-bottom:1.5rem; line-height:1.6; cursor:pointer;">${escHtml(b.subtitle)}</p>
                     <span class="studio-btn-wrap">
                         <a href="${escHtml(b.ctaHref)}" data-st-prevent="1" style="${estiloBotonBloque(b)}">
                             ${heroBtnInner}
                         </a>
                         <span class="st-handle st-handle-se" title="Cambiar tamaño del botón" data-st-down="resize-btn" data-a="${b.id}"></span>
                     </span>
+                    <span class="st-handle st-handle-e" title="Ajustar ancho del contenido" data-st-down="resize-tpl-box" data-a="${b.id}" data-b="e"></span>
+                    <span class="st-handle st-handle-se" title="Ajustar tamaño del título y subtítulo" data-st-down="resize-tpl-box" data-a="${b.id}" data-b="se"></span>
                 </div>
             </section>
         `;
@@ -2491,7 +2573,7 @@ function renderBloqueHTML(b, conAnimacion = false) {
             <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; padding:${pad};">
                 ${capaImg}
                 <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
-                    <h2 style="text-align:center; font-size:1.55rem; margin-bottom:1.5rem; color:${blkText};">${escHtml(b.heading)}</h2>
+                    <h2 data-st-click="select-field" data-a="${b.id}" data-b="heading" title="Clic para editar este título" style="text-align:center; font-size:1.55rem; margin-bottom:1.5rem; color:${blkText}; cursor:pointer;">${escHtml(b.heading)}</h2>
                     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(${csize}, 1fr)); gap:1rem;">
                         ${cards}
                     </div>
@@ -2521,7 +2603,7 @@ function renderBloqueHTML(b, conAnimacion = false) {
             <section id="catalogo" class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; padding:${pad};">
                 ${capaImg}
                 <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
-                    <h2 style="text-align:center; font-size:1.55rem; margin-bottom:1.5rem; color:${blkText};">${escHtml(b.heading)}</h2>
+                    <h2 data-st-click="select-field" data-a="${b.id}" data-b="heading" title="Clic para editar este título" style="text-align:center; font-size:1.55rem; margin-bottom:1.5rem; color:${blkText}; cursor:pointer;">${escHtml(b.heading)}</h2>
                     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(${csize}, 1fr)); gap:1rem;">
                         ${cards}
                     </div>
@@ -2549,7 +2631,7 @@ function renderBloqueHTML(b, conAnimacion = false) {
             <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; padding:${pad};">
                 ${capaImg}
                 <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
-                    <h2 style="text-align:center; font-size:1.55rem; margin-bottom:1.5rem; color:${blkText};">${escHtml(b.heading)}</h2>
+                    <h2 data-st-click="select-field" data-a="${b.id}" data-b="heading" title="Clic para editar este título" style="text-align:center; font-size:1.55rem; margin-bottom:1.5rem; color:${blkText}; cursor:pointer;">${escHtml(b.heading)}</h2>
                     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(${csize}, 1fr)); gap:1rem;">
                         ${photos}
                     </div>
@@ -2787,7 +2869,7 @@ function renderBloqueHTML(b, conAnimacion = false) {
             <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad};">
                 ${capaImg}${capaFormas}
                 <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
-                    <h2 style="text-align:center; font-size:1.6rem; color:${blkText}; margin-bottom:0.4rem;">${escHtml(b.heading)}</h2>
+                    <h2 data-st-click="select-field" data-a="${b.id}" data-b="heading" title="Clic para editar este título" style="text-align:center; font-size:1.6rem; color:${blkText}; margin-bottom:0.4rem; cursor:pointer;">${escHtml(b.heading)}</h2>
                     ${b.subtitle ? `<p style="text-align:center; color:${blkMuted}; font-size:0.92rem; max-width:560px; margin:0 auto 1.6rem;">${escHtml(b.subtitle)}</p>` : ''}
                     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(${csize}, 1fr)); gap:1.1rem; align-items:stretch;">
                         ${cardsHtml}
@@ -2817,7 +2899,7 @@ function renderBloqueHTML(b, conAnimacion = false) {
             <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad};">
                 ${capaImg}${capaFormas}
                 <div style="position:relative; z-index:3; max-width:760px; margin:0 auto;">
-                    <h2 style="text-align:center; font-size:1.55rem; color:${blkText}; margin-bottom:1.3rem;">${escHtml(b.heading)}</h2>
+                    <h2 data-st-click="select-field" data-a="${b.id}" data-b="heading" title="Clic para editar este título" style="text-align:center; font-size:1.55rem; color:${blkText}; margin-bottom:1.3rem; cursor:pointer;">${escHtml(b.heading)}</h2>
                     ${itemsHtml}
                 </div>
             </section>
@@ -2837,7 +2919,7 @@ function renderBloqueHTML(b, conAnimacion = false) {
             <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad};">
                 ${capaImg}${capaFormas}
                 <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
-                    ${b.heading ? `<h2 style="text-align:center; font-size:1.55rem; color:${blkText}; margin-bottom:1.2rem;">${escHtml(b.heading)}</h2>` : ''}
+                    ${b.heading ? `<h2 data-st-click="select-field" data-a="${b.id}" data-b="heading" title="Clic para editar este título" style="text-align:center; font-size:1.55rem; color:${blkText}; margin-bottom:1.2rem; cursor:pointer;">${escHtml(b.heading)}</h2>` : ''}
                     <div class="st-carousel-stage${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="slide" data-c="${curIdx}" title="Clic para editar este Slide • Tiradores verdes para ajustar ancho y alto" style="position:relative; width:${carW}%; margin:0 auto; border-radius:${rad}; overflow:visible; background:${cardSurface}; border:1px solid rgba(150,186,0,0.3); min-height:${carH}px; display:flex; align-items:flex-end;">
                         <div style="position:absolute; inset:0; border-radius:${rad}; overflow:hidden;">
                             ${sl.image ? `<img class="${transCls}" src="${escHtml(sl.image)}" alt="${escHtml(sl.title || '')}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover;">` : ''}
@@ -2860,27 +2942,38 @@ function renderBloqueHTML(b, conAnimacion = false) {
 
     if (b.type === 'cta') {
         const ctaBtnInner = renderContenidoBoton(b.buttonText, b.btnIcon, b.btnIconPos || 'left', Math.max(15, Number(b.btnSize || 15)));
+        const tSize = Number(b.titleSize || 25);
+        const sSize = Number(b.subtitleSize || 15);
+        const align = b.textAlign || 'center';
+        const mAuto = align === 'center' ? 'margin-left:auto; margin-right:auto;' : align === 'right' ? 'margin-left:auto; margin-right:0;' : 'margin-left:0; margin-right:auto;';
         return `
-            <section id="contacto" class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad}; text-align:center;">
+            <section id="contacto" class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad}; text-align:${align};">
                 ${capaImg}
-                <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
-                    <h2 style="font-size:1.55rem; margin-bottom:0.5rem; color:${blkText};">${escHtml(b.title)}</h2>
-                    <p style="font-size:0.95rem; color:${blkMuted}; max-width:560px; margin:0 auto 1.25rem;">${escHtml(b.subtitle)}</p>
+                <div class="st-selectable-card" style="position:relative; z-index:3; max-width:${mw}; margin:0 auto; padding:0.5rem 0.75rem; border-radius:${rad};">
+                    <h2 class="${esObjetoSeleccionado(b.id, 'field', 'title') ? 'st-obj-selected' : ''}" data-st-click="select-field" data-a="${b.id}" data-b="title" title="Clic para editar el título" style="font-size:${tSize}px; margin-bottom:0.5rem; color:${blkText}; cursor:pointer;">${escHtml(b.title)}</h2>
+                    <p class="${esObjetoSeleccionado(b.id, 'field', 'subtitle') ? 'st-obj-selected' : ''}" data-st-click="select-field" data-a="${b.id}" data-b="subtitle" title="Clic para editar el subtítulo" style="font-size:${sSize}px; color:${blkMuted}; max-width:580px; ${mAuto} margin-bottom:1.25rem; cursor:pointer;">${escHtml(b.subtitle)}</p>
                     <span class="studio-btn-wrap">
                         <a href="${escHtml(b.buttonHref)}" data-st-prevent="1" style="${estiloBotonBloque(b)}">
                             ${ctaBtnInner}
                         </a>
                         <span class="st-handle st-handle-se" title="Cambiar tamaño del botón" data-st-down="resize-btn" data-a="${b.id}"></span>
                     </span>
+                    <span class="st-handle st-handle-e" title="Ajustar ancho del contenido" data-st-down="resize-tpl-box" data-a="${b.id}" data-b="e"></span>
+                    <span class="st-handle st-handle-se" title="Ajustar tamaño del texto" data-st-down="resize-tpl-box" data-a="${b.id}" data-b="se"></span>
                 </div>
             </section>
         `;
     }
 
+    const footFs = Number(b.footerSize || 14);
+    const footAlign = b.textAlign || 'center';
     return `
-        <footer class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkMuted}; text-align:center; padding:${pad}; font-size:0.84rem;">
+        <footer class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkMuted}; text-align:${footAlign}; padding:${pad};">
             ${capaImg}
-            <div style="position:relative; z-index:3;">${escHtml(b.text)}</div>
+            <div class="st-selectable-card ${esObjetoSeleccionado(b.id, 'field', 'text') ? 'st-obj-selected' : ''}" data-st-click="select-field" data-a="${b.id}" data-b="text" title="Clic para editar el pie de página • Esquina verde para cambiar tamaño" style="position:relative; z-index:3; max-width:${mw}; margin:0 auto; padding:0.35rem 0.6rem; font-size:${footFs}px; border-radius:${rad};">
+                ${escHtml(b.text)}
+                <span class="st-handle st-handle-se" title="Ajustar tamaño del texto" data-st-down="resize-tpl-box" data-a="${b.id}" data-b="se"></span>
+            </div>
         </footer>
     `;
 }
@@ -4251,9 +4344,34 @@ function renderInspector() {
             <button type="button" class="st-btn st-btn-outline" style="width:100%; justify-content:center;" data-st-click="add-navlink">+ Agregar Enlace al Menú</button>
         `;
     } else if (b.type === 'hero') {
+        const tFs = Number(b.titleSize || 34);
+        const sFs = Number(b.subtitleSize || 16);
+        const align = b.textAlign || 'center';
         contenidoHtml = `
             <div class="field-group"><label>Título Principal</label><input type="text" value="${escHtml(b.title)}" data-st-input="blk-field" data-a="title"></div>
             <div class="field-group"><label>Subtítulo</label><textarea rows="3" data-st-input="blk-field" data-a="subtitle">${escHtml(b.subtitle)}</textarea></div>
+            <div class="field-group">
+                <label>Tamaño del Título</label>
+                <div class="range-row">
+                    <input type="range" min="20" max="68" value="${tFs}" data-st-input="blk-num" data-a="titleSize" data-b="px">
+                    <span class="range-val" id="val-titleSize">${tFs}px</span>
+                </div>
+            </div>
+            <div class="field-group">
+                <label>Tamaño del Subtítulo</label>
+                <div class="range-row">
+                    <input type="range" min="12" max="28" value="${sFs}" data-st-input="blk-num" data-a="subtitleSize" data-b="px">
+                    <span class="range-val" id="val-subtitleSize">${sFs}px</span>
+                </div>
+            </div>
+            <div class="field-group">
+                <label>Alineación</label>
+                <select data-st-change="blk-field" data-a="textAlign">
+                    <option value="left" ${align === 'left' ? 'selected' : ''}>Izquierda</option>
+                    <option value="center" ${align === 'center' ? 'selected' : ''}>Centrado</option>
+                    <option value="right" ${align === 'right' ? 'selected' : ''}>Derecha</option>
+                </select>
+            </div>
             <div class="field-group"><label>Texto del Botón</label><input type="text" value="${escHtml(b.ctaText)}" data-st-input="blk-field" data-a="ctaText"></div>
             <div class="field-group"><label>Enlace del Botón</label><input type="text" value="${escHtml(b.ctaHref)}" data-st-input="blk-field" data-a="ctaHref"></div>
             ${renderSelectorIconosHtml({ targetSpec: 'blk', currentIcon: b.btnIcon || '', showPos: true, currentPos: b.btnIconPos || 'left', titulo: 'Icono del Botón' })}
@@ -4553,16 +4671,58 @@ function renderInspector() {
             <button type="button" class="st-btn st-btn-lime" style="width:100%;justify-content:center;" data-st-click="add-slide">+ Agregar Slide</button>
         `;
     } else if (b.type === 'cta') {
+        const tFs = Number(b.titleSize || 25);
+        const sFs = Number(b.subtitleSize || 15);
+        const align = b.textAlign || 'center';
         contenidoHtml = `
             <div class="field-group"><label>Título</label><input type="text" value="${escHtml(b.title)}" data-st-input="blk-field" data-a="title"></div>
             <div class="field-group"><label>Subtítulo</label><textarea rows="2" data-st-input="blk-field" data-a="subtitle">${escHtml(b.subtitle)}</textarea></div>
+            <div class="field-group">
+                <label>Tamaño del Título</label>
+                <div class="range-row">
+                    <input type="range" min="18" max="56" value="${tFs}" data-st-input="blk-num" data-a="titleSize" data-b="px">
+                    <span class="range-val" id="val-titleSize">${tFs}px</span>
+                </div>
+            </div>
+            <div class="field-group">
+                <label>Tamaño del Subtítulo</label>
+                <div class="range-row">
+                    <input type="range" min="12" max="26" value="${sFs}" data-st-input="blk-num" data-a="subtitleSize" data-b="px">
+                    <span class="range-val" id="val-subtitleSize">${sFs}px</span>
+                </div>
+            </div>
+            <div class="field-group">
+                <label>Alineación</label>
+                <select data-st-change="blk-field" data-a="textAlign">
+                    <option value="left" ${align === 'left' ? 'selected' : ''}>Izquierda</option>
+                    <option value="center" ${align === 'center' ? 'selected' : ''}>Centrado</option>
+                    <option value="right" ${align === 'right' ? 'selected' : ''}>Derecha</option>
+                </select>
+            </div>
             <div class="field-group"><label>Texto del Botón</label><input type="text" value="${escHtml(b.buttonText)}" data-st-input="blk-field" data-a="buttonText"></div>
             <div class="field-group"><label>Enlace / WhatsApp</label><input type="text" value="${escHtml(b.buttonHref)}" data-st-input="blk-field" data-a="buttonHref"></div>
             ${renderSelectorIconosHtml({ targetSpec: 'blk', currentIcon: b.btnIcon || '', showPos: true, currentPos: b.btnIconPos || 'left', titulo: 'Icono del Botón' })}
         `;
     } else {
+        const fFs = Number(b.footerSize || 14);
+        const fAlign = b.textAlign || 'center';
         contenidoHtml = `
             <div class="field-group"><label>Texto del Pie de Página</label><input type="text" value="${escHtml(b.text)}" data-st-input="blk-field" data-a="text"></div>
+            <div class="field-group">
+                <label>Tamaño de Letra</label>
+                <div class="range-row">
+                    <input type="range" min="11" max="26" value="${fFs}" data-st-input="blk-num" data-a="footerSize" data-b="px">
+                    <span class="range-val" id="val-footerSize">${fFs}px</span>
+                </div>
+            </div>
+            <div class="field-group">
+                <label>Alineación</label>
+                <select data-st-change="blk-field" data-a="textAlign">
+                    <option value="left" ${fAlign === 'left' ? 'selected' : ''}>Izquierda</option>
+                    <option value="center" ${fAlign === 'center' ? 'selected' : ''}>Centrado</option>
+                    <option value="right" ${fAlign === 'right' ? 'selected' : ''}>Derecha</option>
+                </select>
+            </div>
         `;
     }
 
@@ -4762,7 +4922,10 @@ function generarArchivosProyecto(stack) {
             }
             if (b.type === 'hero') {
                 const heroInnerExp = renderContenidoBoton(b.ctaText, b.btnIcon, b.btnIconPos || 'left', Math.max(15, Number(b.btnSize || 15)));
-                return `<header class="hero ${anim}" style="position:relative;overflow:hidden;background:${b.customBg || proyecto.bg};color:${b.textColor || '#f8fafc'};${minHExp}padding:${pad}">${capaImg}<div style="position:relative;z-index:3;max-width:${b.maxWidth}px;margin:0 auto"><small style="color:${b.borderColor || 'var(--accent)'};font-weight:700;">${escHtml(proyecto.siteName)}</small><h1>${escHtml(b.title)}</h1><p style="color:${b.mutedColor || 'var(--muted)'}">${escHtml(b.subtitle)}</p><a class="btn" style="${estiloBotonBloque(b)}" href="${escHtml(b.ctaHref)}">${heroInnerExp}</a></div></header>`;
+                const tSz = Number(b.titleSize || 34);
+                const sSz = Number(b.subtitleSize || 16);
+                const al = b.textAlign || 'center';
+                return `<header class="hero ${anim}" style="position:relative;overflow:hidden;background:${b.customBg || proyecto.bg};color:${b.textColor || '#f8fafc'};text-align:${al};${minHExp}padding:${pad}">${capaImg}<div style="position:relative;z-index:3;max-width:${b.maxWidth}px;margin:0 auto"><small style="color:${b.borderColor || 'var(--accent)'};font-weight:700;">${escHtml(proyecto.siteName)}</small><h1 style="font-size:${tSz}px">${escHtml(b.title)}</h1><p style="font-size:${sSz}px;color:${b.mutedColor || 'var(--muted)'}">${escHtml(b.subtitle)}</p><a class="btn" style="${estiloBotonBloque(b)}" href="${escHtml(b.ctaHref)}">${heroInnerExp}</a></div></header>`;
             }
             if (b.type === 'textbox') {
                 const boxes = Array.isArray(b.boxes) && b.boxes.length ? b.boxes : [{ title: b.title || '', body: b.body || '', bg: b.customBg || '#271D3B', textColor: b.textColor || '#f8fafc', mutedColor: b.mutedColor || '#cbd5e1', borderColor: b.borderColor || proyecto.accent, offsetX: 0, offsetY: 0 }];
@@ -4805,9 +4968,12 @@ function generarArchivosProyecto(stack) {
             }
             if (b.type === 'cta') {
                 const ctaInnerExp = renderContenidoBoton(b.buttonText, b.btnIcon, b.btnIconPos || 'left', Math.max(15, Number(b.btnSize || 15)));
-                return `<section id="contacto" class="cta-band ${anim}" style="position:relative;overflow:hidden;${minHExp}padding:${pad}">${capaImg}<div style="position:relative;z-index:3;max-width:${b.maxWidth}px;margin:0 auto"><h2>${escHtml(b.title)}</h2><p style="margin:0.5rem auto 1.2rem;max-width:560px">${escHtml(b.subtitle)}</p><a class="btn btn-accent" style="${estiloBotonBloque(b)}" href="${escHtml(b.buttonHref)}">${ctaInnerExp}</a></div></section>`;
+                const tSz = Number(b.titleSize || 25);
+                const sSz = Number(b.subtitleSize || 15);
+                const al = b.textAlign || 'center';
+                return `<section id="contacto" class="cta-band ${anim}" style="position:relative;overflow:hidden;text-align:${al};${minHExp}padding:${pad}">${capaImg}<div style="position:relative;z-index:3;max-width:${b.maxWidth}px;margin:0 auto"><h2 style="font-size:${tSz}px">${escHtml(b.title)}</h2><p style="font-size:${sSz}px;margin:0.5rem auto 1.2rem;max-width:580px">${escHtml(b.subtitle)}</p><a class="btn btn-accent" style="${estiloBotonBloque(b)}" href="${escHtml(b.buttonHref)}">${ctaInnerExp}</a></div></section>`;
             }
-            return `<footer class="${anim}" style="position:relative;overflow:hidden;padding:${pad}">${capaImg}<div style="position:relative;z-index:3">${escHtml(b.text)}</div></footer>`;
+            return `<footer class="${anim}" style="position:relative;overflow:hidden;text-align:${b.textAlign || 'center'};font-size:${Number(b.footerSize || 14)}px;padding:${pad}">${capaImg}<div style="position:relative;z-index:3">${escHtml(b.text)}</div></footer>`;
         }).join('\n  ');
 
         const cartBar = tieneCatalogo ? `<div class="cart-bar"><strong>${escHtml(proyecto.siteName)}</strong><span id="cart-info">Carrito: 0 productos ($0.00 MXN)</span></div>\n  ` : '';
@@ -5415,6 +5581,10 @@ document.addEventListener('click', (e) => {
         e.stopPropagation();
         seleccionarObjeto(a, b, Number(el.dataset.c || 0), el);
     }
+    else if (act === 'select-field') {
+        e.stopPropagation();
+        seleccionarCampoBloque(a, b, el);
+    }
     else if (act === 'car-nav') {
         e.stopPropagation();
         const blk = proyecto?.blocks.find(x => x.id === a);
@@ -5680,6 +5850,7 @@ document.addEventListener('mousedown', (e) => {
     else if (act === 'resize-card-img') iniciarResizeImagenCard(e, a, Number(b));
     else if (act === 'resize-carousel') iniciarResizeCarrusel(e, a, b);
     else if (act === 'resize-card-box') iniciarResizeCardBloque(e, a, b, Number(c), el.dataset.d);
+    else if (act === 'resize-tpl-box') iniciarResizeCajaTextoBloque(e, a, b);
 });
 
 // =========================================================================
