@@ -4000,7 +4000,7 @@ function actualizarFormaBloque(idx, campo, valor) {
         }
     }
     renderCanvas();
-    if (['scrollEffect', 'fontBold', 'autoWebp', 'fillType', 'idleAnim', 'tilt3d', 'material'].includes(campo) || (campo === 'depth3d' && prevDepth === 0 && sh.depth3d > 0)) {
+    if (['scrollEffect', 'fontBold', 'autoWebp', 'fillType', 'idleAnim', 'tilt3d', 'material', 'reveal'].includes(campo) || (campo === 'depth3d' && prevDepth === 0 && sh.depth3d > 0)) {
         renderInspector();
     }
 }
@@ -6403,6 +6403,12 @@ document.addEventListener('submit', (e) => {
 });
 
 document.addEventListener('click', (e) => {
+    if (e.target.classList?.contains('modal-backdrop')) {
+        if (e.target.id === 'modal-exportar') cerrarModalExportar();
+        else if (e.target.id === 'modal-checkpoints') cerrarModalCheckpoints();
+        else if (e.target.id === 'modal-importar') cerrarModalImportar();
+        return;
+    }
     if (e.target.closest('[data-st-prevent]')) {
         e.preventDefault();
     }
@@ -6684,6 +6690,11 @@ document.addEventListener('keydown', (e) => {
         const mCp = document.getElementById('modal-checkpoints');
         if (mCp && !mCp.classList.contains('hidden')) {
             cerrarModalCheckpoints();
+            return;
+        }
+        const mImp = document.getElementById('modal-importar');
+        if (mImp && !mImp.classList.contains('hidden')) {
+            cerrarModalImportar();
             return;
         }
     }
