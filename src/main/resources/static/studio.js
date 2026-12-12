@@ -37,36 +37,36 @@ function renderMosaicoSplitHtml(imgUrl, slideIdx) {
     const modo = slideIdx % 4;
     let parts = '';
     if (modo === 0) {
-        // 4 cuadrantes (2x2)
+        // 4 cuadrantes (2x2) sin deformación (img con object-fit: cover)
         const quads = [
-            { l: 0, t: 0, bx: '0%', by: '0%', cls: 'car-sp-left', d: '0s' },
-            { l: 50, t: 0, bx: '100%', by: '0%', cls: 'car-sp-right', d: '0.06s' },
-            { l: 0, t: 50, bx: '0%', by: '100%', cls: 'car-sp-left', d: '0.14s' },
-            { l: 50, t: 50, bx: '100%', by: '100%', cls: 'car-sp-right', d: '0.2s' }
+            { l: 0, t: 0, ix: 0, iy: 0, cls: 'car-sp-left', d: '0s' },
+            { l: 50, t: 0, ix: -100, iy: 0, cls: 'car-sp-right', d: '0.06s' },
+            { l: 0, t: 50, ix: 0, iy: -100, cls: 'car-sp-left', d: '0.14s' },
+            { l: 50, t: 50, ix: -100, iy: -100, cls: 'car-sp-right', d: '0.2s' }
         ];
-        parts = quads.map(q => `<div class="car-split-part ${q.cls}" style="left:${q.l}%;top:${q.t}%;width:50.4%;height:50.4%;background-image:url('${safeUrl}');background-size:200% 200%;background-position:${q.bx} ${q.by};animation-delay:${q.d};"></div>`).join('');
+        parts = quads.map(q => `<div class="car-split-part ${q.cls}" style="left:${q.l}%;top:${q.t}%;width:50.4%;height:50.4%;animation-delay:${q.d};"><img src="${safeUrl}" alt="" style="left:${q.ix}%;top:${q.iy}%;width:200%;height:200%;"></div>`).join('');
     } else if (modo === 1) {
-        // 9 piezas 3D (3x3)
+        // 9 piezas 3D (3x3) sin deformación
         for (let r = 0; r < 3; r++) {
             for (let c = 0; c < 3; c++) {
                 const del = ((r + c) * 0.07).toFixed(2);
-                parts += `<div class="car-split-part car-sp-3d" style="left:${(c * 33.333).toFixed(3)}%;top:${(r * 33.333).toFixed(3)}%;width:33.7%;height:33.7%;background-image:url('${safeUrl}');background-size:300% 300%;background-position:${c * 50}% ${r * 50}%;animation-delay:${del}s;"></div>`;
+                parts += `<div class="car-split-part car-sp-3d" style="left:${(c * 33.333).toFixed(3)}%;top:${(r * 33.333).toFixed(3)}%;width:33.7%;height:33.7%;animation-delay:${del}s;"><img src="${safeUrl}" alt="" style="left:${-c * 100}%;top:${-r * 100}%;width:300%;height:300%;"></div>`;
             }
         }
     } else if (modo === 2) {
-        // 5 franjas verticales
+        // 5 franjas verticales sin deformación
         const dels = [0, 0.08, 0.16, 0.08, 0];
         for (let i = 0; i < 5; i++) {
-            parts += `<div class="car-split-part car-sp-bottom" style="left:${i * 20}%;top:0;width:20.4%;height:100%;background-image:url('${safeUrl}');background-size:500% 100%;background-position:${i * 25}% 50%;animation-delay:${dels[i]}s;"></div>`;
+            parts += `<div class="car-split-part car-sp-bottom" style="left:${i * 20}%;top:0;width:20.4%;height:100%;animation-delay:${dels[i]}s;"><img src="${safeUrl}" alt="" style="left:${-i * 100}%;top:0;width:500%;height:100%;"></div>`;
         }
     } else {
-        // 3 columnas diagonales + centro
+        // 3 columnas diagonales + centro sin deformación
         const cols = [
-            { l: 0, bx: '0%', cls: 'car-sp-diag-l', d: '0s' },
-            { l: 33.333, bx: '50%', cls: 'car-sp-bottom', d: '0.1s' },
-            { l: 66.666, bx: '100%', cls: 'car-sp-diag-r', d: '0.05s' }
+            { l: 0, ix: 0, cls: 'car-sp-diag-l', d: '0s' },
+            { l: 33.333, ix: -100, cls: 'car-sp-bottom', d: '0.1s' },
+            { l: 66.666, ix: -200, cls: 'car-sp-diag-r', d: '0.05s' }
         ];
-        parts = cols.map(c => `<div class="car-split-part ${c.cls}" style="left:${c.l}%;top:0;width:33.7%;height:100%;background-image:url('${safeUrl}');background-size:300% 100%;background-position:${c.bx} 50%;animation-delay:${c.d};"></div>`).join('');
+        parts = cols.map(c => `<div class="car-split-part ${c.cls}" style="left:${c.l}%;top:0;width:33.7%;height:100%;animation-delay:${c.d};"><img src="${safeUrl}" alt="" style="left:${c.ix}%;top:0;width:300%;height:100%;"></div>`).join('');
     }
     return `<div class="car-split-grid">${parts}</div>`;
 }
@@ -5058,7 +5058,8 @@ footer { background: #090612; color: #94a3b8; text-align: center; font-size: 0.8
 .car-peek-card.is-side { width: 20%; opacity: 0.52; transform: scale(0.9); }
 .car-peek-card.is-active { width: 64%; opacity: 1; z-index: 2; box-shadow: 0 14px 32px rgba(0,0,0,0.45); }
 .car-split-grid { position: absolute; inset: 0; overflow: hidden; perspective: 1200px; }
-.car-split-part { position: absolute; background-repeat: no-repeat; }
+.car-split-part { position: absolute; overflow: hidden; }
+.car-split-part img { position: absolute; object-fit: cover; object-position: center; max-width: none !important; display: block; pointer-events: none; }
 @keyframes stSplitFromLeft { from { opacity: 0; transform: translateX(-100%); } to { opacity: 1; transform: translateX(0); } }
 @keyframes stSplitFromRight { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
 @keyframes stSplitFromBottom { from { opacity: 0; transform: translateY(100%); } to { opacity: 1; transform: translateY(0); } }
@@ -5493,15 +5494,15 @@ document.querySelectorAll('[data-mod="image-carousel"]').forEach(sec => {
     const m = sIdx % 4;
     let p = '';
     if (m === 0) {
-      [[0,0,'0%','0%','car-sp-left','0s'],[50,0,'100%','0%','car-sp-right','0.06s'],[0,50,'0%','100%','car-sp-left','0.14s'],[50,50,'100%','100%','car-sp-right','0.2s']].forEach(q => {
-        p += '<div class="car-split-part ' + q[4] + '" style="left:' + q[0] + '%;top:' + q[1] + '%;width:50.4%;height:50.4%;background-image:url(\'' + url + '\');background-size:200% 200%;background-position:' + q[2] + ' ' + q[3] + ';animation-delay:' + q[5] + '"></div>';
+      [[0,0,0,0,'car-sp-left','0s'],[50,0,-100,0,'car-sp-right','0.06s'],[0,50,0,-100,'car-sp-left','0.14s'],[50,50,-100,-100,'car-sp-right','0.2s']].forEach(q => {
+        p += '<div class="car-split-part ' + q[4] + '" style="left:' + q[0] + '%;top:' + q[1] + '%;width:50.4%;height:50.4%;animation-delay:' + q[5] + '"><img src="' + url + '" alt="" style="left:' + q[2] + '%;top:' + q[3] + '%;width:200%;height:200%"></div>';
       });
     } else if (m === 1) {
-      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) p += '<div class="car-split-part car-sp-3d" style="left:' + (c*33.333) + '%;top:' + (r*33.333) + '%;width:33.7%;height:33.7%;background-image:url(\'' + url + '\');background-size:300% 300%;background-position:' + (c*50) + '% ' + (r*50) + '%;animation-delay:' + ((r+c)*0.07).toFixed(2) + 's"></div>';
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) p += '<div class="car-split-part car-sp-3d" style="left:' + (c*33.333) + '%;top:' + (r*33.333) + '%;width:33.7%;height:33.7%;animation-delay:' + ((r+c)*0.07).toFixed(2) + 's"><img src="' + url + '" alt="" style="left:' + (-c*100) + '%;top:' + (-r*100) + '%;width:300%;height:300%"></div>';
     } else if (m === 2) {
-      [0,0.08,0.16,0.08,0].forEach((d, i) => { p += '<div class="car-split-part car-sp-bottom" style="left:' + (i*20) + '%;top:0;width:20.4%;height:100%;background-image:url(\'' + url + '\');background-size:500% 100%;background-position:' + (i*25) + '% 50%;animation-delay:' + d + 's"></div>'; });
+      [0,0.08,0.16,0.08,0].forEach((d, i) => { p += '<div class="car-split-part car-sp-bottom" style="left:' + (i*20) + '%;top:0;width:20.4%;height:100%;animation-delay:' + d + 's"><img src="' + url + '" alt="" style="left:' + (-i*100) + '%;top:0;width:500%;height:100%"></div>'; });
     } else {
-      [[0,'0%','car-sp-diag-l','0s'],[33.333,'50%','car-sp-bottom','0.1s'],[66.666,'100%','car-sp-diag-r','0.05s']].forEach(c => { p += '<div class="car-split-part ' + c[2] + '" style="left:' + c[0] + '%;top:0;width:33.7%;height:100%;background-image:url(\'' + url + '\');background-size:300% 100%;background-position:' + c[1] + ' 50%;animation-delay:' + c[3] + '"></div>'; });
+      [[0,0,'car-sp-diag-l','0s'],[33.333,-100,'car-sp-bottom','0.1s'],[66.666,-200,'car-sp-diag-r','0.05s']].forEach(c => { p += '<div class="car-split-part ' + c[2] + '" style="left:' + c[0] + '%;top:0;width:33.7%;height:100%;animation-delay:' + c[3] + '"><img src="' + url + '" alt="" style="left:' + c[1] + '%;top:0;width:300%;height:100%"></div>'; });
     }
     return '<div class="car-split-grid">' + p + '</div>';
   }

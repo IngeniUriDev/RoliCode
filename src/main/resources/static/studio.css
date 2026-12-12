@@ -2452,8 +2452,16 @@ body.light-mode .live-copy-btn.is-copied {
 }
 .car-split-part {
     position: absolute;
-    background-repeat: no-repeat;
+    overflow: hidden;
     will-change: transform, opacity;
+}
+.car-split-part img {
+    position: absolute;
+    object-fit: cover;
+    object-position: center;
+    max-width: none !important;
+    display: block;
+    pointer-events: none;
 }
 @keyframes stSplitFromLeft   { from { opacity: 0; transform: translateX(-100%); } to { opacity: 1; transform: translateX(0); } }
 @keyframes stSplitFromRight  { from { opacity: 0; transform: translateX(100%); }  to { opacity: 1; transform: translateX(0); } }
