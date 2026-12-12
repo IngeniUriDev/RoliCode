@@ -2136,10 +2136,32 @@ function subirImagenForma(idx, input) {
     const b = obtenerBloqueActual();
     const sh = b?.shapes?.[idx];
     if (!sh) return;
+    if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
+        const reader = new FileReader();
+        reader.onload = () => {
+            actualizarFormaBloque(idx, 'image', reader.result);
+            renderInspector();
+        };
+        reader.readAsDataURL(file);
+        return;
+    }
     comprimirImagenConWebp(file, sh.autoWebp !== false, dataUrl => {
         actualizarFormaBloque(idx, 'image', dataUrl);
         renderInspector();
     });
+}
+
+function aplicarSvgPegadoForma(idx) {
+    const ta = document.getElementById(`shape-svg-paste-${idx}`);
+    const raw = (ta?.value || '').trim();
+    if (!raw || !raw.includes('<svg')) {
+        alert('Pega un código <svg>...</svg> válido.');
+        return;
+    }
+    const limpio = raw.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son[a-z]+\s*=\s*(['"]).*?\1/gi, '');
+    const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(limpio);
+    actualizarFormaBloque(idx, 'image', dataUrl);
+    renderInspector();
 }
 
 function quitarImagenForma(idx) {
@@ -2411,13 +2433,13 @@ function renderFormasBloque(b, esPreview = true) {
         else if (sh.shape === 'hexagon') extra = `clip-path:polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0% 50%);`;
         else if (sh.shape === 'line') extra = `border-radius:999px;`;
 
-        const borderCss = (sh.shape === 'triangle' || sh.shape === 'hexagon' || sh.shape === 'line')
-            ? ''
+        const borderCss = (sh.shape === 'triangle' || sh.shape === 'hexagon' || sh.shape === 'line' || sh.shape === 'image')
+            ? (sh.shape === 'image' && !sh.image && esPreview ? 'border:1.5px dashed rgba(150,186,0,0.65);' : '')
             : `border:2px solid ${sh.borderColor || (sh.material === 'glass' ? 'rgba(255,255,255,0.32)' : 'transparent')};`;
 
-        const fillType = sh.fillType || (sh.image ? 'image' : 'solid');
-        let bgFill = sh.color || '#96BA00';
-        if (fillType === 'gradient') {
+        const fillType = sh.fillType || (sh.image || sh.shape === 'image' ? 'image' : 'solid');
+        let bgFill = sh.shape === 'image' ? 'transparent' : (sh.color || '#96BA00');
+        if (fillType === 'gradient' && sh.shape !== 'image') {
             bgFill = `linear-gradient(${Number(sh.gradAngle ?? 135)}deg, ${sh.color || '#96BA00'}, ${sh.gradColor2 || proyecto.primary})`;
         } else if (sh.material === 'glass' && fillType !== 'image') {
             bgFill = `color-mix(in srgb, ${sh.color || '#96BA00'} 28%, transparent)`;
@@ -2426,10 +2448,10 @@ function renderFormasBloque(b, esPreview = true) {
         const align = sh.textAlign || 'center';
         const justify = align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center';
         const imgFit = sh.imageFit === 'contain' ? 'contain' : 'cover';
-        const overlayPct = Math.max(0, Math.min(80, Number(sh.imageOverlay ?? 25)));
+        const overlayPct = Math.max(0, Math.min(80, Number(sh.imageOverlay ?? (sh.shape === 'image' ? 0 : 25))));
         const imgBgHtml = sh.image
             ? `<img src="${escHtml(sh.image)}" alt="" style="position:absolute; inset:0; width:100%; height:100%; object-fit:${imgFit}; pointer-events:none; user-select:none; z-index:0;">${overlayPct > 0 ? `<span style="position:absolute; inset:0; background:rgba(0,0,0,${(overlayPct / 100).toFixed(2)}); pointer-events:none; z-index:1;"></span>` : ''}`
-            : '';
+            : (sh.shape === 'image' && esPreview ? `<span style="font-size:0.74rem; color:#96BA00; font-weight:700; text-align:center; pointer-events:none;">Sube SVG / Imagen</span>` : '');
         const lightLayerHtml = fx.matOverlay
             ? `<span style="position:absolute; inset:0; background:${fx.matOverlay}; pointer-events:none; z-index:2;"></span>`
             : '';
@@ -2479,9 +2501,10 @@ function renderFormasBloque(b, esPreview = true) {
             ? `${renderTiradorRotacionHtml(b.id, 'shape', idx)}<span class="st-handle st-handle-e" title="Ancho (eje X)" data-st-down="resize-shape" data-a="${b.id}" data-b="${idx}" data-c="e"></span><span class="st-handle st-handle-s" title="Alto (eje Y)" data-st-down="resize-shape" data-a="${b.id}" data-b="${idx}" data-c="s"></span><span class="st-handle st-handle-se" title="Cambiar ancho y alto (X + Y)" data-st-down="resize-shape" data-a="${b.id}" data-b="${idx}" data-c="se"></span>`
             : '';
 
-        const surfaceStyle = `position:relative; width:100%; height:100%; transform:translateZ(0.5px); background:${bgFill}; ${borderCss} ${extra} ${fx.matBackdrop} display:flex; align-items:center; justify-content:${justify}; padding:10px; box-sizing:border-box; overflow:hidden;`;
+        const srSh = atributosScrollReveal(sh.reveal, sh.delay);
+        const surfaceStyle = `position:relative; width:100%; height:100%; transform:translateZ(0.5px); background:${bgFill}; ${borderCss} ${extra} ${fx.matBackdrop} display:flex; align-items:center; justify-content:${justify}; padding:${sh.shape === 'image' ? '0' : '10px'}; box-sizing:border-box; overflow:hidden;`;
 
-        return `<div${dragAttr} style="position:absolute; left:${sh.x}%; top:${sh.y}%; width:${sh.w}px; height:${sh.h}px; transform:${baseTf}; opacity:${op}; z-index:${z}; overflow:visible;"><div class="st-shape-persp-wrap${idle2dCls}" style="width:100%; height:100%; perspective:${fx.persp}px; --st-idle-dur:${idleDur}s;"><div class="st-shape-3d-stage${idle3dCls}" style="position:relative; width:100%; height:100%; transform-style:preserve-3d; transform:${stageTransform}; transition:transform 0.14s ease-out; --st-idle-dur:${idleDur}s; --st-rx:${fx.rx}deg; --st-ry:${fx.ry}deg;">${groundShadowHtml}${extrudeLayersHtml}<div class="st-shape-surface" style="${surfaceStyle}">${imgBgHtml}${lightLayerHtml}${textoHtml}</div></div></div>${handles}</div>`;
+        return `<div${dragAttr} style="position:absolute; left:${sh.x}%; top:${sh.y}%; width:${sh.w}px; height:${sh.h}px; transform:${baseTf}; opacity:${op}; z-index:${z}; overflow:visible;"><div class="st-shape-persp-wrap${idle2dCls}${srSh.cls ? ' ' + srSh.cls : ''}"${srSh.attrs} style="width:100%; height:100%; perspective:${fx.persp}px; --st-idle-dur:${idleDur}s; ${srSh.style}"><div class="st-shape-3d-stage${idle3dCls}" style="position:relative; width:100%; height:100%; transform-style:preserve-3d; transform:${stageTransform}; transition:transform 0.14s ease-out; --st-idle-dur:${idleDur}s; --st-rx:${fx.rx}deg; --st-ry:${fx.ry}deg;">${groundShadowHtml}${extrudeLayersHtml}<div class="st-shape-surface" style="${surfaceStyle}">${imgBgHtml}${lightLayerHtml}${textoHtml}</div></div></div>${handles}</div>`;
     }).join('');
 }
 
@@ -3905,31 +3928,34 @@ function agregarFormaAlBloque(shape) {
         b.shapes.forEach(s => { s.collapsed = true; });
     }
     const esLinea = shape === 'line';
+    const esImg = shape === 'image';
     b.shapes.push({
         shape,
-        name: '',
+        name: esImg ? `svg-${b.shapes.length + 1}` : '',
         x: 50,
         y: 50,
-        w: esLinea ? 240 : 150,
-        h: esLinea ? 8 : 130,
-        fillType: 'solid',
-        color: proyecto.accent,
+        w: esLinea ? 240 : esImg ? 180 : 150,
+        h: esLinea ? 8 : esImg ? 180 : 130,
+        fillType: esImg ? 'image' : 'solid',
+        color: esImg ? 'transparent' : proyecto.accent,
         gradColor2: proyecto.primary,
         gradAngle: 135,
-        borderColor: proyecto.primary,
-        shapeRadius: 12,
+        borderColor: esImg ? 'transparent' : proyecto.primary,
+        shapeRadius: esImg ? 0 : 12,
         rotate: 0,
-        opacity: 92,
-        layer: 'behind',
+        opacity: esImg ? 100 : 92,
+        layer: esImg ? 'front' : 'behind',
         text: '',
         textColor: '#ffffff',
         fontSize: 16,
         fontBold: true,
         textAlign: 'center',
         image: '',
-        imageFit: 'cover',
-        imageOverlay: 25,
-        autoWebp: true,
+        imageFit: esImg ? 'contain' : 'cover',
+        imageOverlay: esImg ? 0 : 25,
+        autoWebp: !esImg,
+        reveal: esImg ? 'fade-up' : 'none',
+        delay: 0,
         scrollEffect: 'none',
         scrollSpeed: 40,
         idleAnim: 'none',
@@ -3940,10 +3966,11 @@ function agregarFormaAlBloque(shape) {
         perspective: 900,
         tilt3d: false,
         lightAngle: 135,
-        shadowElevation: 20,
-        lightIntensity: 15,
+        shadowElevation: esImg ? 0 : 20,
+        lightIntensity: esImg ? 0 : 15,
         material: 'matte'
     });
+    if (esImg) pestanaForma = 'imagen';
     objetoSeleccionado = { blockId: b.id, tipo: 'shape', index: b.shapes.length - 1 };
     renderCanvas();
     renderInspector();
@@ -3954,7 +3981,7 @@ function actualizarFormaBloque(idx, campo, valor) {
     if (!b || !b.shapes || !b.shapes[idx]) return;
     liveCodeContext = 'block';
     const sh = b.shapes[idx];
-    const numCampos = ['x', 'y', 'w', 'h', 'rotate', 'opacity', 'fontSize', 'scrollSpeed', 'imageOverlay', 'gradAngle', 'shapeRadius', 'idleDuration', 'depth3d', 'rotateX', 'rotateY', 'perspective', 'lightAngle', 'shadowElevation', 'lightIntensity'];
+    const numCampos = ['x', 'y', 'w', 'h', 'rotate', 'opacity', 'fontSize', 'scrollSpeed', 'imageOverlay', 'gradAngle', 'shapeRadius', 'idleDuration', 'depth3d', 'rotateX', 'rotateY', 'perspective', 'lightAngle', 'shadowElevation', 'lightIntensity', 'delay'];
     const prevDepth = Number(sh.depth3d || 0);
     sh[campo] = numCampos.includes(campo) ? Number(valor) : valor;
     if (campo === 'depth3d' && prevDepth === 0 && sh.depth3d > 0 && Number(sh.rotateX || 0) === 0 && Number(sh.rotateY || 0) === 0) {
@@ -4089,6 +4116,41 @@ function renderPestanaFormas(b) {
                         <option value="front" ${sh.layer === 'front' ? 'selected' : ''}>Al frente</option>
                     </select>
                 </div>`;
+        } else if (subtab === 'imagen') {
+            const srImgHtml = renderControlesScrollRevealHtml(sh.reveal, sh.delay, 'shape-field', 'shape-field', i);
+            tabBody = `
+                <div class="img-upload-box" style="margin-bottom:0.55rem; text-align:left;">
+                    ${sh.image ? `<img src="${escHtml(sh.image)}" alt="Vista previa" style="width:100%;height:84px;object-fit:${sh.imageFit === 'contain' ? 'contain' : 'cover'};border-radius:6px;margin-bottom:0.45rem;background:var(--st-card);">` : '<small style="display:block;color:var(--st-muted);margin-bottom:0.4rem;">Sube un archivo SVG (vector transparente), PNG o WebP.</small>'}
+                    <div style="display:flex;gap:0.35rem;flex-wrap:wrap;margin-bottom:0.45rem;">
+                        <label class="st-btn st-btn-lime" style="padding:0.26rem 0.6rem;font-size:0.72rem;margin:0;cursor:pointer;">
+                            ${sh.image ? 'Cambiar SVG / Imagen' : 'Subir SVG / Imagen'}
+                            <input type="file" accept=".svg,image/svg+xml,image/png,image/webp,image/jpeg,image/*" style="display:none;" data-st-change="upload-shape-img" data-a="${i}">
+                        </label>
+                        ${sh.image ? `<button type="button" class="st-btn st-btn-danger" style="padding:0.26rem 0.55rem;font-size:0.72rem;" data-st-click="clear-shape-img" data-a="${i}">Quitar</button>` : ''}
+                    </div>
+                    <div class="field-group" style="margin-bottom:0.4rem;">
+                        <label>o URL de imagen / SVG</label>
+                        <input type="text" placeholder="./images/icono.svg" value="${sh.image && !sh.image.startsWith('data:') ? escHtml(sh.image) : ''}" data-st-input="shape-field" data-a="${i}" data-b="image">
+                    </div>
+                    <div class="field-group" style="margin-bottom:0.4rem;">
+                        <label>o pega código &lt;svg&gt;...&lt;/svg&gt;</label>
+                        <textarea id="shape-svg-paste-${i}" rows="2" placeholder="<svg viewBox='0 0 24 24'>...</svg>" style="font-family:monospace;font-size:0.72rem;"></textarea>
+                        <button type="button" class="st-btn st-btn-outline" style="margin-top:0.3rem;padding:0.22rem 0.55rem;font-size:0.71rem;" data-st-click="apply-shape-svg" data-a="${i}">Aplicar SVG pegado</button>
+                    </div>
+                    <div class="field-group" style="margin-bottom:0.35rem;">
+                        <label>Ajuste de la imagen</label>
+                        <select data-st-change="shape-field" data-a="${i}" data-b="imageFit">
+                            <option value="contain" ${sh.imageFit === 'contain' ? 'selected' : ''}>Completa sin recortar (contain — ideal SVG)</option>
+                            <option value="cover" ${sh.imageFit !== 'contain' ? 'selected' : ''}>Rellenar forma (cover)</option>
+                        </select>
+                    </div>
+                    <div class="field-group" style="margin-bottom:0;">
+                        <label>Oscurecer fondo (${Number(sh.imageOverlay ?? 0)}%)</label>
+                        <input type="range" min="0" max="80" step="5" value="${Number(sh.imageOverlay ?? 0)}" data-st-input="shape-field" data-a="${i}" data-b="imageOverlay">
+                    </div>
+                </div>
+                ${srImgHtml}
+                <button type="button" class="st-btn st-btn-outline" style="width:100%;justify-content:center;padding:0.32rem;font-size:0.74rem;" data-st-click="test-scroll-reveal">Probar Animación de Entrada</button>`;
         } else if (subtab === 'texto') {
             tabBody = `
                 <div class="field-group" style="margin-bottom:0.45rem;">
@@ -4117,9 +4179,11 @@ function renderPestanaFormas(b) {
                     </label>
                 </div>`;
         } else if (subtab === 'movimiento') {
+            const srMovHtml = renderControlesScrollRevealHtml(sh.reveal, sh.delay, 'shape-field', 'shape-field', i);
             const smHtml = renderControlesScrollMotionHtml(sh.scrollEffect, sh.scrollSpeed, 'shape-field', 'shape-field', i, 'shape');
             const idle = sh.idleAnim || 'none';
             tabBody = `
+                ${srMovHtml}
                 ${smHtml}
                 <div class="scroll-motion-box" style="margin-top:0.55rem;">
                     <div class="scroll-motion-head"><strong>Animación Continua (en reposo)</strong></div>
@@ -4230,6 +4294,7 @@ function renderPestanaFormas(b) {
                 </div>
                 <div class="shape-subtabs" role="tablist">
                     <button type="button" class="shape-subtab-btn ${subtab === 'aspecto' ? 'active' : ''} ${hasAspectoCfg ? 'has-config' : ''}" data-st-click="shape-tab" data-a="aspecto">Aspecto</button>
+                    <button type="button" class="shape-subtab-btn ${subtab === 'imagen' ? 'active' : ''} ${sh.image ? 'has-config' : ''}" data-st-click="shape-tab" data-a="imagen">Imagen</button>
                     <button type="button" class="shape-subtab-btn ${subtab === 'texto' ? 'active' : ''} ${hasTextoCfg ? 'has-config' : ''}" data-st-click="shape-tab" data-a="texto">Texto</button>
                     <button type="button" class="shape-subtab-btn ${subtab === 'movimiento' ? 'active' : ''} ${hasMovCfg ? 'has-config' : ''}" data-st-click="shape-tab" data-a="movimiento">Movimiento</button>
                     <button type="button" class="shape-subtab-btn ${subtab === '3d' ? 'active' : ''} ${has3dCfg ? 'has-config' : ''}" data-st-click="shape-tab" data-a="3d">3D y Luz</button>
@@ -4267,6 +4332,9 @@ function renderPestanaFormas(b) {
                 </button>
                 <button type="button" class="shape-icon-btn" data-st-click="add-shape" data-a="line" title="Línea / Separador" aria-label="Insertar Línea">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="10" width="20" height="4" rx="2"/></svg>
+                </button>
+                <button type="button" class="shape-icon-btn" data-st-click="add-shape" data-a="image" title="Imagen / SVG con animación de entrada" aria-label="Insertar Imagen o SVG">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                 </button>
             </div>
         </div>
@@ -6398,6 +6466,7 @@ document.addEventListener('click', (e) => {
         }
     }
     else if (act === 'clear-shape-img') quitarImagenForma(Number(a));
+    else if (act === 'apply-shape-svg') aplicarSvgPegadoForma(Number(a));
     else if (act === 'shape-tab') { pestanaForma = a || 'aspecto'; renderInspector(); }
     else if (act === 'shape-preset-3d') aplicarPreset3DForma(Number(a), b);
     else if (act === 'pin-live-code') {
