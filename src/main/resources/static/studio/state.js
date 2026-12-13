@@ -148,14 +148,43 @@ function alternarTarjetaInspector(blockId, tipo, idx) {
     renderInspector();
 }
 
+function reordenarElementoDeBloque(blockId, tipo, fromIdx, toIdx) {
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b || fromIdx === toIdx || fromIdx < 0 || toIdx < 0) return;
+    const mapa = {
+        item: b.items,
+        faq: b.items,
+        plan: b.plans,
+        slide: b.slides,
+        box: b.boxes,
+        navlink: b.links,
+        shape: b.shapes,
+        free: b.elements
+    };
+    const arr = mapa[tipo];
+    if (!Array.isArray(arr) || fromIdx >= arr.length || toIdx >= arr.length) return;
+    const [movido] = arr.splice(fromIdx, 1);
+    arr.splice(toIdx, 0, movido);
+    if (objetoSeleccionado && objetoSeleccionado.blockId === blockId && objetoSeleccionado.tipo === tipo) {
+        if (objetoSeleccionado.idx === fromIdx) objetoSeleccionado.idx = toIdx;
+        else if (fromIdx < objetoSeleccionado.idx && toIdx >= objetoSeleccionado.idx) objetoSeleccionado.idx--;
+        else if (fromIdx > objetoSeleccionado.idx && toIdx <= objetoSeleccionado.idx) objetoSeleccionado.idx++;
+    }
+    if (typeof guardarEnHistorial === 'function') guardarEnHistorial('Reordenar elementos');
+    renderCanvas();
+    renderInspector();
+}
+
 function renderTarjetaColapsableHtml({ blockId, tipo, idx, titulo, previewTexto = '', bodyHtml, deleteAct = '', deleteLabel = 'Quitar' }) {
     const esFoc = esObjetoSeleccionado(blockId, tipo, idx);
     const abierta = estaTarjetaAbierta(blockId, tipo, idx);
-    const sub = previewTexto ? `<span style="font-size:0.68rem; color:var(--st-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:110px;">${escHtml(previewTexto)}</span>` : '';
+    const sub = previewTexto ? `<span style="font-size:0.68rem; color:var(--st-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100px;">${escHtml(previewTexto)}</span>` : '';
+    const gripSvg = '<span class="st-drag-grip" title="Arrastra arriba o abajo para cambiar el orden" aria-hidden="true"><svg width="11" height="14" viewBox="0 0 11 14" fill="currentColor"><circle cx="3" cy="2.5" r="1.2"/><circle cx="8" cy="2.5" r="1.2"/><circle cx="3" cy="7" r="1.2"/><circle cx="8" cy="7" r="1.2"/><circle cx="3" cy="11.5" r="1.2"/><circle cx="8" cy="11.5" r="1.2"/></svg></span>';
     return `
-        <div class="item-editor-box${esFoc ? ' is-focused-obj' : ''}${abierta ? '' : ' is-collapsed'}">
-            <div class="shape-card-head" data-st-click="toggle-item-card" data-a="${blockId}" data-b="${tipo}" data-c="${idx}" title="${abierta ? 'Minimizar' : 'Expandir para editar'}">
-                <div style="display:flex; align-items:center; gap:0.35rem; min-width:0; flex:1;">
+        <div class="item-editor-box${esFoc ? ' is-focused-obj' : ''}${abierta ? '' : ' is-collapsed'}" data-reorder-blk="${escHtml(blockId)}" data-reorder-tipo="${escHtml(tipo)}" data-reorder-idx="${idx}">
+            <div class="shape-card-head" draggable="true" data-st-click="toggle-item-card" data-a="${blockId}" data-b="${tipo}" data-c="${idx}" title="${abierta ? 'Clic para minimizar • Arrastra para reordenar' : 'Clic para expandir • Arrastra para reordenar'}">
+                <div style="display:flex; align-items:center; gap:0.32rem; min-width:0; flex:1;">
+                    ${gripSvg}
                     <span class="shape-collapse-chevron" aria-hidden="true">${abierta ? '▾' : '▸'}</span>
                     <strong style="font-size:0.75rem; color:var(--st-lime); white-space:nowrap;">${escHtml(titulo)}</strong>
                     ${sub}

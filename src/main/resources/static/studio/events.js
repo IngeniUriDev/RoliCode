@@ -1754,6 +1754,82 @@ function pegarArchivoEnDropzoneActivo(file) {
     });
 })();
 
+// =========================================================================
+// REORDENAMIENTO POR ARRASTRE DE PESTAÑAS EN EL INSPECTOR (GALERÍAS, CARDS)
+// =========================================================================
+(function iniciarReordenarTarjetasInspector() {
+    let dragInfo = null; // { blockId, tipo, fromIdx, cardEl }
+    let hoverCard = null;
+    let dropAfter = false;
+
+    const limpiarIndicadores = () => {
+        if (hoverCard) {
+            hoverCard.classList.remove('is-drop-before', 'is-drop-after');
+            hoverCard = null;
+        }
+    };
+
+    document.addEventListener('dragstart', (e) => {
+        const head = e.target.closest?.('.shape-card-head[draggable="true"]');
+        if (!head) return;
+        const card = head.closest('.item-editor-box[data-reorder-blk]');
+        if (!card) return;
+        dragInfo = {
+            blockId: card.dataset.reorderBlk,
+            tipo: card.dataset.reorderTipo,
+            fromIdx: Number(card.dataset.reorderIdx),
+            cardEl: card
+        };
+        card.classList.add('is-reordering');
+        if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', `${dragInfo.tipo}:${dragInfo.fromIdx}`);
+        }
+    });
+
+    document.addEventListener('dragover', (e) => {
+        if (!dragInfo) return;
+        const target = e.target.closest?.('.item-editor-box[data-reorder-blk]');
+        if (!target || target === dragInfo.cardEl) return;
+        if (target.dataset.reorderBlk !== dragInfo.blockId || target.dataset.reorderTipo !== dragInfo.tipo) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        const rect = target.getBoundingClientRect();
+        const isAfter = (e.clientY - rect.top) > rect.height / 2;
+        if (hoverCard !== target || dropAfter !== isAfter) {
+            limpiarIndicadores();
+            hoverCard = target;
+            dropAfter = isAfter;
+            target.classList.add(isAfter ? 'is-drop-after' : 'is-drop-before');
+        }
+    });
+
+    document.addEventListener('drop', (e) => {
+        if (!dragInfo) return;
+        const target = e.target.closest?.('.item-editor-box[data-reorder-blk]') || hoverCard;
+        const info = dragInfo;
+        const after = dropAfter;
+        dragInfo = null;
+        info.cardEl?.classList.remove('is-reordering');
+        limpiarIndicadores();
+        if (!target || target === info.cardEl) return;
+        if (target.dataset.reorderBlk !== info.blockId || target.dataset.reorderTipo !== info.tipo) return;
+        e.preventDefault();
+        let toIdx = Number(target.dataset.reorderIdx);
+        if (after && toIdx < info.fromIdx) toIdx += 1;
+        else if (!after && toIdx > info.fromIdx) toIdx -= 1;
+        if (toIdx !== info.fromIdx) {
+            reordenarElementoDeBloque(info.blockId, info.tipo, info.fromIdx, toIdx);
+        }
+    });
+
+    document.addEventListener('dragend', () => {
+        if (dragInfo?.cardEl) dragInfo.cardEl.classList.remove('is-reordering');
+        dragInfo = null;
+        limpiarIndicadores();
+    });
+})();
+
 aplicarTemaStudio(localStorage.getItem('rolicode_studio_theme') || 'dark');
 try {
     const ws = document.querySelector('.studio-workspace');
