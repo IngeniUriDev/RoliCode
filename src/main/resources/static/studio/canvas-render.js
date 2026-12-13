@@ -645,7 +645,7 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
             <section class="${animClass}" style="position:relative; overflow:visible; background:${bg}; padding:${pad};">
                 ${capaImg}
                 <div style="position:relative; z-index:3; max-width:${mw}; margin:0 auto;">
-                    <div style="width:${b.boxWidth}%; margin:0 auto; display:grid; grid-template-columns:repeat(${cols}, minmax(0, 1fr)); gap:1rem; align-items:stretch;">
+                    <div class="st-textbox-grid" style="width:${b.boxWidth}%; margin:0 auto; display:grid; grid-template-columns:repeat(${cols}, minmax(0, 1fr)); gap:1rem; align-items:stretch;">
                         ${boxesHtml}
                     </div>
                 </div>
@@ -1192,17 +1192,17 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
                     <h2 data-st-click="select-field" data-a="${b.id}" data-b="heading" title="Clic para editar este título" style="text-align:center; font-size:1.6rem; color:${blkText}; margin-bottom:0.35rem; cursor:pointer;">${escHtml(b.heading)}</h2>
                     ${b.subtitle ? `<p style="text-align:center; color:${blkMuted}; font-size:0.92rem; max-width:580px; margin:0 auto 1.4rem;">${escHtml(b.subtitle)}</p>` : ''}
                     <div class="st-agenda-grid">
-                        <div style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; padding:1.15rem;">
+                        <div class="st-agenda-card" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; padding:1rem;">
                             <div class="st-cal-head">
                                 <button type="button" data-st-click="ag-month" data-a="${b.id}" data-b="-1" style="background:transparent;border:1px solid ${cardBorder};color:${blkText};border-radius:6px;padding:0.25rem 0.6rem;cursor:pointer;font-weight:700;">‹</button>
-                                <strong style="font-size:0.95rem; color:${blkText};">${MESES_ES[st.month]} ${st.year}</strong>
+                                <strong style="font-size:0.92rem; color:${blkText}; text-align:center;">${MESES_ES[st.month]} ${st.year}</strong>
                                 <button type="button" data-st-click="ag-month" data-a="${b.id}" data-b="1" style="background:transparent;border:1px solid ${cardBorder};color:${blkText};border-radius:6px;padding:0.25rem 0.6rem;cursor:pointer;font-weight:700;">›</button>
                             </div>
                             <div class="st-cal-weekdays"><span>Do</span><span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span></div>
                             <div class="st-cal-days">${calCells}</div>
                             <small style="display:block; margin-top:0.7rem; font-size:0.74rem; color:${blkMuted};">Duración estimada: <strong>${Number(b.durationMin || 45)} min</strong>${b.disableSundays ? ' • Domingos cerrado' : ''}</small>
                         </div>
-                        <div style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; padding:1.15rem;">
+                        <div class="st-agenda-card" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; padding:1rem;">
                             <div style="font-size:0.82rem; font-weight:700; color:${blkAccent}; margin-bottom:0.45rem;">Horarios para ${escHtml(st.date)}</div>
                             <div class="st-slots-grid">${slotsHtml}</div>
                             <div style="display:grid; gap:0.55rem;">
@@ -1212,8 +1212,8 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
                                 <input id="ag-name-${b.id}" type="text" placeholder="Tu nombre completo" style="padding:0.5rem 0.65rem; border-radius:7px; border:1px solid ${cardBorder}; background:${blkBg}; color:${blkText}; font-size:0.84rem;">
                                 <input id="ag-contact-${b.id}" type="text" placeholder="WhatsApp o correo" style="padding:0.5rem 0.65rem; border-radius:7px; border:1px solid ${cardBorder}; background:${blkBg}; color:${blkText}; font-size:0.84rem;">
                                 <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.2rem;">
-                                    <button type="button" data-st-click="ag-book" data-a="${b.id}" style="${estiloBotonBloque(b)} flex:1; cursor:pointer;">Confirmar Cita</button>
-                                    ${b.whatsappPhone ? `<button type="button" data-st-click="ag-wa" data-a="${b.id}" style="background:#16a34a; color:#fff; border:none; border-radius:${rad}; padding:0.55rem 0.85rem; font-weight:700; font-size:0.82rem; cursor:pointer;">WhatsApp</button>` : ''}
+                                    <button type="button" data-st-click="ag-book" data-a="${b.id}" style="${estiloBotonBloque(b)} flex:1 1 130px; cursor:pointer;">Confirmar Cita</button>
+                                    ${b.whatsappPhone ? `<button type="button" data-st-click="ag-wa" data-a="${b.id}" style="background:#16a34a; color:#fff; border:none; border-radius:${rad}; padding:0.55rem 0.85rem; font-weight:700; font-size:0.82rem; cursor:pointer; flex:0 1 auto;">WhatsApp</button>` : ''}
                                 </div>
                             </div>
                             ${citasHtml}
