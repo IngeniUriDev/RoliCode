@@ -492,6 +492,7 @@ body.light-mode .st-btn-danger:hover {
 body.studio-full-preview .studio-topbar,
 body.studio-full-preview .studio-sidebar,
 body.studio-full-preview .studio-inspector,
+body.studio-full-preview .studio-pages-bar,
 body.studio-full-preview .vp-mode-banner,
 body.studio-full-preview .code-inspector-panel,
 body.studio-full-preview .block-toolbar,
@@ -2938,4 +2939,61 @@ body.light-mode .live-copy-btn.is-copied {
 .canvas-block.is-vp-hidden {
     opacity: 0.34;
     outline: 1.5px dashed var(--st-gold);
+}
+
+/* Barra de páginas / ventanas del proyecto (Multi-Página) */
+.studio-pages-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto 0.65rem;
+    padding: 0.35rem 0.5rem;
+    background: var(--st-panel);
+    border: 1px solid var(--st-border);
+    border-radius: 10px;
+}
+.studio-page-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.34rem 0.68rem;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--st-muted);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.studio-page-tab:hover {
+    background: var(--st-card);
+    color: var(--st-text);
+}
+.studio-page-tab.is-active {
+    background: var(--st-violet);
+    color: #ffffff;
+    border-color: var(--st-lime);
+}
+.studio-page-slug {
+    font-size: 0.65rem;
+    opacity: 0.72;
+    font-family: monospace;
+}
+.studio-page-del {
+    background: transparent;
+    border: none;
+    color: inherit;
+    opacity: 0.7;
+    cursor: pointer;
+    padding: 0 2px;
+    font-size: 0.72rem;
+    line-height: 1;
+}
+.studio-page-del:hover {
+    opacity: 1;
+    color: #f87171;
 }

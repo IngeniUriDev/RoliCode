@@ -175,12 +175,13 @@ ${generarCssResponsiveExport()}
 }
 
 function generarArchivosProyecto(stack) {
+    asegurarPaginasProyecto();
     const dataJson = JSON.stringify(proyecto, null, 2);
     const css = generarCssBaseExport();
-    const tieneCatalogo = proyecto.blocks.some(b => b.type === 'catalog');
+    const tieneCatalogo = proyecto.pages.some(pg => (pg.blocks || []).some(b => b.type === 'catalog'));
 
     if (stack === 'html') {
-        const bodyHtml = proyecto.blocks.map(b => {
+        const renderListaBloquesHtml = (listaBloques) => (listaBloques || []).map(b => {
             asegurarEstilos(b);
             const anim = claseAnimacion(b.animation);
             const pad = `${b.paddingY}px 1.5rem`;
@@ -317,8 +318,16 @@ function generarArchivosProyecto(stack) {
         const gfUrlExp = generarUrlGoogleFontsProyecto();
         const gfTagExp = gfUrlExp ? `\n  <link rel="preconnect" href="https://fonts.googleapis.com">\n  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n  <link rel="stylesheet" href="${gfUrlExp}">` : '';
 
+        const paginasHtmlFiles = {};
+        (proyecto.pages || []).forEach(pg => {
+            const nombreArchivo = pg.slug === 'index' ? 'index.html' : `${pg.slug}.html`;
+            const titPag = pg.slug === 'index' ? proyecto.siteName : `${pg.name} — ${proyecto.siteName}`;
+            const bodyPg = renderListaBloquesHtml(pg.blocks || []);
+            paginasHtmlFiles[nombreArchivo] = `<!DOCTYPE html>\n<html lang="es">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>${escHtml(titPag)}</title>${gfTagExp}\n  <link rel="stylesheet" href="./styles.css">\n</head>\n<body>\n  ${cartBar}${bodyPg}${themeBtn}\n  <script src="./app.js"></script>\n</body>\n</html>\n`;
+        });
+
         return {
-            'index.html': `<!DOCTYPE html>\n<html lang="es">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>${escHtml(proyecto.siteName)}</title>${gfTagExp}\n  <link rel="stylesheet" href="./styles.css">\n</head>\n<body>\n  ${cartBar}${bodyHtml}${themeBtn}\n  <script src="./app.js"></script>\n</body>\n</html>\n`,
+            ...paginasHtmlFiles,
             'styles.css': css,
             'app.js': `let carrito = [];
 function agregarAlCarrito(nombre, precio) {

@@ -367,6 +367,209 @@ let ultimoSnapshotJson = '';
 let contadorId = 1;
 let mediaPickerDestino = null; // { tipo: 'nav-logo'|'blk-img'|'item-img'|'slide-img'|'shape-img'|'free-img', idx: number }
 
+// =========================================================================
+// GESTOR MULTI-PÁGINA / VENTANAS (SINCRONIZADO CON PROYECTO.BLOCKS)
+// =========================================================================
+
+function slugificarPagina(nombre) {
+    return String(nombre || 'pagina')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'pagina';
+}
+
+function asegurarPaginasProyecto() {
+    if (!proyecto) return;
+    if (!Array.isArray(proyecto.pages) || !proyecto.pages.length) {
+        proyecto.pages = [{
+            id: 'pg-inicio',
+            name: 'Inicio',
+            slug: 'index',
+            blocks: Array.isArray(proyecto.blocks) ? proyecto.blocks : []
+        }];
+        proyecto.activePageId = 'pg-inicio';
+    }
+    let activa = proyecto.pages.find(p => p.id === proyecto.activePageId);
+    if (!activa) {
+        activa = proyecto.pages[0];
+        proyecto.activePageId = activa.id;
+    }
+    // Mantiene proyecto.blocks apuntando exactamente al arreglo de bloques de la página activa
+    if (Array.isArray(proyecto.blocks) && proyecto.blocks !== activa.blocks) {
+        activa.blocks = proyecto.blocks;
+    } else {
+        proyecto.blocks = activa.blocks;
+    }
+}
+
+function renderBarraPaginas() {
+    const bar = document.getElementById('studio-pages-bar');
+    if (!bar || !proyecto) return;
+    asegurarPaginasProyecto();
+    const tabs = proyecto.pages.map((pg, idx) => {
+        const act = pg.id === proyecto.activePageId;
+        const archivo = pg.slug === 'index' ? 'index.html' : `${pg.slug}.html`;
+        return `
+            <div class="studio-page-tab ${act ? 'is-active' : ''}" role="tab" aria-selected="${act ? 'true' : 'false'}" data-st-click="switch-page" data-a="${escHtml(pg.id)}" title="Cambiar a ventana ${escHtml(pg.name)} (./${escHtml(archivo)})">
+                <span>${escHtml(pg.name)}</span>
+                <span class="studio-page-slug">/${escHtml(pg.slug === 'index' ? '' : pg.slug)}</span>
+                ${idx > 0 ? `<button type="button" class="studio-page-del" data-st-click="del-page" data-a="${escHtml(pg.id)}" title="Eliminar ventana" aria-label="Eliminar ventana">✕</button>` : ''}
+            </div>
+        `;
+    }).join('');
+    bar.innerHTML = `${tabs}<button type="button" class="st-btn st-btn-lime" style="padding:0.28rem 0.65rem; font-size:0.74rem; margin-left:auto;" data-st-click="add-page">+ Nueva Ventana</button>`;
+}
+
+function cambiarPaginaActiva(pageId) {
+    if (!proyecto) return;
+    asegurarPaginasProyecto();
+    const destino = proyecto.pages.find(p => p.id === pageId);
+    if (!destino || destino.id === proyecto.activePageId) return;
+    proyecto.activePageId = destino.id;
+    proyecto.blocks = destino.blocks;
+    bloqueSeleccionadoId = proyecto.blocks[0]?.id || null;
+    objetoSeleccionado = null;
+    renderBarraPaginas();
+    renderCanvas();
+    renderInspector();
+}
+
+function sincronizarEndpointsEnNavbars(nuevoLabel, nuevoHref) {
+    if (!proyecto?.pages) return;
+    proyecto.pages.forEach(pg => {
+        (pg.blocks || []).forEach(blk => {
+            if (blk.type !== 'navbar') return;
+            if (!Array.isArray(blk.links)) blk.links = [];
+            // Normaliza enlace de Inicio al endpoint ./index.html si apuntaba a #
+            const lnkInicio = blk.links.find(l => l.label.toLowerCase() === 'inicio' && (l.href === '#' || l.href === '#inicio'));
+            if (lnkInicio) lnkInicio.href = './index.html';
+            if (!blk.links.some(l => l.href === nuevoHref)) {
+                blk.links.push({ label: nuevoLabel, href: nuevoHref });
+            }
+        });
+    });
+}
+
+function agregarNuevaPagina() {
+    if (!proyecto) return;
+    asegurarPaginasProyecto();
+    const sugerido = `Página ${proyecto.pages.length + 1}`;
+    const nombreRaw = prompt('Nombre de la nueva ventana / página (ej. Servicios, Galería, Agenda, Contacto):', sugerido);
+    if (!nombreRaw || !nombreRaw.trim()) return;
+    const nombre = nombreRaw.trim().slice(0, 32);
+    let slug = slugificarPagina(nombre);
+    let suf = 2;
+    while (slug === 'index' || proyecto.pages.some(p => p.slug === slug)) {
+        slug = `${slugificarPagina(nombre)}-${suf++}`;
+    }
+    const endpoint = `./${slug}.html`;
+
+    // Clona la Barra de Navegación existente (con el mismo logo, forma y colores) o crea una con el tema general
+    const pgInicio = proyecto.pages[0];
+    const navBase = pgInicio.blocks.find(b => b.type === 'navbar')
+        || proyecto.blocks.find(b => b.type === 'navbar');
+    const footBase = pgInicio.blocks.find(b => b.type === 'footer');
+
+    let navClon;
+    if (navBase) {
+        navClon = JSON.parse(JSON.stringify(navBase));
+        navClon.id = nuevoId();
+    } else {
+        navClon = asegurarEstilos({
+            id: nuevoId(),
+            type: 'navbar',
+            brand: proyecto.siteName,
+            logoImage: '',
+            logoHeight: 36,
+            navShape: 'classic',
+            links: [{ label: 'Inicio', href: './index.html' }],
+            ctaText: 'Contacto',
+            ctaHref: '#contacto',
+            autoMinimize: true,
+            paddingY: 16
+        });
+        // Agrega también la barra a Inicio para que el usuario pueda navegar de vuelta
+        const navInicio = JSON.parse(JSON.stringify(navClon));
+        navInicio.id = nuevoId();
+        pgInicio.blocks.unshift(navInicio);
+    }
+
+    const heroNuevo = asegurarEstilos({
+        id: nuevoId(),
+        type: 'hero',
+        title: nombre,
+        subtitle: `Explora nuestra sección de ${nombre} en ${proyecto.siteName}.`,
+        ctaText: 'Volver al Inicio',
+        ctaHref: './index.html',
+        image: '',
+        animation: 'fade-up'
+    });
+
+    const nuevosBloques = [navClon, heroNuevo];
+    if (footBase) {
+        const footClon = JSON.parse(JSON.stringify(footBase));
+        footClon.id = nuevoId();
+        nuevosBloques.push(footClon);
+    }
+
+    const nuevaPg = {
+        id: 'pg-' + Date.now(),
+        name: nombre,
+        slug,
+        blocks: nuevosBloques
+    };
+    proyecto.pages.push(nuevaPg);
+
+    // Sincroniza el nuevo endpoint en TODOS los botones/enlaces de barra de navegación del proyecto
+    sincronizarEndpointsEnNavbars(nombre, endpoint);
+
+    proyecto.activePageId = nuevaPg.id;
+    proyecto.blocks = nuevaPg.blocks;
+    bloqueSeleccionadoId = heroNuevo.id;
+    objetoSeleccionado = null;
+    renderBarraPaginas();
+    renderCanvas();
+    renderInspector();
+}
+
+function eliminarPaginaProyecto(pageId) {
+    if (!proyecto?.pages || proyecto.pages.length <= 1) return;
+    const idx = proyecto.pages.findIndex(p => p.id === pageId);
+    if (idx <= 0) return; // No eliminar Inicio
+    const eliminada = proyecto.pages[idx];
+    const hrefElim = `./${eliminada.slug}.html`;
+    proyecto.pages.splice(idx, 1);
+    // Quita su endpoint de las barras de navegación
+    proyecto.pages.forEach(pg => {
+        (pg.blocks || []).forEach(blk => {
+            if (blk.type === 'navbar' && Array.isArray(blk.links)) {
+                blk.links = blk.links.filter(l => l.href !== hrefElim);
+            }
+        });
+    });
+    if (proyecto.activePageId === pageId) {
+        proyecto.activePageId = proyecto.pages[0].id;
+        proyecto.blocks = proyecto.pages[0].blocks;
+        bloqueSeleccionadoId = proyecto.blocks[0]?.id || null;
+        objetoSeleccionado = null;
+    }
+    renderBarraPaginas();
+    renderCanvas();
+    renderInspector();
+}
+
+function navegarHrefEnStudio(href) {
+    if (!href || !proyecto?.pages) return false;
+    const limpio = String(href).trim().replace(/^\.?\//, '').replace(/\.html$/i, '');
+    const destino = proyecto.pages.find(p => p.slug === limpio);
+    if (!destino) return false;
+    cambiarPaginaActiva(destino.id);
+    const scroller = document.querySelector('.studio-canvas-area');
+    if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+    return true;
+}
+
 function hashTextoRapido(str) {
     let h = 2166136261;
     for (let i = 0; i < str.length; i++) {
@@ -534,6 +737,7 @@ const KEY_CHECKPOINTS_LOCAL = 'rolicode_studio_checkpoints_v1';
 
 function guardarEstadoHistorial(forzar = false) {
     if (!proyecto) return;
+    asegurarPaginasProyecto();
     const snap = JSON.stringify(proyecto);
     if (!forzar && snap === ultimoSnapshotJson) return;
     if (ultimoSnapshotJson) {
@@ -560,6 +764,7 @@ function deshacerCambio() {
     historialRedo.push(JSON.stringify(proyecto));
     const prev = historialUndo.pop();
     proyecto = JSON.parse(prev);
+    asegurarPaginasProyecto();
     ultimoSnapshotJson = prev;
     if (!proyecto.blocks.some(b => b.id === bloqueSeleccionadoId)) {
         bloqueSeleccionadoId = proyecto.blocks[0]?.id || null;
@@ -576,6 +781,7 @@ function rehacerCambio() {
     historialUndo.push(JSON.stringify(proyecto));
     const next = historialRedo.pop();
     proyecto = JSON.parse(next);
+    asegurarPaginasProyecto();
     ultimoSnapshotJson = next;
     try { localStorage.setItem(KEY_DRAFT_LOCAL, next); } catch (_) {}
     sincronizarControlesGlobales();

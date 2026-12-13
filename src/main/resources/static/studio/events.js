@@ -46,6 +46,10 @@ document.addEventListener('click', (e) => {
     }
     if (e.target.closest('[data-st-prevent]')) {
         e.preventDefault();
+        const linkEl = e.target.closest('a[href]');
+        if (linkEl && document.body.classList.contains('studio-full-preview')) {
+            if (navegarHrefEnStudio(linkEl.getAttribute('href'))) return;
+        }
     }
     const el = e.target.closest('[data-st-click]');
     if (!el) {
@@ -79,6 +83,9 @@ document.addEventListener('click', (e) => {
             document.querySelectorAll('.st-obj-selected').forEach(x => x.classList.remove('st-obj-selected'));
         }
     }
+    else if (act === 'switch-page') cambiarPaginaActiva(a);
+    else if (act === 'add-page') agregarNuevaPagina();
+    else if (act === 'del-page') { e.stopPropagation(); eliminarPaginaProyecto(a); }
     else if (act === 'theme-studio') alternarTemaStudio();
     else if (act === 'open-export') abrirModalExportar();
     else if (act === 'close-export') cerrarModalExportar();
@@ -515,6 +522,12 @@ document.addEventListener('change', (e) => {
         }
     }
     else if (act === 'upload-media-lib') subirAMediaBiblioteca(el);
+    else if (act === 'navlink-page') {
+        if (el.value) {
+            actualizarLinkNavbar(Number(a), 'href', el.value);
+            renderInspector();
+        }
+    }
 });
 
 function exportarChecklistCsv(blockId) {

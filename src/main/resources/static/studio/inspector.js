@@ -1155,6 +1155,10 @@ function renderInspector() {
         `;
     } else if (b.type === 'navbar') {
         const navShapeCur = b.navShape || 'classic';
+        const opcionesPaginas = (proyecto.pages || []).map(pg => {
+            const ep = pg.slug === 'index' ? './index.html' : `./${pg.slug}.html`;
+            return { label: `${pg.name} (${ep})`, href: ep };
+        });
         const linksHtml = (b.links || []).map((l, i) => renderTarjetaColapsableHtml({
             blockId: b.id,
             tipo: 'navlink',
@@ -1165,7 +1169,15 @@ function renderInspector() {
             deleteLabel: 'Quitar',
             bodyHtml: `
                 <div class="field-group"><label>Texto del enlace</label><input type="text" value="${escHtml(l.label)}" data-st-input="navlink-field" data-a="${i}" data-b="label"></div>
-                <div class="field-group" style="margin-bottom:0;"><label>Destino (ej. #contacto)</label><input type="text" value="${escHtml(l.href)}" data-st-input="navlink-field" data-a="${i}" data-b="href"></div>
+                ${opcionesPaginas.length > 1 ? `
+                <div class="field-group">
+                    <label>Ir a ventana del proyecto</label>
+                    <select data-st-change="navlink-page" data-a="${i}">
+                        <option value="">— Personalizado / Ancla —</option>
+                        ${opcionesPaginas.map(op => `<option value="${escHtml(op.href)}" ${l.href === op.href ? 'selected' : ''}>${escHtml(op.label)}</option>`).join('')}
+                    </select>
+                </div>` : ''}
+                <div class="field-group" style="margin-bottom:0;"><label>Destino / Endpoint (ej. ./servicios.html o #contacto)</label><input type="text" value="${escHtml(l.href)}" data-st-input="navlink-field" data-a="${i}" data-b="href"></div>
             `
         })).join('');
         contenidoHtml = `

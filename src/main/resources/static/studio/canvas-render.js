@@ -1292,6 +1292,8 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
 function renderCanvas(conAnimacion = false) {
     const frame = document.getElementById('preview-frame');
     if (!frame || !proyecto) return;
+    asegurarPaginasProyecto();
+    renderBarraPaginas();
 
     if (proyecto.blocks.length === 0) {
         frame.innerHTML = `<div style="padding:3rem; text-align:center; background:var(--st-card); color:var(--st-muted);">Agrega un bloque desde el panel izquierdo para comenzar a diseñar.</div>`;

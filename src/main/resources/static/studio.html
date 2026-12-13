@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>RoliCode Studio — Constructor Visual Privado</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-    <link rel="stylesheet" href="./studio.css?v=43">
+    <link rel="stylesheet" href="./studio.css?v=44">
 </head>
 
 <body>
@@ -217,6 +217,7 @@
             <!-- PANEL CENTRAL: LIENZO DE VISTA PREVIA + INSPECTOR DE CÓDIGO EN VIVO -->
             <main class="studio-canvas-area">
                 <button type="button" id="btn-exit-full-preview" class="exit-full-preview-btn hidden" data-st-click="toggle-preview-full" title="Salir de Vista Previa (Escape)">✕ Salir de Vista Previa (Esc)</button>
+                <div id="studio-pages-bar" class="studio-pages-bar" role="tablist" aria-label="Páginas del proyecto"></div>
                 <div id="vp-mode-banner" class="vp-mode-banner hidden" role="status">
                     <span id="vp-mode-banner-text">Editando vista Móvil — tus cambios de tamaño y posición no afectan Escritorio.</span>
                     <button type="button" class="st-btn st-btn-outline" style="padding:0.2rem 0.55rem; font-size:0.71rem;" data-st-click="reset-vp-block">Restaurar bloque desde Escritorio</button>
@@ -600,12 +601,12 @@
     </div>
 
     <!-- Módulos de RoliCode Studio cargados en orden determinista (CSP estricto script-src 'self') -->
-    <script src="./studio/state.js?v=50"></script>
+    <script src="./studio/state.js?v=51"></script>
     <script src="./studio/blocks-interaction.js?v=52"></script>
-    <script src="./studio/canvas-render.js?v=55"></script>
-    <script src="./studio/inspector.js?v=53"></script>
-    <script src="./studio/export-import.js?v=53"></script>
-    <script src="./studio/events.js?v=52"></script>
+    <script src="./studio/canvas-render.js?v=56"></script>
+    <script src="./studio/inspector.js?v=54"></script>
+    <script src="./studio/export-import.js?v=54"></script>
+    <script src="./studio/events.js?v=53"></script>
 </body>
 
 </html>
