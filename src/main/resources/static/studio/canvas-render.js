@@ -900,6 +900,30 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
                         </div>
                     </article>`;
             }).join('');
+        } else if (estilo === 'portfolio-mosaic') {
+            gridClass = 'st-gal-pm';
+            gridStyle = '';
+            const spanClasses = ['st-pm-hero', 'st-pm-tall', 'st-pm-tall', 'st-pm-wide', '', '', '', '', 'st-pm-big', 'st-pm-wide'];
+            cardsHtml = visibles.map(({ it, idx }, visPos) => {
+                const selCls = esObjetoSeleccionado(b.id, 'item', idx) ? ' st-obj-selected' : '';
+                const mainSrc = it.image ? resolverMediaUrl(it.image) : '';
+                const spCls = spanClasses[visPos % spanClasses.length];
+                return `
+                    <article class="st-selectable-card st-pm-tile ${spCls}${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" style="border-radius:4px;">
+                        ${mainSrc
+                            ? `<img src="${escHtml(mainSrc)}" alt="${escHtml(it.title)}">`
+                            : `<div style="height:100%;display:flex;align-items:center;justify-content:center;background:${cardSurface};color:${blkMuted};font-size:0.82rem;">Sube o arrastra una foto</div>`
+                        }
+                        <div class="st-pm-label">
+                            <h3>${escHtml(it.title)}</h3>
+                            <span>${escHtml(it.category || it.price || '')}</span>
+                        </div>
+                        <div class="st-pm-overlay" data-st-click="open-lightbox" data-a="${b.id}" data-b="${idx}" title="Clic para agrandar imagen">
+                            ${svgPhotoIcon}
+                            <strong>Ver Imagen</strong>
+                        </div>
+                    </article>`;
+            }).join('');
         } else {
             cardsHtml = visibles.map(({ it, idx }) => {
                 const selCls = esObjetoSeleccionado(b.id, 'item', idx) ? ' st-obj-selected' : '';

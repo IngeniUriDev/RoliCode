@@ -1522,6 +1522,7 @@ function renderInspector() {
                     <option value="collections" ${est === 'collections' ? 'selected' : ''}>Colecciones con Filtros (1 foto + 3 miniaturas)</option>
                     <option value="menu-grid" ${est === 'menu-grid' ? 'selected' : ''}>Menú / Carta Visual (con precio y categoría)</option>
                     <option value="bento" ${est === 'bento' ? 'selected' : ''}>Mosaico Bento Editorial</option>
+                    <option value="portfolio-mosaic" ${est === 'portfolio-mosaic' ? 'selected' : ''}>Portafolio Mosaico (Estilo Revista / Fotografía)</option>
                     <option value="polaroid" ${est === 'polaroid' ? 'selected' : ''}>Tarjetas Fotográficas</option>
                 </select>
             </div>

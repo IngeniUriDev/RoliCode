@@ -469,13 +469,15 @@ function crearBloqueGaleriaPredefinida(estilo = 'collections') {
         collections: 'Colecciones Destacadas',
         'menu-grid': 'Nuestro Menú y Especialidades',
         bento: 'Galería Editorial de Platillos',
-        polaroid: 'Nuestros Trabajos y Productos'
+        polaroid: 'Nuestros Trabajos y Productos',
+        'portfolio-mosaic': 'Portafolio Fotográfico'
     };
     const subtitulos = {
         collections: 'Explora nuestras colecciones por categoría y haz clic en cualquier miniatura para verla en grande.',
         'menu-grid': 'Filtra por categoría para descubrir nuestros platillos, bebidas y postres preparados al momento.',
         bento: 'Selección visual destacada en formato mosaico adaptable a cualquier pantalla.',
-        polaroid: 'Conoce la calidad y detalle de cada producto que elaboramos para nuestros clientes.'
+        polaroid: 'Conoce la calidad y detalle de cada producto que elaboramos para nuestros clientes.',
+        'portfolio-mosaic': 'Haz clic en cualquier fotografía para verla en pantalla completa.'
     };
     return asegurarEstilos({
         id: nuevoId(),

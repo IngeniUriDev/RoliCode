@@ -100,6 +100,21 @@ footer { background: #090612; color: #94a3b8; text-align: center; font-size: 0.8
 .st-bento-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .st-bento-overlay { position: absolute; inset: auto 0 0 0; padding: 1.4rem 1rem 0.9rem; background: linear-gradient(to top, rgba(10,8,18,0.88), rgba(10,8,18,0.35) 60%, transparent); }
 @media (max-width: 768px) { .st-gal-bento { grid-template-columns: 1fr; } .st-bento-wide { grid-column: span 1; } }
+.st-gal-pm { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(210px, auto); grid-auto-flow: dense; gap: 0.55rem; }
+.st-pm-tile { position: relative; overflow: hidden; cursor: pointer; min-height: 210px; background: #141414; }
+.st-pm-tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.35s ease; }
+.st-pm-tile:hover img { transform: scale(1.04); }
+.st-pm-hero { grid-column: span 2; grid-row: span 3; min-height: 460px; }
+.st-pm-tall { grid-row: span 2; min-height: 360px; }
+.st-pm-big { grid-column: span 2; grid-row: span 2; min-height: 360px; }
+.st-pm-wide { grid-column: span 2; }
+.st-pm-label { position: absolute; bottom: 1.15rem; left: 1.15rem; right: 1.15rem; z-index: 2; text-transform: uppercase; color: #f8fafc; pointer-events: none; text-shadow: 0 2px 12px rgba(0,0,0,0.75); }
+.st-pm-label h3 { margin: 0; font-size: clamp(1.1rem, 2.2vw, 1.75rem); letter-spacing: 0.06em; line-height: 1.1; }
+.st-pm-label span { font-size: 0.78rem; opacity: 0.9; letter-spacing: 0.08em; }
+.st-pm-overlay { position: absolute; inset: 0; z-index: 3; background: rgba(0,0,0,0.62); color: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.45rem; opacity: 0; transition: opacity 0.25s ease; text-transform: uppercase; letter-spacing: 0.08em; }
+.st-pm-tile:hover .st-pm-overlay { opacity: 1; }
+@media (max-width: 900px) { .st-gal-pm { grid-template-columns: repeat(2, minmax(0, 1fr)); } .st-pm-hero { grid-row: span 2; min-height: 320px; } }
+@media (max-width: 600px) { .st-gal-pm { grid-template-columns: 1fr; } .st-pm-hero, .st-pm-tall, .st-pm-big, .st-pm-wide { grid-column: span 1; grid-row: span 1; min-height: 240px; } }
 .st-lb-backdrop { position: fixed; inset: 0; z-index: 9999; background: rgba(8,6,16,0.88); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 1.5rem; }
 .st-lb-backdrop.is-open { display: flex; }
 .st-lb-close { position: fixed; top: 1rem; right: 1.25rem; width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.28); background: rgba(15,11,26,0.85); color: #fff; font-size: 1.55rem; cursor: pointer; }
@@ -340,6 +355,10 @@ function generarArchivosProyecto(stack) {
                 } else if (est === 'bento') {
                     gCls = 'st-gal-bento';
                     cards = its.map((i, idx) => `<article class="st-bento-item${(idx % 4 === 0 || idx % 4 === 3) ? ' st-bento-wide' : ''}" data-gal-item="${escHtml(i.category || '')}" style="border-radius:${b.radius}px">${i.image ? `<img ${lbAttrs(i)} src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="st-bento-overlay">${i.category ? `<span class="st-gal-cat-tag" style="position:static">${escHtml(i.category)}</span>` : ''}<h3 style="margin:0.3rem 0 0.15rem;color:#fff">${escHtml(i.title)}</h3><p style="margin:0;color:rgba(255,255,255,0.85);font-size:0.82rem">${escHtml(i.desc || '')}</p></div></article>`).join('');
+                } else if (est === 'portfolio-mosaic') {
+                    gCls = 'st-gal-pm';
+                    const sp = ['st-pm-hero', 'st-pm-tall', 'st-pm-tall', 'st-pm-wide', '', '', '', '', 'st-pm-big', 'st-pm-wide'];
+                    cards = its.map((i, idx) => `<article class="st-pm-tile ${sp[idx % sp.length]}" data-gal-item="${escHtml(i.category || '')}" style="border-radius:4px">${i.image ? `<img ${lbAttrs(i)} src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="st-pm-label"><h3>${escHtml(i.title)}</h3><span>${escHtml(i.category || i.price || '')}</span></div><div class="st-pm-overlay" style="pointer-events:none">${svgIcon}<strong>Ver Imagen</strong></div></article>`).join('');
                 } else {
                     cards = its.map(i => `<figure class="card" data-gal-item="${escHtml(i.category || '')}" style="border-radius:${b.radius}px;padding:0.7rem;margin:0"><div class="st-gal-main-wrap" style="border-radius:${Math.max(4, b.radius - 6)}px">${i.image ? `<img ${lbAttrs(i)} src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}</div><figcaption style="padding:0.7rem 0.25rem 0.2rem"><div style="display:flex;justify-content:space-between;align-items:center"><strong>${escHtml(i.title)}</strong><span style="font-size:0.72rem;color:var(--accent)">${escHtml(i.category || '')}</span></div><p style="margin:0.3rem 0 0;font-size:0.82rem;color:var(--muted)">${escHtml(i.desc || '')}</p></figcaption></figure>`).join('');
                 }
