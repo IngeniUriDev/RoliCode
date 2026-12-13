@@ -2997,3 +2997,34 @@ body.light-mode .live-copy-btn.is-copied {
     opacity: 1;
     color: #f87171;
 }
+
+/* Interfaz limpia sin saturación de texto: oculta descripciones largas y las muestra al mantener el mouse 3s */
+.studio-sidebar .lib-item small,
+.studio-sidebar .tpl-card small {
+    display: none;
+}
+.studio-sidebar .lib-item,
+.studio-sidebar .tpl-card {
+    padding: 0.52rem 0.72rem;
+}
+.studio-delayed-tooltip {
+    position: fixed;
+    z-index: 10050;
+    max-width: 260px;
+    padding: 0.55rem 0.75rem;
+    border-radius: 9px;
+    background: rgba(15, 11, 26, 0.96);
+    border: 1px solid var(--st-lime);
+    color: #f8fafc;
+    font-size: 0.76rem;
+    line-height: 1.42;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.studio-delayed-tooltip.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}

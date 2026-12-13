@@ -75,6 +75,19 @@ function generarCssResponsiveExport() {
                 if (ov.titleSize !== undefined) reglas[vp].push(`[data-r-id="blk-${b.id}"] h1,[data-r-id="blk-${b.id}"] h2{font-size:${ov.titleSize}px!important}`);
                 if (ov.subtitleSize !== undefined) reglas[vp].push(`[data-r-id="blk-${b.id}"] p{font-size:${ov.subtitleSize}px!important}`);
                 if (ov.footerSize !== undefined) reglas[vp].push(`[data-r-id="blk-${b.id}"]{font-size:${ov.footerSize}px!important}`);
+                if (ov.imgX !== undefined || ov.imgY !== undefined || ov.imgScale !== undefined) {
+                    const iD = [];
+                    if (b.imgLayer === 'background') {
+                        const ix = ov.imgX !== undefined ? ov.imgX : (b.imgX ?? 50);
+                        const iy = ov.imgY !== undefined ? ov.imgY : (b.imgY ?? 50);
+                        iD.push(`object-position:${ix}% ${iy}%!important`);
+                    } else {
+                        if (ov.imgX !== undefined) iD.push(`left:${ov.imgX}%!important`);
+                        if (ov.imgY !== undefined) iD.push(`top:${ov.imgY}%!important`);
+                        if (ov.imgScale !== undefined) iD.push(`width:${ov.imgScale}%!important`);
+                    }
+                    if (iD.length) reglas[vp].push(`[data-r-id="img-${b.id}"]{${iD.join(';')}}`);
+                }
             }
             (b.shapes || []).forEach((sh, idx) => {
                 const so = sh.responsive?.[vp];

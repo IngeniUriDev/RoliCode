@@ -198,17 +198,17 @@ function renderControlesTamanoYAnimacion(b) {
                 </select>
             </div>
             <div class="field-group">
-                <label>Posición Horizontal X (o arrastra la foto)</label>
+                <label>Posición Horizontal X</label>
                 <div class="range-row">
-                    <input type="range" id="range-imgX" min="0" max="100" value="${b.imgX}" data-st-input="blk-num" data-a="imgX" data-b="%">
-                    <span class="range-val" id="val-imgX">${b.imgX}%</span>
+                    <input type="range" id="range-imgX" min="-40" max="160" value="${Number(b.imgX ?? 50)}" data-st-input="blk-num" data-a="imgX" data-b="%">
+                    <span class="range-val" id="val-imgX">${Number(b.imgX ?? 50)}%</span>
                 </div>
             </div>
             <div class="field-group">
                 <label>Posición Vertical Y</label>
                 <div class="range-row">
-                    <input type="range" id="range-imgY" min="0" max="100" value="${b.imgY}" data-st-input="blk-num" data-a="imgY" data-b="%">
-                    <span class="range-val" id="val-imgY">${b.imgY}%</span>
+                    <input type="range" id="range-imgY" min="-40" max="160" value="${Number(b.imgY ?? 50)}" data-st-input="blk-num" data-a="imgY" data-b="%">
+                    <span class="range-val" id="val-imgY">${Number(b.imgY ?? 50)}%</span>
                 </div>
             </div>
             ${b.imgLayer !== 'background' ? `

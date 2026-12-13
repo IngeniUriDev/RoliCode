@@ -1527,6 +1527,70 @@ function copiarSnippetCodigoLateral(btn) {
 
 
 // Arranque final una vez cargados todos los módulos
+// Tooltip explicativo diferido (aparece tras mantener el cursor 3 segundos sobre un botón/apartado)
+(function iniciarTooltipsDiferidosStudio() {
+    const tip = document.createElement('div');
+    tip.id = 'studio-delayed-tooltip';
+    tip.className = 'studio-delayed-tooltip';
+    tip.setAttribute('role', 'tooltip');
+    document.body.appendChild(tip);
+
+    let timer = null;
+    let targetActivo = null;
+
+    function ocultar() {
+        if (timer) { clearTimeout(timer); timer = null; }
+        targetActivo = null;
+        tip.classList.remove('is-visible');
+    }
+
+    function obtenerTextoAyuda(el) {
+        if (!el) return '';
+        const small = el.querySelector('small');
+        if (small && small.textContent.trim()) return small.textContent.trim();
+        if (el.dataset.help) return el.dataset.help;
+        if (el.dataset.origTitle) return el.dataset.origTitle;
+        if (el.getAttribute('title')) {
+            el.dataset.origTitle = el.getAttribute('title');
+            el.removeAttribute('title');
+            return el.dataset.origTitle;
+        }
+        return '';
+    }
+
+    document.addEventListener('mouseover', (e) => {
+        const cand = e.target.closest('.lib-item, .tpl-card, [data-help], .studio-topbar [title], .studio-topbar [data-orig-title], .inspector-tabs [title]');
+        if (cand === targetActivo) return;
+        ocultar();
+        if (!cand) return;
+        const texto = obtenerTextoAyuda(cand);
+        if (!texto) return;
+        targetActivo = cand;
+        timer = setTimeout(() => {
+            if (targetActivo !== cand) return;
+            tip.textContent = texto;
+            tip.classList.add('is-visible');
+            const r = cand.getBoundingClientRect();
+            const tw = tip.offsetWidth || 240;
+            const th = tip.offsetHeight || 56;
+            let left = r.right + 10;
+            if (left + tw > window.innerWidth - 12) left = Math.max(12, r.left - tw - 10);
+            if (r.top < 75) left = Math.max(12, Math.min(window.innerWidth - tw - 12, r.left));
+            let top = r.top < 75 ? (r.bottom + 8) : Math.max(12, Math.min(window.innerHeight - th - 12, r.top));
+            tip.style.left = `${left}px`;
+            tip.style.top = `${top}px`;
+        }, 3000);
+    });
+
+    document.addEventListener('mouseout', (e) => {
+        if (!targetActivo) return;
+        const rel = e.relatedTarget;
+        if (!rel || !targetActivo.contains(rel)) ocultar();
+    });
+    document.addEventListener('mousedown', ocultar);
+    document.addEventListener('scroll', ocultar, true);
+})();
+
 aplicarTemaStudio(localStorage.getItem('rolicode_studio_theme') || 'dark');
 try {
     const ws = document.querySelector('.studio-workspace');

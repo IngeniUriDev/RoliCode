@@ -684,30 +684,32 @@ function iniciarDragImagenBloque(evento, id) {
     const rect = contenedor.getBoundingClientRect();
     const startClientX = evento.clientX;
     const startClientY = evento.clientY;
-    const startX = Number(b.imgX ?? 50);
-    const startY = Number(b.imgY ?? 50);
+    const startX = Number(leerPropVp(b, 'imgX', 50));
+    const startY = Number(leerPropVp(b, 'imgY', 50));
 
     function onMove(ev) {
         const dxPct = ((ev.clientX - startClientX) / Math.max(rect.width, 1)) * 100;
         const dyPct = ((ev.clientY - startClientY) / Math.max(rect.height, 1)) * 100;
-        b.imgX = Math.max(0, Math.min(100, Math.round(startX + dxPct)));
-        b.imgY = Math.max(0, Math.min(100, Math.round(startY + dyPct)));
+        const nx = Math.max(-40, Math.min(160, Math.round(startX + dxPct)));
+        const ny = Math.max(-40, Math.min(160, Math.round(startY + dyPct)));
+        escribirPropVp(b, 'imgX', nx);
+        escribirPropVp(b, 'imgY', ny);
 
         if (b.imgLayer === 'background') {
-            imgEl.style.objectPosition = `${b.imgX}% ${b.imgY}%`;
+            imgEl.style.objectPosition = `${nx}% ${ny}%`;
         } else {
-            imgEl.style.left = `${b.imgX}%`;
-            imgEl.style.top = `${b.imgY}%`;
+            imgEl.style.left = `${nx}%`;
+            imgEl.style.top = `${ny}%`;
         }
 
         const sx = document.getElementById('range-imgX');
         const sy = document.getElementById('range-imgY');
         const lx = document.getElementById('val-imgX');
         const ly = document.getElementById('val-imgY');
-        if (sx) sx.value = b.imgX;
-        if (sy) sy.value = b.imgY;
-        if (lx) lx.textContent = `${b.imgX}%`;
-        if (ly) ly.textContent = `${b.imgY}%`;
+        if (sx) sx.value = nx;
+        if (sy) sy.value = ny;
+        if (lx) lx.textContent = `${nx}%`;
+        if (ly) ly.textContent = `${ny}%`;
     }
 
     function onUp() {
@@ -1017,14 +1019,15 @@ function iniciarResizeCapaImagen(evento, blockId) {
     const stage = wrapEl.closest('.st-fluid-stage') || wrapEl.closest('.canvas-block');
     const stageW = Math.max(stage.getBoundingClientRect().width, 1);
     const startX = evento.clientX;
-    const startScale = Number(b.imgScale || 40);
+    const startScale = Number(leerPropVp(b, 'imgScale', 40));
 
     function onMove(ev) {
         const deltaPct = ((ev.clientX - startX) / stageW) * 140;
-        b.imgScale = Math.max(10, Math.min(100, Math.round(startScale + deltaPct)));
-        wrapEl.style.width = `${b.imgScale}%`;
+        const ns = Math.max(10, Math.min(180, Math.round(startScale + deltaPct)));
+        escribirPropVp(b, 'imgScale', ns);
+        wrapEl.style.width = `${ns}%`;
         const lbl = document.getElementById('val-imgScale');
-        if (lbl) lbl.textContent = `${b.imgScale}%`;
+        if (lbl) lbl.textContent = `${ns}%`;
     }
 
     function onUp() {
