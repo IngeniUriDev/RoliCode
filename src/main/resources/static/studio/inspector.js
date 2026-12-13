@@ -1408,7 +1408,17 @@ function renderInspector() {
             deleteLabel: 'Quitar',
             bodyHtml: `
                 <div class="field-group"><label>Título</label><input type="text" value="${escHtml(it.title)}" data-st-input="item-field" data-a="${i}" data-b="title"></div>
-                ${!esGal ? `<div class="field-group"><label>Descripción</label><input type="text" value="${escHtml(it.desc || '')}" data-st-input="item-field" data-a="${i}" data-b="desc"></div>` : `<div class="field-group"><label>Información al ampliar (opcional)</label><textarea rows="2" placeholder="Déjalo vacío si solo quieres mostrar la imagen..." data-st-input="item-field" data-a="${i}" data-b="lightboxInfo">${escHtml(it.lightboxInfo || '')}</textarea></div>`}
+                ${!esGal ? `<div class="field-group"><label>${b.type === 'features' && b.flipCards ? 'Descripción (o texto del reverso)' : 'Descripción'}</label><input type="text" value="${escHtml(it.desc || '')}" data-st-input="item-field" data-a="${i}" data-b="desc"></div>` : `<div class="field-group"><label>Información al ampliar (opcional)</label><textarea rows="2" placeholder="Déjalo vacío si solo quieres mostrar la imagen..." data-st-input="item-field" data-a="${i}" data-b="lightboxInfo">${escHtml(it.lightboxInfo || '')}</textarea></div>`}
+                ${b.type === 'features' && b.flipCards ? `
+                <div class="item-editor-box" style="margin-bottom:0.55rem; padding:0.55rem;">
+                    <strong style="display:block;font-size:0.72rem;color:var(--st-lime);margin-bottom:0.35rem;">Reverso de la Tarjeta (Flip 3D)</strong>
+                    <div class="field-group" style="margin-bottom:0.4rem;"><label>Título reverso (opcional)</label><input type="text" value="${escHtml(it.backTitle || '')}" placeholder="Si queda vacío usa el mismo título" data-st-input="item-field" data-a="${i}" data-b="backTitle"></div>
+                    <div class="field-group" style="margin-bottom:0.4rem;"><label>Información detrás (opcional)</label><textarea rows="2" placeholder="Si queda vacío, la descripción de arriba pasa atrás..." data-st-input="item-field" data-a="${i}" data-b="backDesc">${escHtml(it.backDesc || '')}</textarea></div>
+                    <div class="color-grid-2">
+                        <div class="field-group" style="margin:0;"><label>Botón reverso</label><input type="text" value="${escHtml(it.backBtnText || '')}" placeholder="ej. Cotizar" data-st-input="item-field" data-a="${i}" data-b="backBtnText"></div>
+                        <div class="field-group" style="margin:0;"><label>Enlace</label><input type="text" value="${escHtml(it.backBtnHref || '')}" placeholder="#contacto" data-st-input="item-field" data-a="${i}" data-b="backBtnHref"></div>
+                    </div>
+                </div>` : ''}
                 ${esCat ? `<div class="field-group"><label>Precio ($ MXN)</label><input type="number" step="0.01" value="${Number(it.price || 0)}" data-st-input="item-field" data-a="${i}" data-b="price"></div>` : ''}
                 <div class="field-group">
                     <label>Imagen (galería o Ctrl+V)</label>
@@ -1429,6 +1439,21 @@ function renderInspector() {
         })).join('');
         contenidoHtml = `
             <div class="field-group"><label>Título de Sección</label><input type="text" value="${escHtml(b.heading)}" data-st-input="blk-field" data-a="heading"></div>
+            ${b.type === 'features' ? `
+            <div class="item-editor-box" style="margin-bottom:0.65rem; padding:0.55rem 0.65rem;">
+                <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.78rem;color:var(--st-text);cursor:pointer;margin-bottom:${b.flipCards ? '0.45rem' : '0'};" data-help="Activa el efecto 3D de voltear tarjeta para revelar información adicional en la parte trasera.">
+                    <input type="checkbox" style="width:auto;" ${b.flipCards ? 'checked' : ''} data-st-change="blk-bool" data-a="flipCards">
+                    Activar efecto voltear (Flip 3D)
+                </label>
+                ${b.flipCards ? `
+                <div class="field-group" style="margin:0;">
+                    <label>Activación del giro</label>
+                    <select data-st-change="blk-field" data-a="flipTrigger">
+                        <option value="hover-click" ${b.flipTrigger !== 'click' ? 'selected' : ''}>Al pasar el mouse y al hacer clic</option>
+                        <option value="click" ${b.flipTrigger === 'click' ? 'selected' : ''}>Solo al hacer clic / tocar</option>
+                    </select>
+                </div>` : ''}
+            </div>` : ''}
             ${esGal ? `<div class="field-group"><label>Al hacer clic en la imagen (Ampliar)</label><select data-st-change="blk-field" data-a="lightboxLayout"><option value="none" ${(b.lightboxLayout || 'bottom') === 'none' ? 'selected' : ''}>Solo imagen (sin texto / en blanco)</option><option value="bottom" ${(b.lightboxLayout || 'bottom') === 'bottom' ? 'selected' : ''}>Información debajo de la imagen</option><option value="side" ${b.lightboxLayout === 'side' ? 'selected' : ''}>Información a un costado</option></select></div>` : ''}
             ${itemsHtml}
             <button type="button" class="st-btn st-btn-outline" style="width:100%; justify-content:center;" data-st-click="add-item">+ Agregar ${esCat ? 'Producto' : esGal ? 'Foto' : 'Tarjeta'}</button>

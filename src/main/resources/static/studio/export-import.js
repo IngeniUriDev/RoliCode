@@ -112,6 +112,11 @@ footer { background: #090612; color: #94a3b8; text-align: center; font-size: 0.8
 .st-lb-info { padding: 1.1rem 1.3rem; color: var(--text); display: flex; flex-direction: column; gap: 0.45rem; overflow-y: auto; }
 .st-lb-dialog.is-side .st-lb-info { width: 320px; flex-shrink: 0; border-left: 1px solid rgba(150,186,0,0.2); justify-content: center; }
 @media (max-width: 768px) { .st-lb-dialog.is-side { flex-direction: column; } .st-lb-dialog.is-side .st-lb-info { width: 100%; border-left: none; } }
+.st-flip-card { perspective: 1100px; cursor: pointer; }
+.st-flip-inner { position: relative; width: 100%; height: 100%; min-height: inherit; transform-style: preserve-3d; transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1); }
+.st-flip-card:not(.is-click-only):hover .st-flip-inner, .st-flip-card.is-flipped .st-flip-inner { transform: rotateY(180deg); }
+.st-flip-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; flex-direction: column; overflow: hidden; }
+.st-flip-back { transform: rotateY(180deg); padding: 1.25rem; justify-content: center; text-align: left; }
 .car-wrap { position: relative; border-radius: 12px; overflow: hidden; min-height: 320px; display: flex; align-items: flex-end; background: var(--card); margin: 0 auto; }
 @keyframes stCarSlideNext { from { opacity: 0.25; transform: translateX(46px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes stCarSlidePrev { from { opacity: 0.25; transform: translateX(-46px); } to { opacity: 1; transform: translateX(0); } }
@@ -300,7 +305,19 @@ function generarArchivosProyecto(stack) {
                     return `<div${srAttr} style="transform:translate(${Number(cx.offsetX || 0)}px,${Number(cx.offsetY || 0)}px);${look}color:${cx.textColor || '#f8fafc'};text-align:${b.textAlign};${sr.style}">${cx.title ? `<h2 style="font-size:${Math.round(b.fontSize * 1.3)}px;margin-bottom:0.6rem">${escHtml(cx.title)}</h2>` : ''}<p style="font-size:${b.fontSize}px;color:${cx.mutedColor || 'var(--muted)'};white-space:pre-line">${escHtml(cx.body || '')}</p></div>`;
                 }).join('')}</div></section>`;
             }
-            if (b.type === 'features') return `<section class="section ${anim}" style="position:relative;overflow:visible;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<div class="card" style="border-radius:${b.radius}px;${(i.offsetX || i.offsetY) ? `transform:translate(${Number(i.offsetX || 0)}px,${Number(i.offsetY || 0)}px);` : ''}${i.cardMinH ? `min-height:${Number(i.cardMinH)}px;` : ''}">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="card-pad"><h3>${escHtml(i.title)}</h3><p>${escHtml(i.desc)}</p></div></div>`).join('')}</div></div></section>`;
+            if (b.type === 'features') {
+                if (b.flipCards) {
+                    const clickCls = b.flipTrigger === 'click' ? ' is-click-only' : '';
+                    return `<section class="section ${anim}" style="position:relative;overflow:visible;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => {
+                        const mh = Math.max(250, Number(i.cardMinH || (i.image ? 280 : 230)));
+                        const bTit = String(i.backTitle || '').trim() || i.title;
+                        const bDesc = String(i.backDesc || '').trim() || i.desc || '';
+                        const fSub = String(i.backDesc || '').trim() ? (i.desc || '') : '';
+                        return `<div class="st-flip-card${clickCls}" style="min-height:${mh}px"><div class="st-flip-inner"><div class="card st-flip-face st-flip-front" style="border-radius:${b.radius}px;border-top:3px solid var(--accent)">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}" style="height:${Number(i.imgH || 155)}px;width:100%;object-fit:cover">` : ''}<div class="card-pad" style="flex:1;display:flex;flex-direction:column;justify-content:center"><h3 style="margin:0 0 ${fSub ? '0.35rem' : '0'}">${escHtml(i.title)}</h3>${fSub ? `<p style="margin:0;color:var(--muted);font-size:0.86rem">${escHtml(fSub)}</p>` : ''}</div></div><div class="card st-flip-face st-flip-back" style="border-radius:${b.radius}px;border:2px solid var(--accent)"><h3 style="color:var(--accent);margin:0 0 0.5rem">${escHtml(bTit)}</h3><p style="margin:0 0 0.85rem;white-space:pre-line">${escHtml(bDesc)}</p>${i.backBtnText ? `<a class="btn" href="${escHtml(i.backBtnHref || '#contacto')}" style="align-self:flex-start">${escHtml(i.backBtnText)}</a>` : ''}</div></div></div>`;
+                    }).join('')}</div></div></section>`;
+                }
+                return `<section class="section ${anim}" style="position:relative;overflow:visible;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<div class="card" style="border-radius:${b.radius}px;${(i.offsetX || i.offsetY) ? `transform:translate(${Number(i.offsetX || 0)}px,${Number(i.offsetY || 0)}px);` : ''}${i.cardMinH ? `min-height:${Number(i.cardMinH)}px;` : ''}">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="card-pad"><h3>${escHtml(i.title)}</h3><p>${escHtml(i.desc)}</p></div></div>`).join('')}</div></div></section>`;
+            }
             if (b.type === 'catalog') return `<section id="catalogo" class="section ${anim}" style="position:relative;overflow:visible;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<div class="card" style="border-radius:${b.radius}px;${(i.offsetX || i.offsetY) ? `transform:translate(${Number(i.offsetX || 0)}px,${Number(i.offsetY || 0)}px);` : ''}${i.cardMinH ? `min-height:${Number(i.cardMinH)}px;` : ''}">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="card-pad"><h3>${escHtml(i.title)}</h3><p>${escHtml(i.desc)}</p><div class="price">$${Number(i.price).toFixed(2)} MXN</div><button class="btn" style="border-radius:${b.radius}px" onclick="agregarAlCarrito('${escHtml(i.title)}', ${Number(i.price)})">Agregar al carrito</button></div></div>`).join('')}</div></div></section>`;
             if (b.type === 'gallery') return `<section class="section ${anim}" data-lb-layout="${escHtml(b.lightboxLayout || 'bottom')}" style="position:relative;overflow:visible;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<figure class="card" style="border-radius:${b.radius}px;${(i.offsetX || i.offsetY) ? `transform:translate(${Number(i.offsetX || 0)}px,${Number(i.offsetY || 0)}px);` : ''}${i.cardMinH ? `min-height:${Number(i.cardMinH)}px;` : ''}">${i.image ? `<img class="st-lb-trigger" style="cursor:zoom-in" src="${escHtml(i.image)}" alt="${escHtml(i.title)}" data-lb-title="${escHtml(i.title || '')}" data-lb-desc="${escHtml(i.lightboxInfo || '')}">` : ''}<figcaption class="card-pad"><strong>${escHtml(i.title)}</strong></figcaption></figure>`).join('')}</div></div></section>`;
             if (b.type === 'gallery-showcase') {
@@ -491,6 +508,14 @@ document.querySelectorAll('[data-mod="gallery-showcase"]').forEach(sec => {
     });
   });
 })();
+
+// Tarjetas Flip 3D (clic / toque en móvil y escritorio)
+document.querySelectorAll('.st-flip-card').forEach(card => {
+  card.addEventListener('click', (e) => {
+    if (e.target.closest('a, button')) return;
+    card.classList.toggle('is-flipped');
+  });
+});
 
 // Transiciones al hacer scroll (IntersectionObserver nativo)
 const srObserver = new IntersectionObserver((entries) => {

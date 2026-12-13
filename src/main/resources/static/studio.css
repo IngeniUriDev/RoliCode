@@ -3540,3 +3540,61 @@ body.light-mode .live-copy-btn.is-copied {
     text-align: center;
     padding: 0.35rem;
 }
+
+/* =========================================================================
+   TARJETAS FLIP 3D (BENEFICIOS Y SERVICIOS)
+   ========================================================================= */
+.st-flip-card {
+    perspective: 1100px;
+    background: transparent !important;
+    border: none !important;
+    position: relative;
+}
+.st-flip-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: inherit;
+    transform-style: preserve-3d;
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.st-flip-card:not(.is-click-only):hover .st-flip-inner,
+.st-flip-card.is-flipped .st-flip-inner {
+    transform: rotateY(180deg);
+}
+.st-flip-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    text-align: left;
+}
+.st-flip-back {
+    transform: rotateY(180deg);
+    padding: 1.2rem;
+    justify-content: center;
+}
+.st-flip-btn {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    padding: 0.22rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid;
+    font-size: 0.68rem;
+    font-weight: 700;
+    cursor: pointer;
+    z-index: 4;
+    opacity: 0.9;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.st-flip-btn:hover {
+    opacity: 1;
+    transform: scale(1.04);
+}

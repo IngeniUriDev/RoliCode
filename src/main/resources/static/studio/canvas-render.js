@@ -696,6 +696,35 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
             const selCls = esObjetoSeleccionado(b.id, 'item', idx) ? ' st-obj-selected' : '';
             const mh = it.cardMinH ? `min-height:${Number(it.cardMinH)}px;` : '';
             const tf = (it.offsetX || it.offsetY) ? `transform:translate3d(${Number(it.offsetX || 0)}px, ${Number(it.offsetY || 0)}px, 0);` : '';
+            if (b.flipCards) {
+                const flipMinH = Math.max(250, Number(it.cardMinH || (it.image ? 280 : 230)));
+                const backTitle = String(it.backTitle || '').trim() || it.title;
+                const backBody = String(it.backDesc || '').trim() || it.desc || '';
+                const frontSub = String(it.backDesc || '').trim() ? (it.desc || '') : '';
+                const clickCls = b.flipTrigger === 'click' ? ' is-click-only' : '';
+                const flipIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>';
+                return `
+                <div class="st-selectable-card st-flip-card${clickCls}${selCls}" data-st-down="drag-card-box" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" title="Arrastra para mover • Clic para editar • Pasa el mouse o pulsa Voltear para ver el reverso" style="min-height:${flipMinH}px; ${tf}">
+                    <div class="st-flip-inner">
+                        <div class="st-flip-face st-flip-front" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-top:3px solid ${blkAccent}; border-radius:${rad};">
+                            ${it.image ? `<div class="studio-card-img-wrap" style="border-radius:${rad} ${rad} 0 0; overflow:hidden; flex-shrink:0;"><img src="${escHtml(resolverMediaUrl(it.image))}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 155)}px;"></div>` : ''}
+                            <div style="padding:1rem 1.15rem; flex:1; display:flex; flex-direction:column; justify-content:center;">
+                                <h3 style="color:${blkText}; font-size:1.05rem; margin:0 0 ${frontSub ? '0.35rem' : '0'};">${escHtml(it.title)}</h3>
+                                ${frontSub ? `<p style="color:${blkMuted}; font-size:0.84rem; line-height:1.45; margin:0;">${escHtml(frontSub)}</p>` : ''}
+                            </div>
+                            <button type="button" class="st-flip-btn" data-st-click="toggle-flip-card" title="Voltear tarjeta" style="color:${blkAccent}; border-color:${cardBorder}; background:${cardSurface};">${flipIcon}<span>Ver más</span></button>
+                        </div>
+                        <div class="st-flip-face st-flip-back" style="background:${cardSurface}; border:2px solid ${blkAccent}; border-radius:${rad};">
+                            <h3 style="color:${blkAccent}; font-size:1.05rem; margin:0 0 0.55rem;">${escHtml(backTitle)}</h3>
+                            <p style="color:${blkText}; font-size:0.88rem; line-height:1.55; margin:0 0 0.85rem; white-space:pre-line;">${escHtml(backBody)}</p>
+                            ${it.backBtnText ? `<a href="${escHtml(it.backBtnHref || '#contacto')}" data-st-prevent="1" style="${estiloBotonBloque(b)} padding:0.45rem 0.95rem; font-size:0.82rem; align-self:flex-start;">${escHtml(it.backBtnText)}</a>` : ''}
+                            <button type="button" class="st-flip-btn" data-st-click="toggle-flip-card" title="Volver al frente" style="color:${blkMuted}; border-color:${cardBorder}; background:${cardSurface};">${flipIcon}<span>Frente</span></button>
+                        </div>
+                    </div>
+                    <span class="st-handle st-handle-e" title="Más ancho / angosto" data-st-down="resize-card-box" data-a="${b.id}" data-b="item" data-c="${idx}" data-d="e"></span>
+                    <span class="st-handle st-handle-se" title="Cambiar tamaño de la tarjeta" data-st-down="resize-card-box" data-a="${b.id}" data-b="item" data-c="${idx}" data-d="se"></span>
+                </div>`;
+            }
             return `
             <div class="st-selectable-card${selCls}" data-st-down="drag-card-box" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" title="Arrastra para mover • Clic para editar • Tiradores verdes para cambiar tamaño" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-top:3px solid ${blkAccent}; border-radius:${rad}; overflow:visible; text-align:left; ${mh} ${tf}">
                 ${it.image ? `<div class="studio-card-img-wrap" style="border-radius:${rad} ${rad} 0 0; overflow:hidden;"><img src="${escHtml(resolverMediaUrl(it.image))}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 145)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño de imagen sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>` : ''}

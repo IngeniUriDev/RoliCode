@@ -108,6 +108,7 @@ document.addEventListener('click', (e) => {
     else if (act === 'gal-filter') { e.stopPropagation(); filtrarGaleriaShowcaseVivo(a, b); }
     else if (act === 'gal-thumb') { e.stopPropagation(); intercambiarMiniaturaGaleriaVivo(a, Number(b), Number(c)); }
     else if (act === 'open-lightbox') { e.stopPropagation(); abrirLightboxGaleria(a, Number(b)); }
+    else if (act === 'toggle-flip-card') { e.stopPropagation(); el.closest('.st-flip-card')?.classList.toggle('is-flipped'); }
     else if (act === 'close-lightbox') cerrarLightboxGaleria();
     else if (act === 'close-lightbox-backdrop') { if (e.target.id === 'studio-lightbox-modal') cerrarLightboxGaleria(); }
     else if (act === 'nav-lightbox') { e.stopPropagation(); navegarLightboxGaleria(Number(a || 1)); }
@@ -490,7 +491,7 @@ document.addEventListener('change', (e) => {
     else if (act === 'blk-anim') actualizarAnimacionBloque(el.value);
     else if (act === 'img-layer') actualizarCapaImagen(el.value);
     else if (act === 'blk-field') { actualizarCampoBloque(a, el.value); if (a === 'galleryStyle' || a === 'lightboxLayout') renderInspector(); }
-    else if (act === 'blk-bool') { actualizarCampoBloque(a, el.checked); if (a === 'mobileMenu' || a === 'autoplay') renderInspector(); }
+    else if (act === 'blk-bool') { actualizarCampoBloque(a, el.checked); if (a === 'mobileMenu' || a === 'autoplay' || a === 'flipCards') renderInspector(); }
     else if (act === 'shape-field') actualizarFormaBloque(Number(a), b, el.value);
     else if (act === 'shape-bool') actualizarFormaBloque(Number(a), b, el.checked);
     else if (act === 'free-field') actualizarElementoLibre(Number(a), b, el.value);
