@@ -107,6 +107,10 @@ document.addEventListener('click', (e) => {
     else if (act === 'create-gallery-page') crearVentanaGaleria(a || 'collections');
     else if (act === 'gal-filter') { e.stopPropagation(); filtrarGaleriaShowcaseVivo(a, b); }
     else if (act === 'gal-thumb') { e.stopPropagation(); intercambiarMiniaturaGaleriaVivo(a, Number(b), Number(c)); }
+    else if (act === 'open-lightbox') { e.stopPropagation(); abrirLightboxGaleria(a, Number(b)); }
+    else if (act === 'close-lightbox') cerrarLightboxGaleria();
+    else if (act === 'close-lightbox-backdrop') { if (e.target.id === 'studio-lightbox-modal') cerrarLightboxGaleria(); }
+    else if (act === 'nav-lightbox') { e.stopPropagation(); navegarLightboxGaleria(Number(a || 1)); }
     else if (act === 'select-stack') seleccionarStack(a, el);
     else if (act === 'select-block') {
         if (e.target.closest('.studio-free-box, .studio-img-wrap, .studio-free-img, .st-handle, .st-selectable-card, .st-carousel-stage')) {
@@ -361,7 +365,13 @@ document.addEventListener('click', (e) => {
 
 // Atajos de teclado globales: Escape (cerrar modales/popover), Ctrl+Z (Deshacer) y Ctrl+Y / Ctrl+Shift+Z (Rehacer)
 document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' && estadoLightboxStudio) { e.preventDefault(); navegarLightboxGaleria(-1); return; }
+    if (e.key === 'ArrowRight' && estadoLightboxStudio) { e.preventDefault(); navegarLightboxGaleria(1); return; }
     if (e.key === 'Escape') {
+        if (estadoLightboxStudio) {
+            cerrarLightboxGaleria();
+            return;
+        }
         const pop = document.getElementById('studio-color-popover');
         if (pop && !pop.classList.contains('hidden')) {
             cerrarSelectorColorInterno();
@@ -419,7 +429,7 @@ document.addEventListener('input', (e) => {
 
     if (act === 'global') actualizarGlobal(a, el.value);
     else if (act === 'scroll-style') actualizarScrollEstilo();
-    else if (act === 'blk-field') { actualizarCampoBloque(a, el.value); if (a === 'galleryStyle') renderInspector(); }
+    else if (act === 'blk-field') { actualizarCampoBloque(a, el.value); if (a === 'galleryStyle' || a === 'lightboxLayout') renderInspector(); }
     else if (act === 'blk-num') actualizarEstiloNum(a, el.value, b || 'px');
     else if (act === 'item-field') actualizarItemBloque(Number(a), b, el.value);
     else if (act === 'box-field') actualizarBoxTexto(Number(a), b, el.value);
@@ -479,7 +489,7 @@ document.addEventListener('change', (e) => {
     else if (act === 'scroll-style') actualizarScrollEstilo();
     else if (act === 'blk-anim') actualizarAnimacionBloque(el.value);
     else if (act === 'img-layer') actualizarCapaImagen(el.value);
-    else if (act === 'blk-field') { actualizarCampoBloque(a, el.value); if (a === 'galleryStyle') renderInspector(); }
+    else if (act === 'blk-field') { actualizarCampoBloque(a, el.value); if (a === 'galleryStyle' || a === 'lightboxLayout') renderInspector(); }
     else if (act === 'blk-bool') { actualizarCampoBloque(a, el.checked); if (a === 'mobileMenu' || a === 'autoplay') renderInspector(); }
     else if (act === 'shape-field') actualizarFormaBloque(Number(a), b, el.value);
     else if (act === 'shape-bool') actualizarFormaBloque(Number(a), b, el.checked);

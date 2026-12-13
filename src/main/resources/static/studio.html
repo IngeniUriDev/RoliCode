@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>RoliCode Studio — Constructor Visual Privado</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-    <link rel="stylesheet" href="./studio.css?v=47">
+    <link rel="stylesheet" href="./studio.css?v=48">
 </head>
 
 <body>
@@ -658,13 +658,34 @@
         </div>
     </div>
 
+    <!-- LIGHTBOX VISOR DE IMAGEN AMPLIADA (GALERÍAS) -->
+    <div id="studio-lightbox-modal" class="st-lb-backdrop hidden" role="dialog" aria-modal="true" aria-label="Imagen ampliada" data-st-click="close-lightbox-backdrop">
+        <button type="button" class="st-lb-close" data-st-click="close-lightbox" aria-label="Cerrar">&times;</button>
+        <button type="button" class="st-lb-nav st-lb-prev" data-st-click="nav-lightbox" data-a="-1" aria-label="Anterior">&#8249;</button>
+        <div id="st-lb-dialog" class="st-lb-dialog is-bottom">
+            <div class="st-lb-img-wrap">
+                <img id="st-lb-img" src="" alt="Imagen ampliada">
+                <span id="st-lb-counter" class="st-lb-counter"></span>
+            </div>
+            <div id="st-lb-info" class="st-lb-info">
+                <span id="st-lb-cat" class="st-lb-cat"></span>
+                <div class="st-lb-head-row">
+                    <h3 id="st-lb-title"></h3>
+                    <strong id="st-lb-price" class="st-lb-price"></strong>
+                </div>
+                <p id="st-lb-desc" class="st-lb-desc"></p>
+            </div>
+        </div>
+        <button type="button" class="st-lb-nav st-lb-next" data-st-click="nav-lightbox" data-a="1" aria-label="Siguiente">&#8250;</button>
+    </div>
+
     <!-- Módulos de RoliCode Studio cargados en orden determinista (CSP estricto script-src 'self') -->
-    <script src="./studio/state.js?v=53"></script>
-    <script src="./studio/blocks-interaction.js?v=55"></script>
-    <script src="./studio/canvas-render.js?v=58"></script>
-    <script src="./studio/inspector.js?v=57"></script>
-    <script src="./studio/export-import.js?v=55"></script>
-    <script src="./studio/events.js?v=56"></script>
+    <script src="./studio/state.js?v=54"></script>
+    <script src="./studio/blocks-interaction.js?v=56"></script>
+    <script src="./studio/canvas-render.js?v=59"></script>
+    <script src="./studio/inspector.js?v=58"></script>
+    <script src="./studio/export-import.js?v=56"></script>
+    <script src="./studio/events.js?v=57"></script>
 </body>
 
 </html>

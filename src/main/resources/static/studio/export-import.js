@@ -100,6 +100,18 @@ footer { background: #090612; color: #94a3b8; text-align: center; font-size: 0.8
 .st-bento-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .st-bento-overlay { position: absolute; inset: auto 0 0 0; padding: 1.4rem 1rem 0.9rem; background: linear-gradient(to top, rgba(10,8,18,0.88), rgba(10,8,18,0.35) 60%, transparent); }
 @media (max-width: 768px) { .st-gal-bento { grid-template-columns: 1fr; } .st-bento-wide { grid-column: span 1; } }
+.st-lb-backdrop { position: fixed; inset: 0; z-index: 9999; background: rgba(8,6,16,0.88); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 1.5rem; }
+.st-lb-backdrop.is-open { display: flex; }
+.st-lb-close { position: fixed; top: 1rem; right: 1.25rem; width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.28); background: rgba(15,11,26,0.85); color: #fff; font-size: 1.55rem; cursor: pointer; }
+.st-lb-dialog { max-width: min(960px, 90vw); max-height: 88vh; border-radius: 16px; overflow: hidden; background: var(--card); border: 1px solid rgba(255,255,255,0.14); display: flex; flex-direction: column; }
+.st-lb-dialog.is-blank { background: transparent; border: none; }
+.st-lb-dialog.is-side { flex-direction: row; max-width: min(1040px, 92vw); }
+.st-lb-img-wrap { background: #0b0814; display: flex; align-items: center; justify-content: center; flex: 1 1 auto; }
+.st-lb-img-wrap img { display: block; max-width: 100%; max-height: 74vh; object-fit: contain; }
+.st-lb-dialog.is-blank .st-lb-img-wrap img { max-height: 86vh; border-radius: 12px; }
+.st-lb-info { padding: 1.1rem 1.3rem; color: var(--text); display: flex; flex-direction: column; gap: 0.45rem; overflow-y: auto; }
+.st-lb-dialog.is-side .st-lb-info { width: 320px; flex-shrink: 0; border-left: 1px solid rgba(150,186,0,0.2); justify-content: center; }
+@media (max-width: 768px) { .st-lb-dialog.is-side { flex-direction: column; } .st-lb-dialog.is-side .st-lb-info { width: 100%; border-left: none; } }
 .car-wrap { position: relative; border-radius: 12px; overflow: hidden; min-height: 320px; display: flex; align-items: flex-end; background: var(--card); margin: 0 auto; }
 @keyframes stCarSlideNext { from { opacity: 0.25; transform: translateX(46px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes stCarSlidePrev { from { opacity: 0.25; transform: translateX(-46px); } to { opacity: 1; transform: translateX(0); } }
@@ -290,29 +302,31 @@ function generarArchivosProyecto(stack) {
             }
             if (b.type === 'features') return `<section class="section ${anim}" style="position:relative;overflow:visible;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<div class="card" style="border-radius:${b.radius}px;${(i.offsetX || i.offsetY) ? `transform:translate(${Number(i.offsetX || 0)}px,${Number(i.offsetY || 0)}px);` : ''}${i.cardMinH ? `min-height:${Number(i.cardMinH)}px;` : ''}">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="card-pad"><h3>${escHtml(i.title)}</h3><p>${escHtml(i.desc)}</p></div></div>`).join('')}</div></div></section>`;
             if (b.type === 'catalog') return `<section id="catalogo" class="section ${anim}" style="position:relative;overflow:visible;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<div class="card" style="border-radius:${b.radius}px;${(i.offsetX || i.offsetY) ? `transform:translate(${Number(i.offsetX || 0)}px,${Number(i.offsetY || 0)}px);` : ''}${i.cardMinH ? `min-height:${Number(i.cardMinH)}px;` : ''}">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="card-pad"><h3>${escHtml(i.title)}</h3><p>${escHtml(i.desc)}</p><div class="price">$${Number(i.price).toFixed(2)} MXN</div><button class="btn" style="border-radius:${b.radius}px" onclick="agregarAlCarrito('${escHtml(i.title)}', ${Number(i.price)})">Agregar al carrito</button></div></div>`).join('')}</div></div></section>`;
-            if (b.type === 'gallery') return `<section class="section ${anim}" style="position:relative;overflow:visible;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<figure class="card" style="border-radius:${b.radius}px;${(i.offsetX || i.offsetY) ? `transform:translate(${Number(i.offsetX || 0)}px,${Number(i.offsetY || 0)}px);` : ''}${i.cardMinH ? `min-height:${Number(i.cardMinH)}px;` : ''}">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<figcaption class="card-pad"><strong>${escHtml(i.title)}</strong></figcaption></figure>`).join('')}</div></div></section>`;
+            if (b.type === 'gallery') return `<section class="section ${anim}" data-lb-layout="${escHtml(b.lightboxLayout || 'bottom')}" style="position:relative;overflow:visible;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(${b.cardSize}px,1fr))">${b.items.map(i => `<figure class="card" style="border-radius:${b.radius}px;${(i.offsetX || i.offsetY) ? `transform:translate(${Number(i.offsetX || 0)}px,${Number(i.offsetY || 0)}px);` : ''}${i.cardMinH ? `min-height:${Number(i.cardMinH)}px;` : ''}">${i.image ? `<img class="st-lb-trigger" style="cursor:zoom-in" src="${escHtml(i.image)}" alt="${escHtml(i.title)}" data-lb-title="${escHtml(i.title || '')}" data-lb-desc="${escHtml(i.lightboxInfo || '')}">` : ''}<figcaption class="card-pad"><strong>${escHtml(i.title)}</strong></figcaption></figure>`).join('')}</div></div></section>`;
             if (b.type === 'gallery-showcase') {
                 const est = b.galleryStyle || 'collections';
+                const lbLayout = b.lightboxLayout || 'bottom';
                 const its = Array.isArray(b.items) ? b.items : [];
                 const cats = [...new Set(its.map(x => String(x.category || '').trim()).filter(Boolean))];
                 const svgIcon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>';
                 const pills = cats.length ? `<div class="st-gal-filters"><button type="button" class="st-gal-pill is-active" data-gal-cat="all">Todos</button>${cats.map(c => `<button type="button" class="st-gal-pill" data-gal-cat="${escHtml(c)}">${escHtml(c)}</button>`).join('')}</div>` : '';
+                const lbAttrs = (i) => `class="st-gal-main-img st-lb-trigger" style="cursor:zoom-in" data-lb-title="${escHtml(i.title || '')}" data-lb-cat="${escHtml(i.category || '')}" data-lb-price="${escHtml(i.price || '')}" data-lb-desc="${escHtml(i.lightboxInfo ?? i.desc ?? '')}"`;
                 let cards = '';
                 let gCls = 'st-gal-grid';
                 if (est === 'collections') {
                     cards = its.map(i => {
                         const ths = (Array.isArray(i.thumbs) ? i.thumbs : []).slice(0, 3).map(t => t ? `<button type="button" class="st-gal-thumb-btn"><img src="${escHtml(t)}" alt="${escHtml(i.title)}"></button>` : '').join('');
-                        return `<article class="card st-gal-col-card" data-gal-item="${escHtml(i.category || '')}" style="border-radius:${b.radius}px;padding:0.9rem"><div class="st-gal-main-wrap" style="border-radius:${Math.max(4, b.radius - 4)}px">${i.image ? `<img class="st-gal-main-img" src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}</div><div class="st-gal-thumbs">${ths}</div><div class="st-gal-col-foot"><div><h3 style="margin:0;font-size:1rem">${escHtml(i.title)}</h3><span style="font-size:0.74rem;color:var(--muted)">${escHtml(i.category || '')}</span></div><span class="st-gal-count">${svgIcon} ${escHtml(i.count || '12')}</span></div></article>`;
+                        return `<article class="card st-gal-col-card" data-gal-item="${escHtml(i.category || '')}" style="border-radius:${b.radius}px;padding:0.9rem"><div class="st-gal-main-wrap" style="border-radius:${Math.max(4, b.radius - 4)}px">${i.image ? `<img ${lbAttrs(i)} src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}</div><div class="st-gal-thumbs">${ths}</div><div class="st-gal-col-foot"><div><h3 style="margin:0;font-size:1rem">${escHtml(i.title)}</h3><span style="font-size:0.74rem;color:var(--muted)">${escHtml(i.category || '')}</span></div><span class="st-gal-count">${svgIcon} ${escHtml(i.count || '12')}</span></div></article>`;
                     }).join('');
                 } else if (est === 'menu-grid') {
-                    cards = its.map(i => `<article class="card st-gal-menu-card" data-gal-item="${escHtml(i.category || '')}" style="border-radius:${b.radius}px;overflow:hidden"><div class="st-gal-menu-img">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}${i.category ? `<span class="st-gal-cat-tag">${escHtml(i.category)}</span>` : ''}</div><div class="card-pad"><div style="display:flex;justify-content:space-between;gap:0.5rem;margin-bottom:0.35rem"><h3 style="margin:0">${escHtml(i.title)}</h3>${i.price ? `<strong style="color:var(--accent)">${escHtml(i.price)}</strong>` : ''}</div><p style="margin:0;color:var(--muted);font-size:0.86rem">${escHtml(i.desc || '')}</p></div></article>`).join('');
+                    cards = its.map(i => `<article class="card st-gal-menu-card" data-gal-item="${escHtml(i.category || '')}" style="border-radius:${b.radius}px;overflow:hidden"><div class="st-gal-menu-img">${i.image ? `<img ${lbAttrs(i)} src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}${i.category ? `<span class="st-gal-cat-tag">${escHtml(i.category)}</span>` : ''}</div><div class="card-pad"><div style="display:flex;justify-content:space-between;gap:0.5rem;margin-bottom:0.35rem"><h3 style="margin:0">${escHtml(i.title)}</h3>${i.price ? `<strong style="color:var(--accent)">${escHtml(i.price)}</strong>` : ''}</div><p style="margin:0;color:var(--muted);font-size:0.86rem">${escHtml(i.desc || '')}</p></div></article>`).join('');
                 } else if (est === 'bento') {
                     gCls = 'st-gal-bento';
-                    cards = its.map((i, idx) => `<article class="st-bento-item${(idx % 4 === 0 || idx % 4 === 3) ? ' st-bento-wide' : ''}" data-gal-item="${escHtml(i.category || '')}" style="border-radius:${b.radius}px">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="st-bento-overlay">${i.category ? `<span class="st-gal-cat-tag" style="position:static">${escHtml(i.category)}</span>` : ''}<h3 style="margin:0.3rem 0 0.15rem;color:#fff">${escHtml(i.title)}</h3><p style="margin:0;color:rgba(255,255,255,0.85);font-size:0.82rem">${escHtml(i.desc || '')}</p></div></article>`).join('');
+                    cards = its.map((i, idx) => `<article class="st-bento-item${(idx % 4 === 0 || idx % 4 === 3) ? ' st-bento-wide' : ''}" data-gal-item="${escHtml(i.category || '')}" style="border-radius:${b.radius}px">${i.image ? `<img ${lbAttrs(i)} src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="st-bento-overlay">${i.category ? `<span class="st-gal-cat-tag" style="position:static">${escHtml(i.category)}</span>` : ''}<h3 style="margin:0.3rem 0 0.15rem;color:#fff">${escHtml(i.title)}</h3><p style="margin:0;color:rgba(255,255,255,0.85);font-size:0.82rem">${escHtml(i.desc || '')}</p></div></article>`).join('');
                 } else {
-                    cards = its.map(i => `<figure class="card" data-gal-item="${escHtml(i.category || '')}" style="border-radius:${b.radius}px;padding:0.7rem;margin:0"><div class="st-gal-main-wrap" style="border-radius:${Math.max(4, b.radius - 6)}px">${i.image ? `<img src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}</div><figcaption style="padding:0.7rem 0.25rem 0.2rem"><div style="display:flex;justify-content:space-between;align-items:center"><strong>${escHtml(i.title)}</strong><span style="font-size:0.72rem;color:var(--accent)">${escHtml(i.category || '')}</span></div><p style="margin:0.3rem 0 0;font-size:0.82rem;color:var(--muted)">${escHtml(i.desc || '')}</p></figcaption></figure>`).join('');
+                    cards = its.map(i => `<figure class="card" data-gal-item="${escHtml(i.category || '')}" style="border-radius:${b.radius}px;padding:0.7rem;margin:0"><div class="st-gal-main-wrap" style="border-radius:${Math.max(4, b.radius - 6)}px">${i.image ? `<img ${lbAttrs(i)} src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}</div><figcaption style="padding:0.7rem 0.25rem 0.2rem"><div style="display:flex;justify-content:space-between;align-items:center"><strong>${escHtml(i.title)}</strong><span style="font-size:0.72rem;color:var(--accent)">${escHtml(i.category || '')}</span></div><p style="margin:0.3rem 0 0;font-size:0.82rem;color:var(--muted)">${escHtml(i.desc || '')}</p></figcaption></figure>`).join('');
                 }
-                return `<section class="section ${anim}" data-mod="gallery-showcase" style="position:relative;overflow:visible;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="font-size:clamp(1.5rem,3.4vw,2.3rem);margin-bottom:0.45rem">${escHtml(b.heading || '')}</h2>${b.subtitle ? `<p style="color:var(--muted);max-width:660px;margin-bottom:1.1rem">${escHtml(b.subtitle)}</p>` : ''}${pills}<div class="${gCls}">${cards}</div></div></section>`;
+                return `<section class="section ${anim}" data-mod="gallery-showcase" data-lb-layout="${escHtml(lbLayout)}" style="position:relative;overflow:visible;padding:${pad};max-width:${b.maxWidth}px">${capaImg}<div style="position:relative;z-index:3"><h2 style="font-size:clamp(1.5rem,3.4vw,2.3rem);margin-bottom:0.45rem">${escHtml(b.heading || '')}</h2>${b.subtitle ? `<p style="color:var(--muted);max-width:660px;margin-bottom:1.1rem">${escHtml(b.subtitle)}</p>` : ''}${pills}<div class="${gCls}">${cards}</div></div></section>`;
             }
             if (b.type === 'restaurant-pos') {
                 return `<section class="section ${anim}" data-mod="restaurant-pos" data-config='${escHtml(JSON.stringify({ ivaPct: b.ivaPct, propinaPct: b.propinaPct, dishes: b.dishes }))}' style="padding:${pad};max-width:${b.maxWidth}px"><h2 style="text-align:center">${escHtml(b.heading)}</h2><div class="pos-root" style="margin-top:1.2rem"></div></section>`;
@@ -402,6 +416,12 @@ document.querySelectorAll('.site-nav[data-mobile-menu="1"]').forEach(nav => {
     const abierto = drawer.classList.toggle('is-open');
     btn.setAttribute('aria-expanded', abierto ? 'true' : 'false');
   });
+  drawer.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', () => {
+      drawer.classList.remove('is-open');
+      btn.setAttribute('aria-expanded', 'false');
+    });
+  });
 });
 
 // Galerías Interactivas con Filtros y Miniaturas Intercambiables
@@ -430,13 +450,47 @@ document.querySelectorAll('[data-mod="gallery-showcase"]').forEach(sec => {
       });
     });
   });
-  drawer.querySelectorAll('a').forEach(link => {
-    link.addEventListener('click', () => {
-      drawer.classList.remove('is-open');
-      btn.setAttribute('aria-expanded', 'false');
+});
+
+// Lightbox de Imagen Ampliada (Solo imagen / Debajo / Al costado)
+(function initExportLightbox() {
+  const triggers = document.querySelectorAll('.st-lb-trigger');
+  if (!triggers.length) return;
+  const bd = document.createElement('div');
+  bd.className = 'st-lb-backdrop';
+  bd.innerHTML = '<button type="button" class="st-lb-close" aria-label="Cerrar">&times;</button><div class="st-lb-dialog"><div class="st-lb-img-wrap"><img src="" alt=""></div><div class="st-lb-info"></div></div>';
+  document.body.appendChild(bd);
+  const dlg = bd.querySelector('.st-lb-dialog');
+  const img = bd.querySelector('img');
+  const info = bd.querySelector('.st-lb-info');
+  const cerrar = () => bd.classList.remove('is-open');
+  bd.querySelector('.st-lb-close').addEventListener('click', cerrar);
+  bd.addEventListener('click', (e) => { if (e.target === bd) cerrar(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar(); });
+  triggers.forEach(el => {
+    el.addEventListener('click', () => {
+      const sec = el.closest('[data-lb-layout]');
+      const layout = sec ? sec.dataset.lbLayout : 'bottom';
+      const t = el.dataset.lbTitle || '';
+      const c = el.dataset.lbCat || '';
+      const p = el.dataset.lbPrice || '';
+      const d = el.dataset.lbDesc || '';
+      const tieneInfo = layout !== 'none' && Boolean(t || c || p || d);
+      img.src = el.src;
+      img.alt = t || 'Imagen ampliada';
+      dlg.className = 'st-lb-dialog ' + (!tieneInfo ? 'is-blank' : (layout === 'side' ? 'is-side' : 'is-bottom'));
+      if (tieneInfo) {
+        info.style.display = '';
+        info.innerHTML = (c ? '<span class="st-gal-cat-tag" style="position:static;align-self:flex-start">' + c + '</span>' : '')
+          + '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:0.6rem"><h3 style="margin:0">' + t + '</h3>' + (p ? '<strong style="color:var(--accent)">' + p + '</strong>' : '') + '</div>'
+          + (d ? '<p style="margin:0;color:var(--muted);line-height:1.5;white-space:pre-line">' + d + '</p>' : '');
+      } else {
+        info.style.display = 'none';
+      }
+      bd.classList.add('is-open');
     });
   });
-});
+})();
 
 // Transiciones al hacer scroll (IntersectionObserver nativo)
 const srObserver = new IntersectionObserver((entries) => {

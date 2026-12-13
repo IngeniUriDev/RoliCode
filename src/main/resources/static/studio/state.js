@@ -481,6 +481,7 @@ function crearBloqueGaleriaPredefinida(estilo = 'collections') {
         id: nuevoId(),
         type: 'gallery-showcase',
         galleryStyle: estilo,
+        lightboxLayout: 'bottom',
         heading: titulos[estilo] || 'Galería de Colecciones',
         subtitle: subtitulos[estilo] || '',
         activeFilter: 'all',

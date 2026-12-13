@@ -742,7 +742,7 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
             return `
             <figure class="st-selectable-card${selCls}" data-st-down="drag-card-box" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" title="Arrastra para mover • Clic para editar • Tiradores verdes para cambiar tamaño" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; overflow:visible; margin:0; ${mh} ${tf}">
                 ${it.image
-                    ? `<div class="studio-card-img-wrap" style="border-radius:${rad} ${rad} 0 0; overflow:hidden;"><img src="${escHtml(resolverMediaUrl(it.image))}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 190)}px;"><span class="st-handle st-handle-se" title="Ajustar tamaño de imagen sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>`
+                    ? `<div class="studio-card-img-wrap" style="border-radius:${rad} ${rad} 0 0; overflow:hidden;"><img src="${escHtml(resolverMediaUrl(it.image))}" alt="${escHtml(it.title)}" style="height:${Number(it.imgH || 190)}px; cursor:zoom-in;" data-st-click="open-lightbox" data-a="${b.id}" data-b="${idx}" title="Clic para agrandar imagen"><span class="st-handle st-handle-se" title="Ajustar tamaño de imagen sin deformar" data-st-down="resize-card-img" data-a="${b.id}" data-b="${idx}"></span></div>`
                     : `<div style="height:190px; display:flex; align-items:center; justify-content:center; color:${blkMuted}; font-size:0.82rem;">Sube o pega una imagen (Ctrl+V)</div>`
                 }
                 <figcaption style="padding:0.65rem 0.85rem; font-size:0.85rem; color:${blkText}; font-weight:600;">${escHtml(it.title)}</figcaption>
@@ -804,7 +804,7 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
                     <article class="st-selectable-card st-gal-col-card${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; padding:0.9rem;">
                         <div class="st-gal-main-wrap" style="border-radius:calc(${rad} - 4px);">
                             ${mainSrc
-                                ? `<img src="${escHtml(mainSrc)}" alt="${escHtml(it.title)}">`
+                                ? `<img src="${escHtml(mainSrc)}" alt="${escHtml(it.title)}" data-st-click="open-lightbox" data-a="${b.id}" data-b="${idx}" title="Clic para agrandar imagen" style="cursor:zoom-in;">`
                                 : `<div style="height:100%; display:flex; align-items:center; justify-content:center; color:${blkMuted}; font-size:0.8rem;">Sube foto principal</div>`
                             }
                         </div>
@@ -825,7 +825,7 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
                 return `
                     <article class="st-selectable-card st-gal-menu-card${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; overflow:hidden;">
                         <div class="st-gal-menu-img">
-                            ${mainSrc ? `<img src="${escHtml(mainSrc)}" alt="${escHtml(it.title)}">` : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:${blkMuted};font-size:0.8rem;">Sin foto</div>`}
+                            ${mainSrc ? `<img src="${escHtml(mainSrc)}" alt="${escHtml(it.title)}" data-st-click="open-lightbox" data-a="${b.id}" data-b="${idx}" title="Clic para agrandar imagen" style="cursor:zoom-in;">` : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:${blkMuted};font-size:0.8rem;">Sin foto</div>`}
                             ${it.category ? `<span class="st-gal-cat-tag" style="background:${blkAccent}; color:#0f0a1a;">${escHtml(it.category)}</span>` : ''}
                         </div>
                         <div style="padding:0.95rem 1rem;">
@@ -846,7 +846,7 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
                 const wideCls = (visPos % 4 === 0 || visPos % 4 === 3) ? ' st-bento-wide' : '';
                 return `
                     <article class="st-selectable-card st-bento-item${wideCls}${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" style="border-radius:${rad}; border:1px solid ${cardBorder};">
-                        ${mainSrc ? `<img src="${escHtml(mainSrc)}" alt="${escHtml(it.title)}">` : `<div style="height:100%;display:flex;align-items:center;justify-content:center;background:${cardSurface};color:${blkMuted};">Sin foto</div>`}
+                        ${mainSrc ? `<img src="${escHtml(mainSrc)}" alt="${escHtml(it.title)}" data-st-click="open-lightbox" data-a="${b.id}" data-b="${idx}" title="Clic para agrandar imagen" style="cursor:zoom-in;">` : `<div style="height:100%;display:flex;align-items:center;justify-content:center;background:${cardSurface};color:${blkMuted};">Sin foto</div>`}
                         <div class="st-bento-overlay">
                             ${it.category ? `<span class="st-gal-cat-tag" style="position:static; background:${blkAccent}; color:#0f0a1a;">${escHtml(it.category)}</span>` : ''}
                             <h3 style="margin:0.3rem 0 0.15rem; font-size:1.08rem; color:#ffffff;">${escHtml(it.title)}</h3>
@@ -861,7 +861,7 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
                 return `
                     <figure class="st-selectable-card st-gal-polaroid${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; padding:0.7rem; margin:0;">
                         <div class="st-gal-main-wrap" style="border-radius:calc(${rad} - 6px);">
-                            ${mainSrc ? `<img src="${escHtml(mainSrc)}" alt="${escHtml(it.title)}">` : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:${blkMuted};font-size:0.8rem;">Sin foto</div>`}
+                            ${mainSrc ? `<img src="${escHtml(mainSrc)}" alt="${escHtml(it.title)}" data-st-click="open-lightbox" data-a="${b.id}" data-b="${idx}" title="Clic para agrandar imagen" style="cursor:zoom-in;">` : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:${blkMuted};font-size:0.8rem;">Sin foto</div>`}
                         </div>
                         <figcaption style="padding:0.7rem 0.25rem 0.2rem;">
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem;">

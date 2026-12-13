@@ -1408,7 +1408,7 @@ function renderInspector() {
             deleteLabel: 'Quitar',
             bodyHtml: `
                 <div class="field-group"><label>Título</label><input type="text" value="${escHtml(it.title)}" data-st-input="item-field" data-a="${i}" data-b="title"></div>
-                ${!esGal ? `<div class="field-group"><label>Descripción</label><input type="text" value="${escHtml(it.desc || '')}" data-st-input="item-field" data-a="${i}" data-b="desc"></div>` : ''}
+                ${!esGal ? `<div class="field-group"><label>Descripción</label><input type="text" value="${escHtml(it.desc || '')}" data-st-input="item-field" data-a="${i}" data-b="desc"></div>` : `<div class="field-group"><label>Información al ampliar (opcional)</label><textarea rows="2" placeholder="Déjalo vacío si solo quieres mostrar la imagen..." data-st-input="item-field" data-a="${i}" data-b="lightboxInfo">${escHtml(it.lightboxInfo || '')}</textarea></div>`}
                 ${esCat ? `<div class="field-group"><label>Precio ($ MXN)</label><input type="number" step="0.01" value="${Number(it.price || 0)}" data-st-input="item-field" data-a="${i}" data-b="price"></div>` : ''}
                 <div class="field-group">
                     <label>Imagen (galería o Ctrl+V)</label>
@@ -1429,11 +1429,13 @@ function renderInspector() {
         })).join('');
         contenidoHtml = `
             <div class="field-group"><label>Título de Sección</label><input type="text" value="${escHtml(b.heading)}" data-st-input="blk-field" data-a="heading"></div>
+            ${esGal ? `<div class="field-group"><label>Al hacer clic en la imagen (Ampliar)</label><select data-st-change="blk-field" data-a="lightboxLayout"><option value="none" ${(b.lightboxLayout || 'bottom') === 'none' ? 'selected' : ''}>Solo imagen (sin texto / en blanco)</option><option value="bottom" ${(b.lightboxLayout || 'bottom') === 'bottom' ? 'selected' : ''}>Información debajo de la imagen</option><option value="side" ${b.lightboxLayout === 'side' ? 'selected' : ''}>Información a un costado</option></select></div>` : ''}
             ${itemsHtml}
             <button type="button" class="st-btn st-btn-outline" style="width:100%; justify-content:center;" data-st-click="add-item">+ Agregar ${esCat ? 'Producto' : esGal ? 'Foto' : 'Tarjeta'}</button>
         `;
     } else if (b.type === 'gallery-showcase') {
         const est = b.galleryStyle || 'collections';
+        const lbLayout = b.lightboxLayout || 'bottom';
         const itemsHtml = (b.items || []).map((it, i) => {
             const thumbs = Array.isArray(it.thumbs) ? it.thumbs : ['', '', ''];
             const thumbsEditor = est === 'collections' ? `
@@ -1469,6 +1471,7 @@ function renderInspector() {
                         }
                     </div>
                     ${est !== 'collections' ? `<div class="field-group"><label>Descripción breve</label><input type="text" value="${escHtml(it.desc || '')}" data-st-input="item-field" data-a="${i}" data-b="desc"></div>` : ''}
+                    ${lbLayout !== 'none' ? `<div class="field-group"><label>Información al ampliar (opcional)</label><textarea rows="2" placeholder="Ingredientes, detalles o déjalo en blanco..." data-st-input="item-field" data-a="${i}" data-b="lightboxInfo">${escHtml(it.lightboxInfo ?? '')}</textarea></div>` : ''}
                     <div class="field-group">
                         <label>Foto Principal</label>
                         <div class="img-upload-box">
@@ -1495,6 +1498,14 @@ function renderInspector() {
                     <option value="menu-grid" ${est === 'menu-grid' ? 'selected' : ''}>Menú / Carta Visual (con precio y categoría)</option>
                     <option value="bento" ${est === 'bento' ? 'selected' : ''}>Mosaico Bento Editorial</option>
                     <option value="polaroid" ${est === 'polaroid' ? 'selected' : ''}>Tarjetas Fotográficas</option>
+                </select>
+            </div>
+            <div class="field-group">
+                <label>Al hacer clic en la imagen (Ampliar)</label>
+                <select data-st-change="blk-field" data-a="lightboxLayout">
+                    <option value="none" ${lbLayout === 'none' ? 'selected' : ''}>Solo imagen (sin texto / en blanco)</option>
+                    <option value="bottom" ${lbLayout === 'bottom' ? 'selected' : ''}>Información debajo de la imagen</option>
+                    <option value="side" ${lbLayout === 'side' ? 'selected' : ''}>Información a un costado</option>
                 </select>
             </div>
             <div class="field-group"><label>Título de Sección</label><input type="text" value="${escHtml(b.heading || '')}" data-st-input="blk-field" data-a="heading"></div>

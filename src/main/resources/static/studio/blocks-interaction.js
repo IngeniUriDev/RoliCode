@@ -1522,3 +1522,75 @@ async function subirMiniaturaGaleria(itemIdx, thumbIdx, inputEl) {
     }
 }
 
+let estadoLightboxStudio = null; // { blockId, items: [...], pos: 0, layout: 'none'|'bottom'|'side' }
+
+function abrirLightboxGaleria(blockId, itemIdx) {
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b || !Array.isArray(b.items) || !b.items[itemIdx]) return;
+    const layout = b.lightboxLayout || 'bottom';
+    const items = b.items.map((it, i) => ({ it, i })).filter(x => x.it.image);
+    if (!items.length) return;
+    let pos = items.findIndex(x => x.i === itemIdx);
+    if (pos < 0) pos = 0;
+    estadoLightboxStudio = { blockId, items, pos, layout };
+    renderLightboxStudio();
+}
+
+function renderLightboxStudio() {
+    const modal = document.getElementById('studio-lightbox-modal');
+    if (!modal || !estadoLightboxStudio) return;
+    const { items, pos, layout } = estadoLightboxStudio;
+    const cur = items[pos]?.it;
+    if (!cur) return;
+
+    const dialog = document.getElementById('st-lb-dialog');
+    const imgEl = document.getElementById('st-lb-img');
+    const infoEl = document.getElementById('st-lb-info');
+    const catEl = document.getElementById('st-lb-cat');
+    const titEl = document.getElementById('st-lb-title');
+    const priceEl = document.getElementById('st-lb-price');
+    const descEl = document.getElementById('st-lb-desc');
+    const counterEl = document.getElementById('st-lb-counter');
+
+    const textoExtra = String(cur.lightboxInfo ?? cur.desc ?? '').trim();
+    const tieneInfo = layout !== 'none' && Boolean(cur.title || textoExtra || cur.price || cur.category);
+
+    dialog.classList.remove('is-blank', 'is-bottom', 'is-side');
+    dialog.classList.add(!tieneInfo ? 'is-blank' : (layout === 'side' ? 'is-side' : 'is-bottom'));
+
+    imgEl.src = resolverMediaUrl(cur.image);
+    imgEl.alt = cur.title || 'Imagen ampliada';
+
+    if (tieneInfo) {
+        infoEl.classList.remove('hidden');
+        catEl.textContent = cur.category || '';
+        catEl.classList.toggle('hidden', !cur.category);
+        titEl.textContent = cur.title || '';
+        titEl.classList.toggle('hidden', !cur.title);
+        priceEl.textContent = cur.price || '';
+        priceEl.classList.toggle('hidden', !cur.price);
+        descEl.textContent = textoExtra;
+        descEl.classList.toggle('hidden', !textoExtra);
+    } else {
+        infoEl.classList.add('hidden');
+    }
+
+    if (counterEl) {
+        counterEl.textContent = items.length > 1 ? `${pos + 1} / ${items.length}` : '';
+    }
+    modal.querySelectorAll('.st-lb-nav').forEach(btn => btn.classList.toggle('hidden', items.length <= 1));
+    modal.classList.remove('hidden');
+}
+
+function navegarLightboxGaleria(delta) {
+    if (!estadoLightboxStudio || !estadoLightboxStudio.items.length) return;
+    const n = estadoLightboxStudio.items.length;
+    estadoLightboxStudio.pos = (estadoLightboxStudio.pos + delta + n) % n;
+    renderLightboxStudio();
+}
+
+function cerrarLightboxGaleria() {
+    estadoLightboxStudio = null;
+    document.getElementById('studio-lightbox-modal')?.classList.add('hidden');
+}
+
