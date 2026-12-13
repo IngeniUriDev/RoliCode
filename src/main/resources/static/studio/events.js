@@ -71,6 +71,14 @@ document.addEventListener('click', (e) => {
         el.classList.toggle('active', !oculto);
         try { localStorage.setItem('rolicode_studio_' + cls, oculto ? '1' : '0'); } catch (_) {}
     }
+    else if (act === 'toggle-preview-full') {
+        const activo = document.body.classList.toggle('studio-full-preview');
+        document.getElementById('btn-exit-full-preview')?.classList.toggle('hidden', !activo);
+        if (activo) {
+            objetoSeleccionado = null;
+            document.querySelectorAll('.st-obj-selected').forEach(x => x.classList.remove('st-obj-selected'));
+        }
+    }
     else if (act === 'theme-studio') alternarTemaStudio();
     else if (act === 'open-export') abrirModalExportar();
     else if (act === 'close-export') cerrarModalExportar();
@@ -361,6 +369,11 @@ document.addEventListener('keydown', (e) => {
         const mImp = document.getElementById('modal-importar');
         if (mImp && !mImp.classList.contains('hidden')) {
             cerrarModalImportar();
+            return;
+        }
+        if (document.body.classList.contains('studio-full-preview')) {
+            document.body.classList.remove('studio-full-preview');
+            document.getElementById('btn-exit-full-preview')?.classList.add('hidden');
             return;
         }
         const mMed = document.getElementById('modal-media');

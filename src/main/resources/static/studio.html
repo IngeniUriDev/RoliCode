@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>RoliCode Studio — Constructor Visual Privado</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-    <link rel="stylesheet" href="./studio.css?v=42">
+    <link rel="stylesheet" href="./studio.css?v=43">
 </head>
 
 <body>
@@ -48,6 +48,7 @@
                 <button type="button" class="vp-btn" data-st-click="viewport" data-a="tablet">Tablet</button>
                 <button type="button" class="vp-btn" data-st-click="viewport" data-a="mobile">Móvil</button>
                 <button type="button" id="btn-toggle-right" class="vp-btn active" data-st-click="toggle-panel" data-a="right" title="Mostrar u ocultar panel derecho (propiedades)">◨</button>
+                <button type="button" id="btn-full-preview" class="vp-btn" data-st-click="toggle-preview-full" title="Ver el sitio a pantalla completa sin barras del editor (Esc para salir)">Vista Previa</button>
             </div>
 
             <div class="topbar-actions">
@@ -215,6 +216,7 @@
 
             <!-- PANEL CENTRAL: LIENZO DE VISTA PREVIA + INSPECTOR DE CÓDIGO EN VIVO -->
             <main class="studio-canvas-area">
+                <button type="button" id="btn-exit-full-preview" class="exit-full-preview-btn hidden" data-st-click="toggle-preview-full" title="Salir de Vista Previa (Escape)">✕ Salir de Vista Previa (Esc)</button>
                 <div id="vp-mode-banner" class="vp-mode-banner hidden" role="status">
                     <span id="vp-mode-banner-text">Editando vista Móvil — tus cambios de tamaño y posición no afectan Escritorio.</span>
                     <button type="button" class="st-btn st-btn-outline" style="padding:0.2rem 0.55rem; font-size:0.71rem;" data-st-click="reset-vp-block">Restaurar bloque desde Escritorio</button>
@@ -603,7 +605,7 @@
     <script src="./studio/canvas-render.js?v=55"></script>
     <script src="./studio/inspector.js?v=53"></script>
     <script src="./studio/export-import.js?v=53"></script>
-    <script src="./studio/events.js?v=51"></script>
+    <script src="./studio/events.js?v=52"></script>
 </body>
 
 </html>

@@ -488,6 +488,62 @@ body.light-mode .st-btn-danger:hover {
     pointer-events: none;
 }
 
+/* Modo Vista Previa a Pantalla Completa (sin barras, tiradores ni marcos de edición) */
+body.studio-full-preview .studio-topbar,
+body.studio-full-preview .studio-sidebar,
+body.studio-full-preview .studio-inspector,
+body.studio-full-preview .vp-mode-banner,
+body.studio-full-preview .code-inspector-panel,
+body.studio-full-preview .block-toolbar,
+body.studio-full-preview .resize-handle,
+body.studio-full-preview .st-handle {
+    display: none !important;
+}
+body.studio-full-preview .studio-workspace {
+    grid-template-columns: 1fr !important;
+    height: 100vh !important;
+}
+body.studio-full-preview .studio-canvas-area {
+    padding: 0 !important;
+    border: none !important;
+}
+body.studio-full-preview .preview-frame {
+    max-width: 100% !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+body.studio-full-preview .canvas-block,
+body.studio-full-preview .canvas-block.selected,
+body.studio-full-preview .st-obj-selected,
+body.studio-full-preview .st-selectable-card:hover {
+    outline: none !important;
+    box-shadow: none !important;
+    cursor: default !important;
+}
+body.studio-full-preview .canvas-block.is-vp-hidden {
+    display: none !important;
+}
+.exit-full-preview-btn {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    z-index: 9999;
+    padding: 0.55rem 0.95rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--st-lime);
+    background: rgba(19, 14, 32, 0.92);
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+.exit-full-preview-btn:hover {
+    background: var(--st-lime);
+    color: #130e20;
+}
+
 .studio-sidebar {
     background: var(--st-panel);
     border-right: 1px solid var(--st-border);
