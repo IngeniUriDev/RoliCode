@@ -1504,22 +1504,18 @@ function intercambiarMiniaturaGaleriaVivo(blockId, itemIdx, thumbIdx) {
     if (bloqueSeleccionadoId === blockId) renderInspector();
 }
 
-async function subirMiniaturaGaleria(itemIdx, thumbIdx, inputEl) {
+function subirMiniaturaGaleria(itemIdx, thumbIdx, inputEl) {
     const file = inputEl?.files?.[0];
     const b = obtenerBloqueActual();
     if (!file || !b || !b.items?.[itemIdx]) return;
-    try {
-        const dataUrl = await comprimirImagenArchivo(file, 960, 0.84, true);
-        const ref = registrarMediaProyecto(dataUrl, file.name || `thumb-${itemIdx}-${thumbIdx}`);
+    comprimirImagenADataUrl(file, (dataUrl) => {
+        const ref = registrarMediaProyecto(dataUrl, file.name || `thumb-${itemIdx}-${thumbIdx}.webp`);
         if (!Array.isArray(b.items[itemIdx].thumbs)) b.items[itemIdx].thumbs = ['', '', ''];
         b.items[itemIdx].thumbs[thumbIdx] = ref;
         renderCanvas();
         renderInspector();
-    } catch (e) {
-        alert(e.message || 'No se pudo cargar la miniatura.');
-    } finally {
         if (inputEl) inputEl.value = '';
-    }
+    });
 }
 
 let estadoLightboxStudio = null; // { blockId, items: [...], pos: 0, layout: 'none'|'bottom'|'side' }
