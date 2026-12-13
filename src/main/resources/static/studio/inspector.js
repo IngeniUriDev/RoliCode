@@ -512,15 +512,15 @@ function renderPestanaFormas(b) {
                 <div class="field-group" style="margin-bottom:0.45rem;">
                     <label>Ancho — Eje X (${sh.w}px)</label>
                     <div class="range-row">
-                        <input type="range" min="12" max="1200" step="2" value="${sh.w}" data-st-input="shape-field" data-a="${i}" data-b="w">
-                        <input type="number" min="12" max="1200" value="${sh.w}" data-st-input="shape-field" data-a="${i}" data-b="w" style="width:66px;padding:0.25rem 0.35rem;font-size:0.75rem;">
+                        <input type="range" min="12" max="2400" step="2" value="${sh.w}" data-st-input="shape-field" data-a="${i}" data-b="w">
+                        <input type="number" min="12" max="2400" value="${sh.w}" data-st-input="shape-field" data-a="${i}" data-b="w" style="width:66px;padding:0.25rem 0.35rem;font-size:0.75rem;">
                     </div>
                 </div>
                 <div class="field-group" style="margin-bottom:0.5rem;">
                     <label>Alto — Eje Y (${sh.h}px)</label>
                     <div class="range-row">
-                        <input type="range" min="4" max="1200" step="2" value="${sh.h}" data-st-input="shape-field" data-a="${i}" data-b="h">
-                        <input type="number" min="4" max="1200" value="${sh.h}" data-st-input="shape-field" data-a="${i}" data-b="h" style="width:66px;padding:0.25rem 0.35rem;font-size:0.75rem;">
+                        <input type="range" min="4" max="2400" step="2" value="${sh.h}" data-st-input="shape-field" data-a="${i}" data-b="h">
+                        <input type="number" min="4" max="2400" value="${sh.h}" data-st-input="shape-field" data-a="${i}" data-b="h" style="width:66px;padding:0.25rem 0.35rem;font-size:0.75rem;">
                     </div>
                 </div>
                 <div class="field-group" style="margin-bottom:0.5rem;">
@@ -579,8 +579,9 @@ function renderPestanaFormas(b) {
                 <div class="field-group" style="margin-bottom:0.35rem;">
                     <label>Capa</label>
                     <select data-st-change="shape-field" data-a="${i}" data-b="layer">
-                        <option value="behind" ${sh.layer !== 'front' ? 'selected' : ''}>Detrás del contenido</option>
+                        <option value="behind" ${sh.layer !== 'front' && sh.layer !== 'background' ? 'selected' : ''}>Detrás del contenido</option>
                         <option value="front" ${sh.layer === 'front' ? 'selected' : ''}>Al frente</option>
+                        <option value="background" ${sh.layer === 'background' ? 'selected' : ''}>Fondo completo (cubre 100% del bloque)</option>
                     </select>
                 </div>`;
         } else if (subtab === 'imagen') {
@@ -610,6 +611,14 @@ function renderPestanaFormas(b) {
                         <select data-st-change="shape-field" data-a="${i}" data-b="imageFit">
                             <option value="contain" ${sh.imageFit === 'contain' ? 'selected' : ''}>Completa sin recortar (contain — ideal SVG)</option>
                             <option value="cover" ${sh.imageFit !== 'contain' ? 'selected' : ''}>Rellenar forma (cover)</option>
+                        </select>
+                    </div>
+                    <div class="field-group" style="margin-bottom:0.35rem;">
+                        <label>Capa / Ubicación</label>
+                        <select data-st-change="shape-field" data-a="${i}" data-b="layer">
+                            <option value="front" ${sh.layer === 'front' ? 'selected' : ''}>Al frente (flotante)</option>
+                            <option value="behind" ${sh.layer !== 'front' && sh.layer !== 'background' ? 'selected' : ''}>Detrás del texto (flotante)</option>
+                            <option value="background" ${sh.layer === 'background' ? 'selected' : ''}>Fondo completo (cubre 100% del bloque)</option>
                         </select>
                     </div>
                     <div class="field-group" style="margin-bottom:0;">

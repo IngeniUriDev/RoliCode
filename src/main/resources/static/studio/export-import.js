@@ -186,11 +186,11 @@ function generarArchivosProyecto(stack) {
             const pad = `${b.paddingY}px 1.5rem`;
             const capaImg = renderCapaImagenBloque(b, false);
             const esImgFondo = b.imgLayer === 'background';
-            const capaImgBg = esImgFondo ? capaImg : '';
+            const capaImgBg = (esImgFondo ? capaImg : '') + renderFormasBloque(b, false, 'bg');
             const capaImgFloat = esImgFondo ? '' : capaImg;
             const minHExp = estiloMinHeightBloque(b);
             if (b.type === 'blank') {
-                const capaFormasExp = renderFormasBloque(b, false);
+                const capaFormasExp = renderFormasBloque(b, false, 'stage');
                 const inner = (b.elements || []).map((el, idx) => {
                     const rElAttr = ` data-r-id="el-${escHtml(b.id)}-${idx}"`;
                     const elRotExp = Number(el.rotate || 0);
@@ -250,7 +250,7 @@ function generarArchivosProyecto(stack) {
             }
             if (b.type === 'hero') {
                 const heroInnerExp = renderContenidoBoton(b.ctaText, b.btnIcon, b.btnIconPos || 'left', Math.max(15, Number(b.btnSize || 15)));
-                const capaFormasExp = renderFormasBloque(b, false);
+                const capaFormasExp = renderFormasBloque(b, false, 'stage');
                 const tSz = Number(b.titleSize || 34);
                 const sSz = Number(b.subtitleSize || 16);
                 const al = b.textAlign || 'center';
@@ -301,7 +301,7 @@ function generarArchivosProyecto(stack) {
             }
             if (b.type === 'cta') {
                 const ctaInnerExp = renderContenidoBoton(b.buttonText, b.btnIcon, b.btnIconPos || 'left', Math.max(15, Number(b.btnSize || 15)));
-                const capaFormasExp = renderFormasBloque(b, false);
+                const capaFormasExp = renderFormasBloque(b, false, 'stage');
                 const tSz = Number(b.titleSize || 25);
                 const sSz = Number(b.subtitleSize || 15);
                 const al = b.textAlign || 'center';

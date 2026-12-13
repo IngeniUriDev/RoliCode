@@ -914,12 +914,12 @@ function iniciarResizeFormaBloque(evento, blockId, shapeIdx, modo) {
         const dx = ev.clientX - startX;
         const dy = ev.clientY - startY;
         if (modo === 'e' || modo === 'se') {
-            const nw = Math.max(12, Math.min(1200, Math.round(startW + dx)));
+            const nw = Math.max(12, Math.min(2400, Math.round(startW + dx)));
             escribirPropVp(sh, 'w', nw);
             domEl.style.width = `${nw}px`;
         }
         if (modo === 's' || modo === 'se') {
-            const nh = Math.max(4, Math.min(1200, Math.round(startH + dy)));
+            const nh = Math.max(4, Math.min(2400, Math.round(startH + dy)));
             escribirPropVp(sh, 'h', nh);
             domEl.style.height = `${nh}px`;
         }

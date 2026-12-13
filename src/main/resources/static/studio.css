@@ -2740,9 +2740,6 @@ body.light-mode .live-copy-btn.is-copied {
     margin: 0 auto;
     box-sizing: border-box;
 }
-.st-fluid-stage > .studio-free-box {
-    max-width: 100%;
-}
 .preview-frame.vp-mobile .st-agenda-grid,
 .preview-frame.vp-tablet .st-agenda-grid {
     grid-template-columns: 1fr;

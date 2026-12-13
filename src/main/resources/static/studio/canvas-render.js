@@ -328,12 +328,15 @@ function construirEstilos3DyLuzForma(sh) {
     };
 }
 
-function renderFormasBloque(b, esPreview = true) {
+function renderFormasBloque(b, esPreview = true, filtroCapa = 'all') {
     const shapes = Array.isArray(b.shapes) ? b.shapes : [];
     if (!shapes.length) return '';
     return shapes.map((shOrig, idx) => {
         const sh = esPreview ? resolverObjetoParaVista(shOrig) : shOrig;
         if (esPreview && sh.hiddenOnVp) return '';
+        const esFondo = sh.layer === 'background';
+        if (filtroCapa === 'bg' && !esFondo) return '';
+        if (filtroCapa === 'stage' && esFondo) return '';
         const op = (Number(sh.opacity ?? 100) / 100).toFixed(2);
         const z = sh.layer === 'front' ? 7 : 1;
         const rot = Number(sh.rotate || 0);
@@ -430,7 +433,11 @@ function renderFormasBloque(b, esPreview = true) {
         const srSh = atributosScrollReveal(sh.reveal, sh.delay);
         const surfaceStyle = `position:relative; width:100%; height:100%; transform:translateZ(0.5px); background:${bgFill}; ${borderCss} ${extra} ${fx.matBackdrop} display:flex; align-items:center; justify-content:${justify}; padding:${sh.shape === 'image' ? '0' : '10px'}; box-sizing:border-box; overflow:hidden;`;
 
-        return `<div${dragAttr} style="position:absolute; left:${sh.x}%; top:${sh.y}%; width:${sh.w}px; max-width:100%; height:${sh.h}px; transform:${baseTf}; opacity:${op}; z-index:${z}; overflow:visible;"><div class="st-shape-persp-wrap${idle2dCls}${srSh.cls ? ' ' + srSh.cls : ''}"${srSh.attrs} style="width:100%; height:100%; perspective:${fx.persp}px; --st-idle-dur:${idleDur}s; ${srSh.style}"><div class="st-shape-3d-stage${idle3dCls}" style="position:relative; width:100%; height:100%; transform-style:preserve-3d; transform:${stageTransform}; transition:transform 0.14s ease-out; --st-idle-dur:${idleDur}s; --st-rx:${fx.rx}deg; --st-ry:${fx.ry}deg;">${groundShadowHtml}${extrudeLayersHtml}<div class="st-shape-surface" style="${surfaceStyle}">${imgBgHtml}${lightLayerHtml}${textoHtml}</div></div></div>${handles}</div>`;
+        if (esFondo) {
+            return `<div${dragAttr} style="position:absolute; inset:0; width:100%; height:100%; opacity:${op}; z-index:0; overflow:hidden;"><div class="st-shape-persp-wrap${idle2dCls}${srSh.cls ? ' ' + srSh.cls : ''}"${srSh.attrs} style="width:100%; height:100%; ${srSh.style}"><div class="st-shape-surface" style="position:relative; width:100%; height:100%; background:${bgFill}; display:flex; align-items:center; justify-content:${justify}; overflow:hidden;">${imgBgHtml}${lightLayerHtml}${textoHtml}</div></div></div>`;
+        }
+
+        return `<div${dragAttr} style="position:absolute; left:${sh.x}%; top:${sh.y}%; width:${sh.w}px; height:${sh.h}px; transform:${baseTf}; opacity:${op}; z-index:${z}; overflow:visible;"><div class="st-shape-persp-wrap${idle2dCls}${srSh.cls ? ' ' + srSh.cls : ''}"${srSh.attrs} style="width:100%; height:100%; perspective:${fx.persp}px; --st-idle-dur:${idleDur}s; ${srSh.style}"><div class="st-shape-3d-stage${idle3dCls}" style="position:relative; width:100%; height:100%; transform-style:preserve-3d; transform:${stageTransform}; transition:transform 0.14s ease-out; --st-idle-dur:${idleDur}s; --st-rx:${fx.rx}deg; --st-ry:${fx.ry}deg;">${groundShadowHtml}${extrudeLayersHtml}<div class="st-shape-surface" style="${surfaceStyle}">${imgBgHtml}${lightLayerHtml}${textoHtml}</div></div></div>${handles}</div>`;
     }).join('');
 }
 
@@ -445,9 +452,9 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
     const csize = `${b.cardSize}px`;
     const capaImg = renderCapaImagenBloque(b, true);
     const esImgFondo = b.imgLayer === 'background';
-    const capaImgBg = esImgFondo ? capaImg : '';
+    const capaImgBg = (esImgFondo ? capaImg : '') + renderFormasBloque(b, true, 'bg');
     const capaImgFloat = esImgFondo ? '' : capaImg;
-    const capaFormas = renderFormasBloque(b, true);
+    const capaFormas = renderFormasBloque(b, true, 'stage');
 
     const esClaro = previewSiteTheme === 'light';
     const baseBg = esClaro ? (proyecto.lightBg || '#f5f3fa') : bg;
