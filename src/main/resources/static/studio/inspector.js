@@ -516,13 +516,26 @@ function eliminarFormaBloque(idx) {
 function renderPestanaFormas(b) {
     const shapes = Array.isArray(b.shapes) ? b.shapes : [];
     const subtab = pestanaForma || 'aspecto';
-    const lista = shapes.map((sh, i) => {
+    const lista = shapes.map((shOrig, i) => {
+        const sh = resolverObjetoParaVista(shOrig);
         const foc = esObjetoSeleccionado(b.id, 'shape', i) ? ' is-focused-obj' : '';
         const fillType = sh.fillType || (sh.image ? 'image' : 'solid');
+        const posControlsHtml = `
+                <div class="color-grid-2" style="margin-bottom:0.45rem;">
+                    <div class="field-group" style="margin:0;">
+                        <label>Posición X (${Number(sh.x ?? 50)}%)</label>
+                        <input type="range" min="-60" max="240" value="${Number(sh.x ?? 50)}" data-st-input="shape-field" data-a="${i}" data-b="x">
+                    </div>
+                    <div class="field-group" style="margin:0;">
+                        <label>Posición Y (${Number(sh.y ?? 50)}%)</label>
+                        <input type="range" min="-60" max="240" value="${Number(sh.y ?? 50)}" data-st-input="shape-field" data-a="${i}" data-b="y">
+                    </div>
+                </div>`;
         let tabBody = '';
 
         if (subtab === 'aspecto') {
             tabBody = `
+                ${posControlsHtml}
                 <div class="field-group" style="margin-bottom:0.45rem;">
                     <label>Ancho — Eje X (${sh.w}px)</label>
                     <div class="range-row">
@@ -640,6 +653,7 @@ function renderPestanaFormas(b) {
                         <input type="range" min="0" max="80" step="5" value="${Number(sh.imageOverlay ?? 0)}" data-st-input="shape-field" data-a="${i}" data-b="imageOverlay">
                     </div>
                 </div>
+                ${posControlsHtml}
                 ${srImgHtml}
                 <button type="button" class="st-btn st-btn-outline" style="width:100%;justify-content:center;padding:0.32rem;font-size:0.74rem;" data-st-click="test-scroll-reveal">Probar Animación de Entrada</button>`;
         } else if (subtab === 'texto') {

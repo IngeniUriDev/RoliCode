@@ -103,6 +103,7 @@ document.addEventListener('click', (e) => {
     else if (act === 'load-tpl') cargarPlantilla(a, el);
     else if (act === 'add-block') agregarBloque(a);
     else if (act === 'preview-theme') cambiarTemaPreviewSitio(a);
+    else if (act === 'apply-theme-palette') aplicarPaletaSugerida(a);
     else if (act === 'select-stack') seleccionarStack(a, el);
     else if (act === 'select-block') {
         if (e.target.closest('.studio-free-box, .studio-img-wrap, .studio-free-img, .st-handle, .st-selectable-card, .st-carousel-stage')) {

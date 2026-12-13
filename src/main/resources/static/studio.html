@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>RoliCode Studio — Constructor Visual Privado</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-    <link rel="stylesheet" href="./studio.css?v=45">
+    <link rel="stylesheet" href="./studio.css?v=46">
 </head>
 
 <body>
@@ -265,22 +265,71 @@
                             <label for="proj-name">Nombre del Sitio / Negocio</label>
                             <input type="text" id="proj-name" data-st-input="global" data-a="siteName">
                         </div>
-                        <div class="field-group">
-                            <label>Paleta de Colores (Sólidos)</label>
-                            <div class="color-row">
-                                <div>
-                                    <label for="col-primary" style="font-size: 0.7rem;">Principal</label>
-                                    <input type="color" id="col-primary" data-st-input="global" data-a="primary">
+                        <div class="theme-studio-card">
+                            <div class="theme-card-head">
+                                <strong>Tema y Paleta del Sitio</strong>
+                                <span id="theme-active-badge" class="theme-active-badge">Editando Modo Oscuro</span>
+                            </div>
+
+                            <div class="theme-segmented" role="tablist" aria-label="Modo de vista del sitio">
+                                <button type="button" id="btn-prev-dark" class="theme-seg-btn is-active" data-st-click="preview-theme" data-a="dark" data-help="Previsualiza y edita los colores del Modo Oscuro de tu sitio.">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                                    Oscuro
+                                </button>
+                                <button type="button" id="btn-prev-light" class="theme-seg-btn" data-st-click="preview-theme" data-a="light" data-help="Previsualiza y edita los colores del Modo Claro de tu sitio.">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
+                                    Claro
+                                </button>
+                            </div>
+
+                            <div class="theme-subblock">
+                                <label class="theme-sub-label">Colores de Marca</label>
+                                <div class="color-grid-2">
+                                    <div>
+                                        <label for="col-primary" style="font-size: 0.68rem;">Principal</label>
+                                        <input type="color" id="col-primary" data-st-input="global" data-a="primary">
+                                    </div>
+                                    <div>
+                                        <label for="col-accent" style="font-size: 0.68rem;">Acento</label>
+                                        <input type="color" id="col-accent" data-st-input="global" data-a="accent">
+                                    </div>
                                 </div>
-                                <div>
-                                    <label for="col-accent" style="font-size: 0.7rem;">Acento</label>
-                                    <input type="color" id="col-accent" data-st-input="global" data-a="accent">
-                                </div>
-                                <div>
-                                    <label for="col-bg" style="font-size: 0.7rem;">Fondo</label>
+                            </div>
+
+                            <div id="theme-panel-dark" class="theme-subblock">
+                                <label class="theme-sub-label">Fondo en Modo Oscuro</label>
+                                <div class="field-group" style="margin:0;">
                                     <input type="color" id="col-bg" data-st-input="global" data-a="bg">
                                 </div>
                             </div>
+
+                            <div id="theme-panel-light" class="theme-subblock hidden">
+                                <label class="theme-sub-label">Superficies en Modo Claro</label>
+                                <div class="color-row">
+                                    <div>
+                                        <label for="col-light-bg" style="font-size: 0.68rem;">Fondo</label>
+                                        <input type="color" id="col-light-bg" value="#f5f3fa" data-st-input="global" data-a="lightBg">
+                                    </div>
+                                    <div>
+                                        <label for="col-light-card" style="font-size: 0.68rem;">Tarjeta</label>
+                                        <input type="color" id="col-light-card" value="#ffffff" data-st-input="global" data-a="lightCard">
+                                    </div>
+                                    <div>
+                                        <label for="col-light-text" style="font-size: 0.68rem;">Texto</label>
+                                        <input type="color" id="col-light-text" value="#171026" data-st-input="global" data-a="lightText">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="theme-subblock">
+                                <label class="theme-sub-label" data-help="Sugerencias calculadas automáticamente redistribuyendo tus propios colores entre tonos claros y oscuros. Puedes editar cualquier color después.">Sugerencias con tus colores</label>
+                                <div id="theme-palette-suggestions" class="theme-palette-grid"></div>
+                            </div>
+
+                            <label class="theme-export-check" data-help="Agrega un botón flotante en la web exportada para que tus visitantes alternen entre Modo Claro y Modo Oscuro.">
+                                <input type="checkbox" id="chk-site-theme" style="width:auto;" checked data-st-change="global-bool" data-a="enableThemeToggle">
+                                Botón Claro/Oscuro al exportar
+                            </label>
                         </div>
                         <div class="field-group">
                             <label>Barra de Scroll (Orilla)</label>
@@ -362,32 +411,6 @@
                                 <button type="button" id="btn-clear-custom-font" class="st-btn st-btn-danger hidden" style="padding:0.26rem 0.52rem; font-size:0.7rem;" data-st-click="clear-custom-font">Quitar</button>
                             </div>
                             <small id="custom-font-status" style="display:block; font-size:0.7rem; color:var(--st-muted); margin-top:0.35rem;">Todas las fuentes de la lista son 100% libres (Google Fonts / SIL OFL). También puedes subir tu propia fuente con licencia.</small>
-                        </div>
-                        <div class="item-editor-box" style="margin-bottom:0;">
-                            <strong style="display:block;font-size:0.76rem;color:var(--st-lime);margin-bottom:0.45rem;">Modo Claro / Oscuro del Sitio Diseñado</strong>
-                            <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.78rem;color:var(--st-text);cursor:pointer;margin-bottom:0.5rem;">
-                                <input type="checkbox" id="chk-site-theme" style="width:auto;" checked data-st-change="global-bool" data-a="enableThemeToggle">
-                                Incluir botón Claro/Oscuro al exportar
-                            </label>
-                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.35rem;margin-bottom:0.55rem;">
-                                <button type="button" id="btn-prev-dark" class="st-btn st-btn-lime" style="justify-content:center;padding:0.32rem;font-size:0.74rem;" data-st-click="preview-theme" data-a="dark">Ver Oscuro</button>
-                                <button type="button" id="btn-prev-light" class="st-btn st-btn-outline" style="justify-content:center;padding:0.32rem;font-size:0.74rem;" data-st-click="preview-theme" data-a="light">Ver Claro</button>
-                            </div>
-                            <label style="font-size:0.72rem;color:var(--st-muted);display:block;margin-bottom:0.3rem;">Colores Modo Claro (opuestos por defecto, editables)</label>
-                            <div class="color-row">
-                                <div>
-                                    <label for="col-light-bg" style="font-size: 0.68rem;">Fondo Claro</label>
-                                    <input type="color" id="col-light-bg" value="#f5f3fa" data-st-input="global" data-a="lightBg">
-                                </div>
-                                <div>
-                                    <label for="col-light-card" style="font-size: 0.68rem;">Tarjeta</label>
-                                    <input type="color" id="col-light-card" value="#ffffff" data-st-input="global" data-a="lightCard">
-                                </div>
-                                <div>
-                                    <label for="col-light-text" style="font-size: 0.68rem;">Texto</label>
-                                    <input type="color" id="col-light-text" value="#171026" data-st-input="global" data-a="lightText">
-                                </div>
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -602,11 +625,11 @@
 
     <!-- Módulos de RoliCode Studio cargados en orden determinista (CSP estricto script-src 'self') -->
     <script src="./studio/state.js?v=52"></script>
-    <script src="./studio/blocks-interaction.js?v=53"></script>
+    <script src="./studio/blocks-interaction.js?v=54"></script>
     <script src="./studio/canvas-render.js?v=57"></script>
-    <script src="./studio/inspector.js?v=55"></script>
+    <script src="./studio/inspector.js?v=56"></script>
     <script src="./studio/export-import.js?v=54"></script>
-    <script src="./studio/events.js?v=54"></script>
+    <script src="./studio/events.js?v=55"></script>
 </body>
 
 </html>

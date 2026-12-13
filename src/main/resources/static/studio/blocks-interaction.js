@@ -326,17 +326,143 @@ function sincronizarControlesGlobales() {
     if (lt) lt.value = proyecto.lightText;
     aplicarEstiloScrollVivo();
     aplicarTipografiasProyecto();
+    actualizarUiTemaGlobal();
+}
+
+function hexAHslStudio(hex) {
+    let h = String(hex || '#171026').replace('#', '').trim();
+    if (h.length === 3) h = h.split('').map(c => c + c).join('');
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) h = '171026';
+    const r = parseInt(h.slice(0, 2), 16) / 255;
+    const g = parseInt(h.slice(2, 4), 16) / 255;
+    const b = parseInt(h.slice(4, 6), 16) / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let hue = 0, sat = 0;
+    const lig = (max + min) / 2;
+    if (max !== min) {
+        const d = max - min;
+        sat = lig > 0.5 ? d / (2 - max - min) : d / (max + min);
+        if (max === r) hue = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+        else if (max === g) hue = ((b - r) / d + 2) * 60;
+        else hue = ((r - g) / d + 4) * 60;
+    }
+    return { h: Math.round(hue), s: Math.round(sat * 100), l: Math.round(lig * 100) };
+}
+
+function hslAHexStudio(h, s, l) {
+    const H = ((h % 360) + 360) % 360;
+    const S = Math.max(0, Math.min(100, s)) / 100;
+    const L = Math.max(0, Math.min(100, l)) / 100;
+    const c = (1 - Math.abs(2 * L - 1)) * S;
+    const x = c * (1 - Math.abs(((H / 60) % 2) - 1));
+    const m = L - c / 2;
+    let r = 0, g = 0, b = 0;
+    if (H < 60) { r = c; g = x; }
+    else if (H < 120) { r = x; g = c; }
+    else if (H < 180) { g = c; b = x; }
+    else if (H < 240) { g = x; b = c; }
+    else if (H < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    const toHex = v => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+function generarPaletasSugeridas(primary, accent, bg) {
+    const p = hexAHslStudio(primary || '#3C00B9');
+    const a = hexAHslStudio(accent || '#96BA00');
+    const b = hexAHslStudio(bg || '#171026');
+    const baseHue = b.s > 8 ? b.h : p.h;
+    const invLightBgL = Math.max(90, Math.min(97, 100 - Math.min(b.l, 18)));
+    const invDarkBgL = Math.max(7, Math.min(16, b.l > 50 ? 100 - b.l : Math.max(8, b.l)));
+
+    return [
+        {
+            id: 'suave',
+            nombre: 'Suave',
+            desc: 'Redistribuye tu color principal en tonos suaves para fondo y alto contraste en texto.',
+            darkBg: hslAHexStudio(baseHue, Math.min(42, Math.max(18, b.s)), Math.max(9, Math.min(15, invDarkBgL))),
+            lightBg: hslAHexStudio(baseHue, Math.min(26, Math.max(10, Math.round(p.s * 0.35))), 96),
+            lightCard: '#ffffff',
+            lightText: hslAHexStudio(baseHue, Math.min(38, Math.max(18, b.s)), 14),
+            accent: accent || '#96BA00'
+        },
+        {
+            id: 'editorial',
+            nombre: 'Contraste',
+            desc: 'Superficies muy limpias y texto profundo para máxima legibilidad en ambos modos.',
+            darkBg: hslAHexStudio(baseHue, Math.min(28, Math.max(10, Math.round(b.s * 0.6))), 7),
+            lightBg: hslAHexStudio(baseHue, 12, 98),
+            lightCard: '#ffffff',
+            lightText: hslAHexStudio(baseHue, 24, 10),
+            accent: hslAHexStudio(a.h, Math.min(92, Math.max(55, a.s)), Math.max(34, Math.min(48, a.l)))
+        },
+        {
+            id: 'invertida',
+            nombre: 'Tinte Vivo',
+            desc: 'Invierte la luminosidad de tu paleta actual conservando el matiz exacto de tu marca.',
+            darkBg: hslAHexStudio(p.h, Math.min(48, Math.max(22, Math.round(p.s * 0.55))), 12),
+            lightBg: hslAHexStudio(p.h, Math.min(34, Math.max(16, Math.round(p.s * 0.45))), invLightBgL),
+            lightCard: hslAHexStudio(p.h, Math.min(18, Math.max(6, Math.round(p.s * 0.2))), 99),
+            lightText: hslAHexStudio(p.h, Math.min(50, Math.max(24, Math.round(p.s * 0.6))), 16),
+            accent: primary || '#3C00B9'
+        }
+    ];
+}
+
+function renderSugerenciasPaletaTema() {
+    const cont = document.getElementById('theme-palette-suggestions');
+    if (!cont || !proyecto) return;
+    const paletas = generarPaletasSugeridas(proyecto.primary, proyecto.accent, proyecto.bg);
+    const esClaro = previewSiteTheme === 'light';
+    cont.innerHTML = paletas.map(pal => {
+        const swatches = esClaro
+            ? [pal.lightBg, pal.lightCard, pal.lightText, pal.accent]
+            : [pal.darkBg, proyecto.primary, proyecto.accent, '#f5f3fa'];
+        const dots = swatches.map(c => `<span class="theme-swatch-dot" style="background:${c};"></span>`).join('');
+        return `<button type="button" class="theme-palette-chip" data-st-click="apply-theme-palette" data-a="${pal.id}" data-help="${escHtml(pal.desc)}"><span class="theme-swatch-row">${dots}</span><span class="theme-chip-name">${pal.nombre}</span></button>`;
+    }).join('');
+}
+
+function aplicarPaletaSugerida(presetId) {
+    if (!proyecto) return;
+    const paletas = generarPaletasSugeridas(proyecto.primary, proyecto.accent, proyecto.bg);
+    const pal = paletas.find(x => x.id === presetId);
+    if (!pal) return;
+    liveCodeContext = 'global';
+    if (previewSiteTheme === 'light') {
+        proyecto.lightBg = pal.lightBg;
+        proyecto.lightCard = pal.lightCard;
+        proyecto.lightText = pal.lightText;
+    } else {
+        proyecto.bg = pal.darkBg;
+        proyecto.lightBg = pal.lightBg;
+        proyecto.lightCard = pal.lightCard;
+        proyecto.lightText = pal.lightText;
+    }
+    sincronizarControlesGlobales();
+    renderCanvas();
+    guardarEnHistorial('Paleta sugerida: ' + pal.nombre);
+}
+
+function actualizarUiTemaGlobal() {
+    const esClaro = previewSiteTheme === 'light';
+    const bDark = document.getElementById('btn-prev-dark');
+    const bLight = document.getElementById('btn-prev-light');
+    const pDark = document.getElementById('theme-panel-dark');
+    const pLight = document.getElementById('theme-panel-light');
+    const badge = document.getElementById('theme-active-badge');
+    if (bDark) bDark.classList.toggle('is-active', !esClaro);
+    if (bLight) bLight.classList.toggle('is-active', esClaro);
+    if (pDark) pDark.classList.toggle('hidden', esClaro);
+    if (pLight) pLight.classList.toggle('hidden', !esClaro);
+    if (badge) badge.textContent = esClaro ? 'Editando Modo Claro' : 'Editando Modo Oscuro';
+    renderSugerenciasPaletaTema();
 }
 
 function cambiarTemaPreviewSitio(modo) {
     previewSiteTheme = modo;
     liveCodeContext = 'global';
-    const bDark = document.getElementById('btn-prev-dark');
-    const bLight = document.getElementById('btn-prev-light');
-    if (bDark && bLight) {
-        bDark.className = modo === 'dark' ? 'st-btn st-btn-lime' : 'st-btn st-btn-outline';
-        bLight.className = modo === 'light' ? 'st-btn st-btn-lime' : 'st-btn st-btn-outline';
-    }
+    actualizarUiTemaGlobal();
     renderCanvas();
 }
 
@@ -360,6 +486,9 @@ function actualizarGlobal(campo, valor) {
     proyecto[campo] = valor;
     if (campo === 'headingFont' || campo === 'bodyFont') {
         aplicarTipografiasProyecto();
+    }
+    if (campo === 'primary' || campo === 'accent' || campo === 'bg') {
+        renderSugerenciasPaletaTema();
     }
     renderCanvas();
 }
@@ -781,8 +910,8 @@ function iniciarDragElementoLibre(evento, blockId, elemIdx) {
     const startY = Number(leerPropVp(item, 'y', 50));
 
     function onMove(ev) {
-        const nx = Math.max(2, Math.min(98, Math.round(startX + ((ev.clientX - startClientX) / Math.max(rect.width, 1)) * 100)));
-        const ny = Math.max(4, Math.min(96, Math.round(startY + ((ev.clientY - startClientY) / Math.max(rect.height, 1)) * 100)));
+        const nx = Math.max(-40, Math.min(180, Math.round(startX + ((ev.clientX - startClientX) / Math.max(rect.width, 1)) * 100)));
+        const ny = Math.max(-40, Math.min(180, Math.round(startY + ((ev.clientY - startClientY) / Math.max(rect.height, 1)) * 100)));
         escribirPropVp(item, 'x', nx);
         escribirPropVp(item, 'y', ny);
         domEl.style.left = `${nx}%`;
@@ -819,8 +948,8 @@ function iniciarDragFormaBloque(evento, blockId, shapeIdx) {
     const startY = Number(leerPropVp(sh, 'y', 50));
 
     function onMove(ev) {
-        const nx = Math.max(0, Math.min(100, Math.round(startX + ((ev.clientX - startClientX) / Math.max(rect.width, 1)) * 100)));
-        const ny = Math.max(0, Math.min(100, Math.round(startY + ((ev.clientY - startClientY) / Math.max(rect.height, 1)) * 100)));
+        const nx = Math.max(-60, Math.min(240, Math.round(startX + ((ev.clientX - startClientX) / Math.max(rect.width, 1)) * 100)));
+        const ny = Math.max(-60, Math.min(240, Math.round(startY + ((ev.clientY - startClientY) / Math.max(rect.height, 1)) * 100)));
         escribirPropVp(sh, 'x', nx);
         escribirPropVp(sh, 'y', ny);
         domEl.style.left = `${nx}%`;
