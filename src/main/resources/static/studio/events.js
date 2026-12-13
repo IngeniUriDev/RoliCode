@@ -104,6 +104,9 @@ document.addEventListener('click', (e) => {
     else if (act === 'add-block') agregarBloque(a);
     else if (act === 'preview-theme') cambiarTemaPreviewSitio(a);
     else if (act === 'apply-theme-palette') aplicarPaletaSugerida(a);
+    else if (act === 'create-gallery-page') crearVentanaGaleria(a || 'collections');
+    else if (act === 'gal-filter') { e.stopPropagation(); filtrarGaleriaShowcaseVivo(a, b); }
+    else if (act === 'gal-thumb') { e.stopPropagation(); intercambiarMiniaturaGaleriaVivo(a, Number(b), Number(c)); }
     else if (act === 'select-stack') seleccionarStack(a, el);
     else if (act === 'select-block') {
         if (e.target.closest('.studio-free-box, .studio-img-wrap, .studio-free-img, .st-handle, .st-selectable-card, .st-carousel-stage')) {
@@ -416,7 +419,7 @@ document.addEventListener('input', (e) => {
 
     if (act === 'global') actualizarGlobal(a, el.value);
     else if (act === 'scroll-style') actualizarScrollEstilo();
-    else if (act === 'blk-field') actualizarCampoBloque(a, el.value);
+    else if (act === 'blk-field') { actualizarCampoBloque(a, el.value); if (a === 'galleryStyle') renderInspector(); }
     else if (act === 'blk-num') actualizarEstiloNum(a, el.value, b || 'px');
     else if (act === 'item-field') actualizarItemBloque(Number(a), b, el.value);
     else if (act === 'box-field') actualizarBoxTexto(Number(a), b, el.value);
@@ -476,13 +479,14 @@ document.addEventListener('change', (e) => {
     else if (act === 'scroll-style') actualizarScrollEstilo();
     else if (act === 'blk-anim') actualizarAnimacionBloque(el.value);
     else if (act === 'img-layer') actualizarCapaImagen(el.value);
-    else if (act === 'blk-field') actualizarCampoBloque(a, el.value);
+    else if (act === 'blk-field') { actualizarCampoBloque(a, el.value); if (a === 'galleryStyle') renderInspector(); }
     else if (act === 'blk-bool') { actualizarCampoBloque(a, el.checked); if (a === 'mobileMenu' || a === 'autoplay') renderInspector(); }
     else if (act === 'shape-field') actualizarFormaBloque(Number(a), b, el.value);
     else if (act === 'shape-bool') actualizarFormaBloque(Number(a), b, el.checked);
     else if (act === 'free-field') actualizarElementoLibre(Number(a), b, el.value);
     else if (act === 'upload-blk-img') subirImagenBloque(el);
     else if (act === 'upload-item-img') subirImagenItem(Number(a), el);
+    else if (act === 'upload-gal-thumb') subirMiniaturaGaleria(Number(a), Number(b), el);
     else if (act === 'upload-free-img') subirImagenElementoLibre(Number(a), el);
     else if (act === 'upload-shape-img') subirImagenForma(Number(a), el);
     else if (act === 'upload-nav-logo') subirLogoNavbar(el);

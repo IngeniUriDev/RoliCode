@@ -3158,3 +3158,181 @@ body.light-mode .live-copy-btn.is-copied {
     padding-top: 0.35rem;
     border-top: 1px solid var(--st-border);
 }
+
+/* =========================================================================
+   GALERÍAS PREDEFINIDAS (COLECCIONES CON FILTROS, MENÚ VISUAL, BENTO)
+   ========================================================================= */
+.st-gal-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 1.35rem;
+}
+.st-gal-pill {
+    padding: 0.42rem 0.9rem;
+    border-radius: 9px;
+    border: 1px solid var(--st-border);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.14s ease, opacity 0.14s ease;
+}
+.st-gal-pill:hover {
+    transform: translateY(-1px);
+    opacity: 0.92;
+}
+.st-gal-col-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+}
+.st-gal-main-wrap {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: rgba(128, 128, 128, 0.12);
+}
+.st-gal-main-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.25s ease;
+}
+.st-gal-col-card:hover .st-gal-main-wrap img {
+    transform: scale(1.03);
+}
+.st-gal-thumbs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.45rem;
+}
+.st-gal-thumb-btn {
+    padding: 0;
+    border: none;
+    background: transparent;
+    border-radius: 10px;
+    overflow: hidden;
+    height: 64px;
+    cursor: pointer;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.st-gal-thumb-btn:hover {
+    transform: scale(1.04);
+    opacity: 0.9;
+}
+.st-gal-thumb-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.st-gal-thumb-empty {
+    height: 64px;
+    border-radius: 10px;
+    border: 1px dashed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+}
+.st-gal-col-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-top: 0.15rem;
+}
+.st-gal-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+.st-gal-menu-img {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: rgba(128, 128, 128, 0.12);
+}
+.st-gal-menu-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.st-gal-cat-tag {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+.st-gal-bento {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.9rem;
+}
+.st-bento-item {
+    position: relative;
+    min-height: 230px;
+    overflow: hidden;
+}
+.st-bento-wide {
+    grid-column: span 2;
+}
+.st-bento-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.st-bento-overlay {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 1.4rem 1rem 0.9rem;
+    background: linear-gradient(to top, rgba(10, 8, 18, 0.88), rgba(10, 8, 18, 0.35) 60%, transparent);
+}
+.preview-frame.vp-mobile .st-gal-bento,
+.preview-frame.vp-tablet .st-gal-bento {
+    grid-template-columns: 1fr;
+}
+.preview-frame.vp-mobile .st-bento-wide,
+.preview-frame.vp-tablet .st-bento-wide {
+    grid-column: span 1;
+}
+.st-gal-thumb-editor-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.35rem;
+}
+.st-gal-thumb-slot {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 7px;
+    border: 1px solid var(--st-border);
+    background: var(--st-bg);
+    align-items: center;
+}
+.st-gal-thumb-slot img {
+    width: 100%;
+    height: 44px;
+    object-fit: cover;
+    border-radius: 5px;
+}
+.st-gal-thumb-slot span {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    color: var(--st-muted);
+}

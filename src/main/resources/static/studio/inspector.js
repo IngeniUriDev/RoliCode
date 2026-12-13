@@ -77,6 +77,16 @@ function agregarItemAlBloque() {
         b.items.push({ title: 'Nuevo Producto', desc: 'Descripción breve.', price: 299, image: '' });
     } else if (b.type === 'gallery') {
         b.items.push({ title: `Foto ${b.items.length + 1}`, image: '' });
+    } else if (b.type === 'gallery-showcase') {
+        b.items.push({
+            title: `Colección #${b.items.length + 1}`,
+            category: 'Especiales',
+            count: '12',
+            price: '$150',
+            desc: 'Descripción breve del platillo o producto.',
+            image: '',
+            thumbs: ['', '', '']
+        });
     } else {
         b.items.push({ title: 'Nuevo Beneficio', desc: 'Descripción breve.', image: '' });
     }
@@ -1421,6 +1431,76 @@ function renderInspector() {
             <div class="field-group"><label>Título de Sección</label><input type="text" value="${escHtml(b.heading)}" data-st-input="blk-field" data-a="heading"></div>
             ${itemsHtml}
             <button type="button" class="st-btn st-btn-outline" style="width:100%; justify-content:center;" data-st-click="add-item">+ Agregar ${esCat ? 'Producto' : esGal ? 'Foto' : 'Tarjeta'}</button>
+        `;
+    } else if (b.type === 'gallery-showcase') {
+        const est = b.galleryStyle || 'collections';
+        const itemsHtml = (b.items || []).map((it, i) => {
+            const thumbs = Array.isArray(it.thumbs) ? it.thumbs : ['', '', ''];
+            const thumbsEditor = est === 'collections' ? `
+                <div class="field-group">
+                    <label>3 Miniaturas de la Colección</label>
+                    <div class="st-gal-thumb-editor-grid">
+                        ${[0, 1, 2].map(ti => `
+                            <div class="st-gal-thumb-slot">
+                                ${thumbs[ti] ? `<img src="${escHtml(resolverMediaUrl(thumbs[ti]))}" alt="Mini ${ti + 1}">` : `<span>#${ti + 1}</span>`}
+                                <label class="st-btn st-btn-outline" style="padding:0.18rem 0.35rem; font-size:0.65rem; margin:0; cursor:pointer; justify-content:center;">
+                                    Subir
+                                    <input type="file" accept="image/webp,image/png,image/jpeg,image/svg+xml,image/*" style="display:none;" data-st-change="upload-gal-thumb" data-a="${i}" data-b="${ti}">
+                                </label>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>` : '';
+            return renderTarjetaColapsableHtml({
+                blockId: b.id,
+                tipo: 'item',
+                idx: i,
+                titulo: `${it.category || 'Elemento'} #${i + 1}`,
+                previewTexto: it.title || '',
+                deleteAct: 'del-item',
+                deleteLabel: 'Quitar',
+                bodyHtml: `
+                    <div class="field-group"><label>Título</label><input type="text" value="${escHtml(it.title || '')}" data-st-input="item-field" data-a="${i}" data-b="title"></div>
+                    <div class="color-grid-2" style="margin-bottom:0.45rem;">
+                        <div class="field-group" style="margin:0;"><label>Categoría (filtro)</label><input type="text" value="${escHtml(it.category || '')}" placeholder="Platillos, Bebidas..." data-st-input="item-field" data-a="${i}" data-b="category"></div>
+                        ${est === 'collections'
+                            ? `<div class="field-group" style="margin:0;"><label>Contador fotos</label><input type="text" value="${escHtml(it.count || '')}" placeholder="24, 144..." data-st-input="item-field" data-a="${i}" data-b="count"></div>`
+                            : `<div class="field-group" style="margin:0;"><label>Precio (opcional)</label><input type="text" value="${escHtml(it.price || '')}" placeholder="$185" data-st-input="item-field" data-a="${i}" data-b="price"></div>`
+                        }
+                    </div>
+                    ${est !== 'collections' ? `<div class="field-group"><label>Descripción breve</label><input type="text" value="${escHtml(it.desc || '')}" data-st-input="item-field" data-a="${i}" data-b="desc"></div>` : ''}
+                    <div class="field-group">
+                        <label>Foto Principal</label>
+                        <div class="img-upload-box">
+                            ${it.image ? `<img src="${escHtml(resolverMediaUrl(it.image))}" alt="Foto">` : '<small style="color:var(--st-muted);display:block;margin-bottom:0.35rem;">Sin foto principal</small>'}
+                            <div class="img-upload-actions">
+                                <label class="st-btn st-btn-outline" style="padding:0.24rem 0.55rem; font-size:0.72rem; margin:0; cursor:pointer;">
+                                    Subir Foto
+                                    <input type="file" accept="image/webp,image/png,image/jpeg,image/svg+xml,image/*" style="display:none;" data-st-change="upload-item-img" data-a="${i}">
+                                </label>
+                                <button type="button" class="st-btn st-btn-outline" style="padding:0.24rem 0.52rem; font-size:0.72rem;" data-st-click="pick-media" data-a="item-img" data-b="${i}">Biblioteca</button>
+                                ${it.image ? `<button type="button" class="st-btn st-btn-danger" style="padding:0.24rem 0.52rem; font-size:0.72rem;" data-st-click="clear-item-img" data-a="${i}">Quitar</button>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    ${thumbsEditor}
+                `
+            });
+        }).join('');
+        contenidoHtml = `
+            <div class="field-group">
+                <label>Plantilla de Galería</label>
+                <select data-st-change="blk-field" data-a="galleryStyle">
+                    <option value="collections" ${est === 'collections' ? 'selected' : ''}>Colecciones con Filtros (1 foto + 3 miniaturas)</option>
+                    <option value="menu-grid" ${est === 'menu-grid' ? 'selected' : ''}>Menú / Carta Visual (con precio y categoría)</option>
+                    <option value="bento" ${est === 'bento' ? 'selected' : ''}>Mosaico Bento Editorial</option>
+                    <option value="polaroid" ${est === 'polaroid' ? 'selected' : ''}>Tarjetas Fotográficas</option>
+                </select>
+            </div>
+            <div class="field-group"><label>Título de Sección</label><input type="text" value="${escHtml(b.heading || '')}" data-st-input="blk-field" data-a="heading"></div>
+            <div class="field-group"><label>Subtítulo</label><input type="text" value="${escHtml(b.subtitle || '')}" data-st-input="blk-field" data-a="subtitle"></div>
+            ${itemsHtml}
+            <button type="button" class="st-btn st-btn-outline" style="width:100%; justify-content:center;" data-st-click="add-item">+ Agregar Colección / Platillo</button>
         `;
     } else if (b.type === 'restaurant-pos') {
         const dishesHtml = (b.dishes || []).map((d, i) => `

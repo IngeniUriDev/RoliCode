@@ -570,6 +570,9 @@ function agregarBloque(tipo) {
                 { title: 'Imagen 3', image: './images/inventary1.jpg' }
             ]
         };
+    } else if (tipo.startsWith('gallery-')) {
+        const estilo = tipo.replace('gallery-', '') || 'collections';
+        nuevo = crearBloqueGaleriaPredefinida(estilo);
     } else if (tipo === 'textbox') {
         nuevo = {
             id: nuevoId(),
@@ -1480,5 +1483,42 @@ function cambiarViewport(modo, btn) {
     }
     renderCanvas();
     renderInspector();
+}
+
+function filtrarGaleriaShowcaseVivo(blockId, categoria) {
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b || b.type !== 'gallery-showcase') return;
+    b.activeFilter = categoria || 'all';
+    renderCanvas();
+}
+
+function intercambiarMiniaturaGaleriaVivo(blockId, itemIdx, thumbIdx) {
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b || !b.items?.[itemIdx]) return;
+    const it = b.items[itemIdx];
+    if (!Array.isArray(it.thumbs) || !it.thumbs[thumbIdx]) return;
+    const prevMain = it.image || '';
+    it.image = it.thumbs[thumbIdx];
+    it.thumbs[thumbIdx] = prevMain;
+    renderCanvas();
+    if (bloqueSeleccionadoId === blockId) renderInspector();
+}
+
+async function subirMiniaturaGaleria(itemIdx, thumbIdx, inputEl) {
+    const file = inputEl?.files?.[0];
+    const b = obtenerBloqueActual();
+    if (!file || !b || !b.items?.[itemIdx]) return;
+    try {
+        const dataUrl = await comprimirImagenArchivo(file, 960, 0.84, true);
+        const ref = registrarMediaProyecto(dataUrl, file.name || `thumb-${itemIdx}-${thumbIdx}`);
+        if (!Array.isArray(b.items[itemIdx].thumbs)) b.items[itemIdx].thumbs = ['', '', ''];
+        b.items[itemIdx].thumbs[thumbIdx] = ref;
+        renderCanvas();
+        renderInspector();
+    } catch (e) {
+        alert(e.message || 'No se pudo cargar la miniatura.');
+    } finally {
+        if (inputEl) inputEl.value = '';
+    }
 }
 

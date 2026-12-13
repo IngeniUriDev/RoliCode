@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>RoliCode Studio — Constructor Visual Privado</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-    <link rel="stylesheet" href="./studio.css?v=46">
+    <link rel="stylesheet" href="./studio.css?v=47">
 </head>
 
 <body>
@@ -170,9 +170,44 @@
                     </div>
                 </div>
 
+                <div class="sidebar-acc" data-acc="galerias">
+                    <button type="button" class="sidebar-acc-btn" data-st-click="toggle-acc">
+                        <span>3. Galerías</span>
+                        <span class="acc-arrow">▼</span>
+                    </button>
+                    <div class="sidebar-acc-body">
+                        <div class="block-library">
+                            <button type="button" class="lib-item" data-st-click="create-gallery-page" data-a="collections" style="border-color:var(--st-lime);">
+                                <strong>+ Nueva Ventana de Galería</strong>
+                                <small>Crea una página independiente (galeria.html) con el tema del proyecto, su enlace en el menú y la galería de Colecciones lista para editar.</small>
+                            </button>
+                            <button type="button" class="lib-item" data-st-click="add-block" data-a="gallery-collections">
+                                <strong>+ Colecciones con Filtros</strong>
+                                <small>Pestañas por categoría (Platillos, Bebidas, Postres) y tarjetas con 1 foto grande + 3 miniaturas intercambiables al clic.</small>
+                            </button>
+                            <button type="button" class="lib-item" data-st-click="add-block" data-a="gallery-menu-grid">
+                                <strong>+ Menú / Carta Visual</strong>
+                                <small>Galería con filtros por categoría, foto panorámica, descripción breve y precio opcional para platillos o productos.</small>
+                            </button>
+                            <button type="button" class="lib-item" data-st-click="add-block" data-a="gallery-bento">
+                                <strong>+ Mosaico Bento Editorial</strong>
+                                <small>Rejilla asimétrica moderna con fotos destacadas en gran formato y filtros por categoría.</small>
+                            </button>
+                            <button type="button" class="lib-item" data-st-click="add-block" data-a="gallery-polaroid">
+                                <strong>+ Tarjetas Fotográficas</strong>
+                                <small>Galería limpia con marco fotográfico, etiqueta de categoría y filtros interactivos.</small>
+                            </button>
+                            <button type="button" class="lib-item" data-st-click="add-block" data-a="image-carousel">
+                                <strong>+ Carrusel Interactivo (6 Estilos)</strong>
+                                <small>Presentación deslizable con mosaico 3D, diagonal, miniaturas laterales o Coverflow 3D.</small>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="sidebar-acc" data-acc="funciones">
                     <button type="button" class="sidebar-acc-btn" data-st-click="toggle-acc">
-                        <span>3. Funciones Adicionales</span>
+                        <span>4. Funciones Adicionales</span>
                         <span class="acc-arrow">▼</span>
                     </button>
                     <div class="sidebar-acc-body">
@@ -624,12 +659,12 @@
     </div>
 
     <!-- Módulos de RoliCode Studio cargados en orden determinista (CSP estricto script-src 'self') -->
-    <script src="./studio/state.js?v=52"></script>
-    <script src="./studio/blocks-interaction.js?v=54"></script>
-    <script src="./studio/canvas-render.js?v=57"></script>
-    <script src="./studio/inspector.js?v=56"></script>
-    <script src="./studio/export-import.js?v=54"></script>
-    <script src="./studio/events.js?v=55"></script>
+    <script src="./studio/state.js?v=53"></script>
+    <script src="./studio/blocks-interaction.js?v=55"></script>
+    <script src="./studio/canvas-render.js?v=58"></script>
+    <script src="./studio/inspector.js?v=57"></script>
+    <script src="./studio/export-import.js?v=55"></script>
+    <script src="./studio/events.js?v=56"></script>
 </body>
 
 </html>

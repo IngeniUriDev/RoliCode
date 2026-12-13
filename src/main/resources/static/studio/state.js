@@ -464,11 +464,103 @@ function sincronizarEndpointsEnNavbars(nuevoLabel, nuevoHref) {
     });
 }
 
-function agregarNuevaPagina() {
+function crearBloqueGaleriaPredefinida(estilo = 'collections') {
+    const titulos = {
+        collections: 'Colecciones Destacadas',
+        'menu-grid': 'Nuestro Menú y Especialidades',
+        bento: 'Galería Editorial de Platillos',
+        polaroid: 'Nuestros Trabajos y Productos'
+    };
+    const subtitulos = {
+        collections: 'Explora nuestras colecciones por categoría y haz clic en cualquier miniatura para verla en grande.',
+        'menu-grid': 'Filtra por categoría para descubrir nuestros platillos, bebidas y postres preparados al momento.',
+        bento: 'Selección visual destacada en formato mosaico adaptable a cualquier pantalla.',
+        polaroid: 'Conoce la calidad y detalle de cada producto que elaboramos para nuestros clientes.'
+    };
+    return asegurarEstilos({
+        id: nuevoId(),
+        type: 'gallery-showcase',
+        galleryStyle: estilo,
+        heading: titulos[estilo] || 'Galería de Colecciones',
+        subtitle: subtitulos[estilo] || '',
+        activeFilter: 'all',
+        radius: 18,
+        paddingY: 56,
+        maxWidth: 1120,
+        items: [
+            {
+                title: 'Platillos de Autor',
+                category: 'Platillos',
+                count: '24',
+                price: '$195',
+                desc: 'Cortes y especialidades calientes preparados con ingredientes frescos.',
+                image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80',
+                thumbs: [
+                    'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=500&q=80',
+                    'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=500&q=80',
+                    'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=500&q=80'
+                ]
+            },
+            {
+                title: 'Bebidas y Coctelería',
+                category: 'Bebidas',
+                count: '18',
+                price: '$95',
+                desc: 'Café de especialidad, frappés artesanales y mixología de temporada.',
+                image: 'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=900&q=80',
+                thumbs: [
+                    'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=500&q=80',
+                    'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=500&q=80',
+                    'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=500&q=80'
+                ]
+            },
+            {
+                title: 'Postres Artesanales',
+                category: 'Postres',
+                count: '16',
+                price: '$110',
+                desc: 'Repostería fina horneada diariamente con chocolate y fruta natural.',
+                image: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=900&q=80',
+                thumbs: [
+                    'https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?auto=format&fit=crop&w=500&q=80',
+                    'https://images.unsplash.com/photo-1587314168485-3236d6710814?auto=format&fit=crop&w=500&q=80',
+                    'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=500&q=80'
+                ]
+            },
+            {
+                title: 'Combos y Paquetes',
+                category: 'Especiales',
+                count: '12',
+                price: '$280',
+                desc: 'Opciones ideales para compartir en familia, eventos o pedidos especiales.',
+                image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=900&q=80',
+                thumbs: [
+                    'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&w=500&q=80',
+                    'https://images.unsplash.com/photo-1484723091739-30a097e8f929?auto=format&fit=crop&w=500&q=80',
+                    'https://images.unsplash.com/photo-1493770348161-369560ae157d?auto=format&fit=crop&w=500&q=80'
+                ]
+            }
+        ]
+    });
+}
+
+function crearVentanaGaleria(estilo = 'collections') {
+    const galBlk = crearBloqueGaleriaPredefinida(estilo);
+    agregarNuevaPagina({
+        nombre: 'Galería',
+        bloquesExtra: [galBlk],
+        omitirHero: true,
+        seleccionarId: galBlk.id
+    });
+}
+
+function agregarNuevaPagina(opts = null) {
     if (!proyecto) return;
     asegurarPaginasProyecto();
-    const sugerido = `Página ${proyecto.pages.length + 1}`;
-    const nombreRaw = prompt('Nombre de la nueva ventana / página (ej. Servicios, Galería, Agenda, Contacto):', sugerido);
+    const sugerido = opts?.nombre || `Página ${proyecto.pages.length + 1}`;
+    const nombreRaw = opts?.nombre
+        ? opts.nombre
+        : prompt('Nombre de la nueva ventana / página (ej. Servicios, Galería, Agenda, Contacto):', sugerido);
     if (!nombreRaw || !nombreRaw.trim()) return;
     const nombre = nombreRaw.trim().slice(0, 32);
     let slug = slugificarPagina(nombre);
@@ -519,7 +611,11 @@ function agregarNuevaPagina() {
         animation: 'fade-up'
     });
 
-    const nuevosBloques = [navClon, heroNuevo];
+    const nuevosBloques = [navClon];
+    if (!opts?.omitirHero) nuevosBloques.push(heroNuevo);
+    if (Array.isArray(opts?.bloquesExtra) && opts.bloquesExtra.length) {
+        nuevosBloques.push(...opts.bloquesExtra);
+    }
     if (footBase) {
         const footClon = JSON.parse(JSON.stringify(footBase));
         footClon.id = nuevoId();
@@ -539,7 +635,7 @@ function agregarNuevaPagina() {
 
     proyecto.activePageId = nuevaPg.id;
     proyecto.blocks = nuevaPg.blocks;
-    bloqueSeleccionadoId = heroNuevo.id;
+    bloqueSeleccionadoId = opts?.seleccionarId || heroNuevo.id;
     objetoSeleccionado = null;
     renderBarraPaginas();
     renderCanvas();

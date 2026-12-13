@@ -763,6 +763,136 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
         `;
     }
 
+    if (b.type === 'gallery-showcase') {
+        const estilo = b.galleryStyle || 'collections';
+        const items = Array.isArray(b.items) ? b.items : [];
+        const categorias = [...new Set(items.map(it => String(it.category || '').trim()).filter(Boolean))];
+        const filtro = b.activeFilter || 'all';
+        const filtroActivo = (filtro === 'all' || categorias.includes(filtro)) ? filtro : 'all';
+        const svgPhotoIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>';
+
+        const filterPillsHtml = categorias.length ? `
+            <div class="st-gal-filters">
+                <button type="button" class="st-gal-pill${filtroActivo === 'all' ? ' is-active' : ''}" data-st-click="gal-filter" data-a="${b.id}" data-b="all" style="${filtroActivo === 'all' ? `background:${blkAccent}; color:#0f0a1a; border-color:${blkAccent};` : `background:${cardSurface}; color:${blkText}; border-color:${cardBorder};`}">Todos</button>
+                ${categorias.map(cat => {
+                    const act = filtroActivo === cat;
+                    return `<button type="button" class="st-gal-pill${act ? ' is-active' : ''}" data-st-click="gal-filter" data-a="${b.id}" data-b="${escHtml(cat)}" style="${act ? `background:${blkAccent}; color:#0f0a1a; border-color:${blkAccent};` : `background:${cardSurface}; color:${blkText}; border-color:${cardBorder};`}">${escHtml(cat)}</button>`;
+                }).join('')}
+            </div>` : '';
+
+        const visibles = items
+            .map((it, idx) => ({ it, idx }))
+            .filter(({ it }) => filtroActivo === 'all' || String(it.category || '').trim() === filtroActivo);
+
+        let cardsHtml = '';
+        let gridClass = 'st-gal-grid';
+        let gridStyle = `display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:1.15rem;`;
+
+        if (estilo === 'collections') {
+            cardsHtml = visibles.map(({ it, idx }) => {
+                const selCls = esObjetoSeleccionado(b.id, 'item', idx) ? ' st-obj-selected' : '';
+                const mainSrc = it.image ? resolverMediaUrl(it.image) : '';
+                const thumbs = Array.isArray(it.thumbs) ? it.thumbs.slice(0, 3) : [];
+                while (thumbs.length < 3) thumbs.push('');
+                const thumbsHtml = thumbs.map((th, ti) => {
+                    const tSrc = th ? resolverMediaUrl(th) : '';
+                    return tSrc
+                        ? `<button type="button" class="st-gal-thumb-btn" data-st-click="gal-thumb" data-a="${b.id}" data-b="${idx}" data-c="${ti}" title="Clic para ver como foto principal"><img src="${escHtml(tSrc)}" alt="${escHtml(it.title)}"></button>`
+                        : `<div class="st-gal-thumb-empty" style="border-color:${cardBorder}; color:${blkMuted};">+</div>`;
+                }).join('');
+                return `
+                    <article class="st-selectable-card st-gal-col-card${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; padding:0.9rem;">
+                        <div class="st-gal-main-wrap" style="border-radius:calc(${rad} - 4px);">
+                            ${mainSrc
+                                ? `<img src="${escHtml(mainSrc)}" alt="${escHtml(it.title)}">`
+                                : `<div style="height:100%; display:flex; align-items:center; justify-content:center; color:${blkMuted}; font-size:0.8rem;">Sube foto principal</div>`
+                            }
+                        </div>
+                        <div class="st-gal-thumbs">${thumbsHtml}</div>
+                        <div class="st-gal-col-foot">
+                            <div>
+                                <h3 style="margin:0; font-size:1.02rem; color:${blkText};">${escHtml(it.title)}</h3>
+                                ${it.category ? `<span style="font-size:0.72rem; color:${blkMuted};">${escHtml(it.category)}</span>` : ''}
+                            </div>
+                            <span class="st-gal-count" style="color:${blkMuted};">${svgPhotoIcon} ${escHtml(it.count || '12')}</span>
+                        </div>
+                    </article>`;
+            }).join('');
+        } else if (estilo === 'menu-grid') {
+            cardsHtml = visibles.map(({ it, idx }) => {
+                const selCls = esObjetoSeleccionado(b.id, 'item', idx) ? ' st-obj-selected' : '';
+                const mainSrc = it.image ? resolverMediaUrl(it.image) : '';
+                return `
+                    <article class="st-selectable-card st-gal-menu-card${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; overflow:hidden;">
+                        <div class="st-gal-menu-img">
+                            ${mainSrc ? `<img src="${escHtml(mainSrc)}" alt="${escHtml(it.title)}">` : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:${blkMuted};font-size:0.8rem;">Sin foto</div>`}
+                            ${it.category ? `<span class="st-gal-cat-tag" style="background:${blkAccent}; color:#0f0a1a;">${escHtml(it.category)}</span>` : ''}
+                        </div>
+                        <div style="padding:0.95rem 1rem;">
+                            <div style="display:flex; justify-content:space-between; align-items:baseline; gap:0.5rem; margin-bottom:0.35rem;">
+                                <h3 style="margin:0; font-size:1rem; color:${blkText};">${escHtml(it.title)}</h3>
+                                ${it.price ? `<strong style="color:${blkAccent}; font-size:0.96rem; white-space:nowrap;">${escHtml(it.price)}</strong>` : ''}
+                            </div>
+                            ${it.desc ? `<p style="margin:0; font-size:0.84rem; color:${blkMuted}; line-height:1.45;">${escHtml(it.desc)}</p>` : ''}
+                        </div>
+                    </article>`;
+            }).join('');
+        } else if (estilo === 'bento') {
+            gridClass = 'st-gal-bento';
+            gridStyle = '';
+            cardsHtml = visibles.map(({ it, idx }, visPos) => {
+                const selCls = esObjetoSeleccionado(b.id, 'item', idx) ? ' st-obj-selected' : '';
+                const mainSrc = it.image ? resolverMediaUrl(it.image) : '';
+                const wideCls = (visPos % 4 === 0 || visPos % 4 === 3) ? ' st-bento-wide' : '';
+                return `
+                    <article class="st-selectable-card st-bento-item${wideCls}${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" style="border-radius:${rad}; border:1px solid ${cardBorder};">
+                        ${mainSrc ? `<img src="${escHtml(mainSrc)}" alt="${escHtml(it.title)}">` : `<div style="height:100%;display:flex;align-items:center;justify-content:center;background:${cardSurface};color:${blkMuted};">Sin foto</div>`}
+                        <div class="st-bento-overlay">
+                            ${it.category ? `<span class="st-gal-cat-tag" style="position:static; background:${blkAccent}; color:#0f0a1a;">${escHtml(it.category)}</span>` : ''}
+                            <h3 style="margin:0.3rem 0 0.15rem; font-size:1.08rem; color:#ffffff;">${escHtml(it.title)}</h3>
+                            ${it.desc ? `<p style="margin:0; font-size:0.8rem; color:rgba(255,255,255,0.85);">${escHtml(it.desc)}</p>` : ''}
+                        </div>
+                    </article>`;
+            }).join('');
+        } else {
+            cardsHtml = visibles.map(({ it, idx }) => {
+                const selCls = esObjetoSeleccionado(b.id, 'item', idx) ? ' st-obj-selected' : '';
+                const mainSrc = it.image ? resolverMediaUrl(it.image) : '';
+                return `
+                    <figure class="st-selectable-card st-gal-polaroid${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" style="background:${cardSurface}; border:1px solid ${cardBorder}; border-radius:${rad}; padding:0.7rem; margin:0;">
+                        <div class="st-gal-main-wrap" style="border-radius:calc(${rad} - 6px);">
+                            ${mainSrc ? `<img src="${escHtml(mainSrc)}" alt="${escHtml(it.title)}">` : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:${blkMuted};font-size:0.8rem;">Sin foto</div>`}
+                        </div>
+                        <figcaption style="padding:0.7rem 0.25rem 0.2rem;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem;">
+                                <strong style="font-size:0.95rem; color:${blkText};">${escHtml(it.title)}</strong>
+                                ${it.category ? `<span style="font-size:0.68rem; font-weight:700; color:${blkAccent};">${escHtml(it.category)}</span>` : ''}
+                            </div>
+                            ${it.desc ? `<p style="margin:0.3rem 0 0; font-size:0.8rem; color:${blkMuted}; line-height:1.4;">${escHtml(it.desc)}</p>` : ''}
+                        </figcaption>
+                    </figure>`;
+            }).join('');
+        }
+
+        return `
+            <section class="${animClass}" style="position:relative; overflow:visible; background:${blkBg}; color:${blkText}; padding:${pad};">
+                ${capaImgBg}
+                <div class="st-fluid-stage" style="max-width:${mw};">
+                    ${capaImgFloat}
+                    ${capaFormas}
+                    <div style="position:relative; z-index:3;">
+                        <h2 data-st-click="select-field" data-a="${b.id}" data-b="heading" title="Clic para editar este título" style="font-size:clamp(1.5rem, 3.4vw, 2.35rem); margin-bottom:0.45rem; color:${blkText}; cursor:pointer;">${escHtml(b.heading)}</h2>
+                        ${b.subtitle ? `<p data-st-click="select-field" data-a="${b.id}" data-b="subtitle" style="font-size:0.95rem; color:${blkMuted}; max-width:660px; margin-bottom:1.15rem; line-height:1.5; cursor:pointer;">${escHtml(b.subtitle)}</p>` : ''}
+                        ${filterPillsHtml}
+                        <div class="${gridClass}" style="${gridStyle}">
+                            ${cardsHtml}
+                        </div>
+                    </div>
+                </div>
+            </section>
+        `;
+    }
+
     if (b.type === 'restaurant-pos') {
         const dishes = b.dishes || [];
         let subtotal = 0;
