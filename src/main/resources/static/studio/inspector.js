@@ -215,15 +215,22 @@ function renderControlesTamanoYAnimacion(b) {
             <div class="field-group">
                 <label>Tamaño de la Imagen</label>
                 <div class="range-row">
-                    <input type="range" min="15" max="100" value="${b.imgScale}" data-st-input="blk-num" data-a="imgScale" data-b="%">
-                    <span class="range-val" id="val-imgScale">${b.imgScale}%</span>
+                    <input type="range" min="10" max="180" value="${Number(b.imgScale ?? 45)}" data-st-input="blk-num" data-a="imgScale" data-b="%">
+                    <span class="range-val" id="val-imgScale">${Number(b.imgScale ?? 45)}%</span>
                 </div>
-            </div>` : ''}
+            </div>` : `
+            <div class="field-group">
+                <label>Zoom / Tamaño del Fondo</label>
+                <div class="range-row">
+                    <input type="range" min="50" max="220" value="${Number(b.imgZoom ?? 100)}" data-st-input="blk-num" data-a="imgZoom" data-b="%">
+                    <span class="range-val" id="val-imgZoom">${Number(b.imgZoom ?? 100)}%</span>
+                </div>
+            </div>`}
             <div class="field-group" style="margin-bottom:0;">
                 <label>Opacidad / Transparencia</label>
                 <div class="range-row">
-                    <input type="range" min="15" max="100" value="${b.imgOpacity}" data-st-input="blk-num" data-a="imgOpacity" data-b="%">
-                    <span class="range-val" id="val-imgOpacity">${b.imgOpacity}%</span>
+                    <input type="range" min="5" max="100" value="${Number(b.imgOpacity ?? 100)}" data-st-input="blk-num" data-a="imgOpacity" data-b="%">
+                    <span class="range-val" id="val-imgOpacity">${Number(b.imgOpacity ?? 100)}%</span>
                 </div>
             </div>
             ${renderControlesScrollRevealHtml(b.imgReveal, b.imgDelay, 'blk-img-reveal', 'blk-img-delay')}` : ''}

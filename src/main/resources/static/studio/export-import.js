@@ -169,7 +169,7 @@ footer { background: #090612; color: #94a3b8; text-align: center; font-size: 0.8
 .sr-el[data-sr="zoom-in"] { scale: 0.88; }
 .sr-el[data-sr="slide-left"] { translate: -46px 0; }
 .sr-el[data-sr="slide-right"] { translate: 46px 0; }
-.sr-el.sr-visible { opacity: 1; translate: 0 0; scale: 1; }
+.sr-el.sr-visible { opacity: var(--sr-op, 1); translate: 0 0; scale: 1; }
 ${generarCssResponsiveExport()}
 `;
 }

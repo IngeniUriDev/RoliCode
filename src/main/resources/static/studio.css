@@ -1691,7 +1691,7 @@ body.light-mode .editing-pill {
 .sr-el[data-sr="slide-left"] { translate: -46px 0; }
 .sr-el[data-sr="slide-right"] { translate: 46px 0; }
 .sr-el.sr-visible {
-    opacity: 1 !important;
+    opacity: var(--sr-op, 1) !important;
     translate: 0 0 !important;
     scale: 1 !important;
 }
