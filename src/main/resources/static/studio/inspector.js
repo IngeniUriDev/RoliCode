@@ -226,11 +226,18 @@ function renderControlesTamanoYAnimacion(b) {
                     <span class="range-val" id="val-imgZoom">${Number(b.imgZoom ?? 100)}%</span>
                 </div>
             </div>`}
-            <div class="field-group" style="margin-bottom:0;">
+            <div class="field-group">
                 <label>Opacidad / Transparencia</label>
                 <div class="range-row">
                     <input type="range" min="5" max="100" value="${Number(b.imgOpacity ?? 100)}" data-st-input="blk-num" data-a="imgOpacity" data-b="%">
                     <span class="range-val" id="val-imgOpacity">${Number(b.imgOpacity ?? 100)}%</span>
+                </div>
+            </div>
+            <div class="field-group" style="margin-bottom:0;">
+                <label>Oscurecer Imagen (contraste para texto)</label>
+                <div class="range-row">
+                    <input type="range" min="0" max="85" step="5" value="${Number(b.imgDarken ?? 0)}" data-st-input="blk-num" data-a="imgDarken" data-b="%">
+                    <span class="range-val" id="val-imgDarken">${Number(b.imgDarken ?? 0)}%</span>
                 </div>
             </div>
             ${renderControlesScrollRevealHtml(b.imgReveal, b.imgDelay, 'blk-img-reveal', 'blk-img-delay')}` : ''}

@@ -217,20 +217,23 @@ function renderCapaImagenBloque(b, esPreview = true) {
     const selCls = esPreview && esObjetoSeleccionado(b.id, 'capa-img', 0) ? ' st-obj-selected' : '';
     const dragAttr = esPreview ? ` class="studio-free-img ${sr.cls}${selCls}" title="Arrastra para mover la imagen" data-st-down="drag-img" data-a="${b.id}"${sr.attrs}` : (sr.cls ? ` class="${sr.cls}"${sr.attrs}` : '');
 
+    const darken = Math.max(0, Math.min(85, Number(b.imgDarken || 0)));
     if (b.imgLayer === 'background') {
         const bgZoom = (Number(b.imgZoom ?? 100) / 100).toFixed(2);
         const zoomCss = bgZoom !== '1.00' ? `transform:scale(${bgZoom}); transform-origin:${b.imgX}% ${b.imgY}%;` : '';
-        return `<div style="position:absolute; inset:0; overflow:hidden; z-index:0; pointer-events:${esPreview ? 'auto' : 'none'};"><img src="${escHtml(imgSrcRes)}" alt=""${dragAttr} style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:${b.imgX}% ${b.imgY}%; ${zoomCss} opacity:${op}; --sr-op:${op}; ${sr.style}"></div>`;
+        const veilHtml = darken > 0 ? `<span style="position:absolute; inset:0; background:rgba(0,0,0,${(darken / 100).toFixed(2)}); pointer-events:none; z-index:1;"></span>` : '';
+        return `<div style="position:absolute; inset:0; overflow:hidden; z-index:0; pointer-events:${esPreview ? 'auto' : 'none'};"><img src="${escHtml(imgSrcRes)}" alt=""${dragAttr} style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:${b.imgX}% ${b.imgY}%; ${zoomCss} opacity:${op}; --sr-op:${op}; ${sr.style}">${veilHtml}</div>`;
     }
 
     const zIndex = b.imgLayer === 'behind' ? 1 : 6;
     const rad = `${b.radius}px`;
     const imgRot = Number(b.imgRotate || 0);
     const rotTf = imgRot ? `translate(-50%, -50%) rotate(${imgRot}deg)` : 'translate(-50%, -50%)';
+    const brightCss = darken > 0 ? `filter:brightness(${Math.round(100 - darken * 0.8)}%);` : '';
     if (esPreview) {
-        return `<div class="studio-img-wrap ${sr.cls}${selCls}"${sr.attrs} title="Clic para seleccionar • Arrastra para mover • Esquina verde para escalar" data-st-down="drag-img" data-a="${b.id}" style="position:absolute; left:${b.imgX}%; top:${b.imgY}%; transform:${rotTf}; width:${b.imgScale}%; opacity:${op}; --sr-op:${op}; z-index:${zIndex}; ${sr.style}"><img src="${escHtml(imgSrcRes)}" alt="" style="border-radius:${rad};">${renderTiradorRotacionHtml(b.id, 'capa-img', 0)}<span class="st-handle st-handle-se" title="Escalar proporcionalmente" data-st-down="resize-capa-img" data-a="${b.id}"></span></div>`;
+        return `<div class="studio-img-wrap ${sr.cls}${selCls}"${sr.attrs} title="Clic para seleccionar • Arrastra para mover • Esquina verde para escalar" data-st-down="drag-img" data-a="${b.id}" style="position:absolute; left:${b.imgX}%; top:${b.imgY}%; transform:${rotTf}; width:${b.imgScale}%; opacity:${op}; --sr-op:${op}; z-index:${zIndex}; ${sr.style}"><img src="${escHtml(imgSrcRes)}" alt="" style="border-radius:${rad}; ${brightCss}">${renderTiradorRotacionHtml(b.id, 'capa-img', 0)}<span class="st-handle st-handle-se" title="Escalar proporcionalmente" data-st-down="resize-capa-img" data-a="${b.id}"></span></div>`;
     }
-    return `<img src="${escHtml(imgSrcRes)}" alt=""${sr.cls ? ` class="${sr.cls}"${sr.attrs}` : ''} style="position:absolute; left:${b.imgX}%; top:${b.imgY}%; transform:${rotTf}; width:${b.imgScale}%; height:auto; border-radius:${rad}; opacity:${op}; --sr-op:${op}; z-index:${zIndex}; ${sr.style}">`;
+    return `<img src="${escHtml(imgSrcRes)}" alt=""${sr.cls ? ` class="${sr.cls}"${sr.attrs}` : ''} style="position:absolute; left:${b.imgX}%; top:${b.imgY}%; transform:${rotTf}; width:${b.imgScale}%; height:auto; border-radius:${rad}; opacity:${op}; --sr-op:${op}; ${brightCss} z-index:${zIndex}; ${sr.style}">`;
 }
 
 function sanitizarIdHtml(str) {
