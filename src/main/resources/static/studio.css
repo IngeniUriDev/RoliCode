@@ -2733,6 +2733,16 @@ body.light-mode .live-copy-btn.is-copied {
 .canvas-block {
     max-width: 100%;
 }
+/* Escenario fluido centrado: mantiene texto, formas/SVG e imágenes alineados en cualquier zoom (50%-200% y 4K) */
+.st-fluid-stage {
+    position: relative;
+    width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+}
+.st-fluid-stage > .studio-free-box {
+    max-width: 100%;
+}
 .preview-frame.vp-mobile .st-agenda-grid,
 .preview-frame.vp-tablet .st-agenda-grid {
     grid-template-columns: 1fr;

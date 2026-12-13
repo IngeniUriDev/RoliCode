@@ -430,7 +430,7 @@ function renderFormasBloque(b, esPreview = true) {
         const srSh = atributosScrollReveal(sh.reveal, sh.delay);
         const surfaceStyle = `position:relative; width:100%; height:100%; transform:translateZ(0.5px); background:${bgFill}; ${borderCss} ${extra} ${fx.matBackdrop} display:flex; align-items:center; justify-content:${justify}; padding:${sh.shape === 'image' ? '0' : '10px'}; box-sizing:border-box; overflow:hidden;`;
 
-        return `<div${dragAttr} style="position:absolute; left:${sh.x}%; top:${sh.y}%; width:${sh.w}px; height:${sh.h}px; transform:${baseTf}; opacity:${op}; z-index:${z}; overflow:visible;"><div class="st-shape-persp-wrap${idle2dCls}${srSh.cls ? ' ' + srSh.cls : ''}"${srSh.attrs} style="width:100%; height:100%; perspective:${fx.persp}px; --st-idle-dur:${idleDur}s; ${srSh.style}"><div class="st-shape-3d-stage${idle3dCls}" style="position:relative; width:100%; height:100%; transform-style:preserve-3d; transform:${stageTransform}; transition:transform 0.14s ease-out; --st-idle-dur:${idleDur}s; --st-rx:${fx.rx}deg; --st-ry:${fx.ry}deg;">${groundShadowHtml}${extrudeLayersHtml}<div class="st-shape-surface" style="${surfaceStyle}">${imgBgHtml}${lightLayerHtml}${textoHtml}</div></div></div>${handles}</div>`;
+        return `<div${dragAttr} style="position:absolute; left:${sh.x}%; top:${sh.y}%; width:${sh.w}px; max-width:100%; height:${sh.h}px; transform:${baseTf}; opacity:${op}; z-index:${z}; overflow:visible;"><div class="st-shape-persp-wrap${idle2dCls}${srSh.cls ? ' ' + srSh.cls : ''}"${srSh.attrs} style="width:100%; height:100%; perspective:${fx.persp}px; --st-idle-dur:${idleDur}s; ${srSh.style}"><div class="st-shape-3d-stage${idle3dCls}" style="position:relative; width:100%; height:100%; transform-style:preserve-3d; transform:${stageTransform}; transition:transform 0.14s ease-out; --st-idle-dur:${idleDur}s; --st-rx:${fx.rx}deg; --st-ry:${fx.ry}deg;">${groundShadowHtml}${extrudeLayersHtml}<div class="st-shape-surface" style="${surfaceStyle}">${imgBgHtml}${lightLayerHtml}${textoHtml}</div></div></div>${handles}</div>`;
     }).join('');
 }
 
@@ -444,6 +444,9 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
     const rad = `${b.radius}px`;
     const csize = `${b.cardSize}px`;
     const capaImg = renderCapaImagenBloque(b, true);
+    const esImgFondo = b.imgLayer === 'background';
+    const capaImgBg = esImgFondo ? capaImg : '';
+    const capaImgFloat = esImgFondo ? '' : capaImg;
     const capaFormas = renderFormasBloque(b, true);
 
     const esClaro = previewSiteTheme === 'light';
@@ -511,10 +514,13 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
                 return '';
             }).join('');
         return `
-            <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad};">
-                ${capaImg}
-                ${capaFormas}
-                ${inner}
+            <section class="${animClass}" style="position:relative; overflow:hidden; background:${blkBg}; color:${blkText}; padding:${pad};">
+                ${capaImgBg}
+                <div class="st-fluid-stage" style="max-width:${mw}; min-height:${Number(b.minHeight || 340)}px;">
+                    ${capaImgFloat}
+                    ${capaFormas}
+                    ${inner}
+                </div>
             </section>
         `;
     }
@@ -597,22 +603,25 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
         const tfHero = (b.offsetX || b.offsetY) ? `transform:translate3d(${Number(b.offsetX || 0)}px, ${Number(b.offsetY || 0)}px, 0);` : '';
         return `
             <section class="${animClass}" style="position:relative; overflow:visible; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad}; text-align:${align}; border-bottom:3px solid ${blkAccent};">
-                ${capaImg}
-                ${capaFormas}
-                <div class="st-selectable-card" data-st-down="drag-card-box" data-a="${b.id}" data-b="tpl" data-c="0" title="Arrastra para mover este recuadro • Clic en texto para editar" style="position:relative; z-index:3; max-width:${mw}; margin:0 auto; padding:0.5rem 0.75rem; border-radius:${rad}; ${tfHero}">
-                    <div style="font-size:0.8rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:${blkAccent}; margin-bottom:0.7rem;">
-                        ${escHtml(siteName)}
+                ${capaImgBg}
+                <div class="st-fluid-stage" style="max-width:${mw};">
+                    ${capaImgFloat}
+                    ${capaFormas}
+                    <div class="st-selectable-card" data-st-down="drag-card-box" data-a="${b.id}" data-b="tpl" data-c="0" title="Arrastra para mover este recuadro • Clic en texto para editar" style="position:relative; z-index:3; width:100%; margin:0 auto; padding:0.5rem 0.75rem; border-radius:${rad}; ${tfHero}">
+                        <div style="font-size:0.8rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:${blkAccent}; margin-bottom:0.7rem;">
+                            ${escHtml(siteName)}
+                        </div>
+                        <h1 class="${esObjetoSeleccionado(b.id, 'field', 'title') ? 'st-obj-selected' : ''}" data-st-click="select-field" data-a="${b.id}" data-b="title" title="Clic para editar el título" style="font-size:clamp(1.35rem, 4.2vw, ${tSize}px); line-height:1.18; max-width:740px; ${mAuto} margin-bottom:0.9rem; color:${blkText}; cursor:pointer;">${escHtml(b.title)}</h1>
+                        <p class="${esObjetoSeleccionado(b.id, 'field', 'subtitle') ? 'st-obj-selected' : ''}" data-st-click="select-field" data-a="${b.id}" data-b="subtitle" title="Clic para editar el subtítulo" style="font-size:clamp(0.88rem, 2.2vw, ${sSize}px); color:${blkMuted}; max-width:620px; ${mAuto} margin-bottom:1.5rem; line-height:1.6; cursor:pointer;">${escHtml(b.subtitle)}</p>
+                        <span class="studio-btn-wrap">
+                            <a href="${escHtml(b.ctaHref)}" data-st-prevent="1" style="${estiloBotonBloque(b)}">
+                                ${heroBtnInner}
+                            </a>
+                            <span class="st-handle st-handle-se" title="Cambiar tamaño del botón" data-st-down="resize-btn" data-a="${b.id}"></span>
+                        </span>
+                        <span class="st-handle st-handle-e" title="Ajustar ancho del contenido" data-st-down="resize-tpl-box" data-a="${b.id}" data-b="e"></span>
+                        <span class="st-handle st-handle-se" title="Ajustar tamaño del título y subtítulo" data-st-down="resize-tpl-box" data-a="${b.id}" data-b="se"></span>
                     </div>
-                    <h1 class="${esObjetoSeleccionado(b.id, 'field', 'title') ? 'st-obj-selected' : ''}" data-st-click="select-field" data-a="${b.id}" data-b="title" title="Clic para editar el título" style="font-size:${tSize}px; line-height:1.18; max-width:740px; ${mAuto} margin-bottom:0.9rem; color:${blkText}; cursor:pointer;">${escHtml(b.title)}</h1>
-                    <p class="${esObjetoSeleccionado(b.id, 'field', 'subtitle') ? 'st-obj-selected' : ''}" data-st-click="select-field" data-a="${b.id}" data-b="subtitle" title="Clic para editar el subtítulo" style="font-size:${sSize}px; color:${blkMuted}; max-width:620px; ${mAuto} margin-bottom:1.5rem; line-height:1.6; cursor:pointer;">${escHtml(b.subtitle)}</p>
-                    <span class="studio-btn-wrap">
-                        <a href="${escHtml(b.ctaHref)}" data-st-prevent="1" style="${estiloBotonBloque(b)}">
-                            ${heroBtnInner}
-                        </a>
-                        <span class="st-handle st-handle-se" title="Cambiar tamaño del botón" data-st-down="resize-btn" data-a="${b.id}"></span>
-                    </span>
-                    <span class="st-handle st-handle-e" title="Ajustar ancho del contenido" data-st-down="resize-tpl-box" data-a="${b.id}" data-b="e"></span>
-                    <span class="st-handle st-handle-se" title="Ajustar tamaño del título y subtítulo" data-st-down="resize-tpl-box" data-a="${b.id}" data-b="se"></span>
                 </div>
             </section>
         `;
@@ -1233,18 +1242,22 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
         const tfCta = (b.offsetX || b.offsetY) ? `transform:translate3d(${Number(b.offsetX || 0)}px, ${Number(b.offsetY || 0)}px, 0);` : '';
         return `
             <section id="contacto" class="${animClass}" style="position:relative; overflow:visible; background:${blkBg}; color:${blkText}; ${minHStyle} padding:${pad}; text-align:${align};">
-                ${capaImg}
-                <div class="st-selectable-card" data-st-down="drag-card-box" data-a="${b.id}" data-b="tpl" data-c="0" title="Arrastra para mover este recuadro • Clic en texto para editar" style="position:relative; z-index:3; max-width:${mw}; margin:0 auto; padding:0.5rem 0.75rem; border-radius:${rad}; ${tfCta}">
-                    <h2 class="${esObjetoSeleccionado(b.id, 'field', 'title') ? 'st-obj-selected' : ''}" data-st-click="select-field" data-a="${b.id}" data-b="title" title="Clic para editar el título" style="font-size:${tSize}px; margin-bottom:0.5rem; color:${blkText}; cursor:pointer;">${escHtml(b.title)}</h2>
-                    <p class="${esObjetoSeleccionado(b.id, 'field', 'subtitle') ? 'st-obj-selected' : ''}" data-st-click="select-field" data-a="${b.id}" data-b="subtitle" title="Clic para editar el subtítulo" style="font-size:${sSize}px; color:${blkMuted}; max-width:580px; ${mAuto} margin-bottom:1.25rem; cursor:pointer;">${escHtml(b.subtitle)}</p>
-                    <span class="studio-btn-wrap">
-                        <a href="${escHtml(b.buttonHref)}" data-st-prevent="1" style="${estiloBotonBloque(b)}">
-                            ${ctaBtnInner}
-                        </a>
-                        <span class="st-handle st-handle-se" title="Cambiar tamaño del botón" data-st-down="resize-btn" data-a="${b.id}"></span>
-                    </span>
-                    <span class="st-handle st-handle-e" title="Ajustar ancho del contenido" data-st-down="resize-tpl-box" data-a="${b.id}" data-b="e"></span>
-                    <span class="st-handle st-handle-se" title="Ajustar tamaño del texto" data-st-down="resize-tpl-box" data-a="${b.id}" data-b="se"></span>
+                ${capaImgBg}
+                <div class="st-fluid-stage" style="max-width:${mw};">
+                    ${capaImgFloat}
+                    ${capaFormas}
+                    <div class="st-selectable-card" data-st-down="drag-card-box" data-a="${b.id}" data-b="tpl" data-c="0" title="Arrastra para mover este recuadro • Clic en texto para editar" style="position:relative; z-index:3; width:100%; margin:0 auto; padding:0.5rem 0.75rem; border-radius:${rad}; ${tfCta}">
+                        <h2 class="${esObjetoSeleccionado(b.id, 'field', 'title') ? 'st-obj-selected' : ''}" data-st-click="select-field" data-a="${b.id}" data-b="title" title="Clic para editar el título" style="font-size:clamp(1.2rem, 3.6vw, ${tSize}px); margin-bottom:0.5rem; color:${blkText}; cursor:pointer;">${escHtml(b.title)}</h2>
+                        <p class="${esObjetoSeleccionado(b.id, 'field', 'subtitle') ? 'st-obj-selected' : ''}" data-st-click="select-field" data-a="${b.id}" data-b="subtitle" title="Clic para editar el subtítulo" style="font-size:clamp(0.86rem, 2vw, ${sSize}px); color:${blkMuted}; max-width:580px; ${mAuto} margin-bottom:1.25rem; cursor:pointer;">${escHtml(b.subtitle)}</p>
+                        <span class="studio-btn-wrap">
+                            <a href="${escHtml(b.buttonHref)}" data-st-prevent="1" style="${estiloBotonBloque(b)}">
+                                ${ctaBtnInner}
+                            </a>
+                            <span class="st-handle st-handle-se" title="Cambiar tamaño del botón" data-st-down="resize-btn" data-a="${b.id}"></span>
+                        </span>
+                        <span class="st-handle st-handle-e" title="Ajustar ancho del contenido" data-st-down="resize-tpl-box" data-a="${b.id}" data-b="e"></span>
+                        <span class="st-handle st-handle-se" title="Ajustar tamaño del texto" data-st-down="resize-tpl-box" data-a="${b.id}" data-b="se"></span>
+                    </div>
                 </div>
             </section>
         `;

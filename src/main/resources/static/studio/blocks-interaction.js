@@ -680,7 +680,7 @@ function iniciarDragImagenBloque(evento, id) {
 
     const imgEl = (evento._target || evento.currentTarget);
     seleccionarObjeto(id, 'capa-img', 0, imgEl);
-    const contenedor = imgEl.closest('.canvas-block');
+    const contenedor = imgEl.closest('.st-fluid-stage') || imgEl.closest('.canvas-block');
     const rect = contenedor.getBoundingClientRect();
     const startClientX = evento.clientX;
     const startClientY = evento.clientY;
@@ -770,7 +770,7 @@ function iniciarDragElementoLibre(evento, blockId, elemIdx) {
     const domEl = (evento._target || evento.currentTarget);
     seleccionarObjeto(blockId, 'free', elemIdx, domEl);
     domEl.dataset.dragging = '1';
-    const stage = domEl.closest('section');
+    const stage = domEl.closest('.st-fluid-stage') || domEl.closest('section');
     const rect = stage.getBoundingClientRect();
     const item = b.elements[elemIdx];
     const startClientX = evento.clientX;
@@ -808,7 +808,7 @@ function iniciarDragFormaBloque(evento, blockId, shapeIdx) {
     const domEl = (evento._target || evento.currentTarget);
     seleccionarObjeto(blockId, 'shape', shapeIdx, domEl);
     domEl.dataset.dragging = '1';
-    const stage = domEl.closest('.canvas-block');
+    const stage = domEl.closest('.st-fluid-stage') || domEl.closest('.canvas-block');
     const rect = stage.getBoundingClientRect();
     const sh = b.shapes[shapeIdx];
     const startClientX = evento.clientX;
@@ -1014,7 +1014,7 @@ function iniciarResizeCapaImagen(evento, blockId) {
     if (!b || !b.image) return;
 
     const wrapEl = (evento._target || evento.currentTarget).parentElement;
-    const stage = wrapEl.closest('.canvas-block');
+    const stage = wrapEl.closest('.st-fluid-stage') || wrapEl.closest('.canvas-block');
     const stageW = Math.max(stage.getBoundingClientRect().width, 1);
     const startX = evento.clientX;
     const startScale = Number(b.imgScale || 40);

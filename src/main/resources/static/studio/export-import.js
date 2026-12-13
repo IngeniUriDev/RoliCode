@@ -43,6 +43,8 @@ h1, h2, h3, .site-nav strong { font-family: var(--site-font-heading); }
 body.light-mode { --bg: ${proyecto.lightBg || '#f5f3fa'}; --card: ${proyecto.lightCard || '#ffffff'}; --text: ${proyecto.lightText || '#171026'}; --muted: #4a4160; }
 .theme-fab { position: fixed; bottom: 18px; right: 18px; z-index: 60; background: var(--primary); color: #fff; border: 2px solid var(--accent); border-radius: 10px; padding: 0.55rem 0.95rem; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
 .section { margin: 0 auto; }
+.st-fluid-stage { position: relative; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.st-fluid-stage > * { max-width: 100%; }
 .hero { text-align: center; border-bottom: 3px solid var(--accent); }
 .hero h1 { font-size: clamp(1.9rem, 4vw, 2.8rem); margin-bottom: 0.9rem; }
 .hero p { color: var(--muted); max-width: 600px; margin: 0 auto 1.5rem; }
@@ -183,6 +185,9 @@ function generarArchivosProyecto(stack) {
             const anim = claseAnimacion(b.animation);
             const pad = `${b.paddingY}px 1.5rem`;
             const capaImg = renderCapaImagenBloque(b, false);
+            const esImgFondo = b.imgLayer === 'background';
+            const capaImgBg = esImgFondo ? capaImg : '';
+            const capaImgFloat = esImgFondo ? '' : capaImg;
             const minHExp = estiloMinHeightBloque(b);
             if (b.type === 'blank') {
                 const capaFormasExp = renderFormasBloque(b, false);
@@ -218,7 +223,7 @@ function generarArchivosProyecto(stack) {
                     if (el.kind === 'image' && el.src) return `<img${srAttr} src="${escHtml(el.src)}" alt="" style="${pos}width:${Number(el.width || 220)}px;max-width:90%;border-radius:${b.radius}px;${sr.style}">`;
                     return '';
                 }).join('');
-                return `<section class="section ${anim}" style="position:relative;overflow:hidden;background:${b.customBg || proyecto.bg};${minHExp}padding:${pad};max-width:${b.maxWidth}px">${capaImg}${capaFormasExp}${inner}</section>`;
+                return `<section class="section ${anim}" data-r-id="blk-${escHtml(b.id)}" style="position:relative;overflow:hidden;background:${b.customBg || proyecto.bg};padding:${pad}">${capaImgBg}<div class="st-fluid-stage" style="max-width:${b.maxWidth}px;min-height:${Number(b.minHeight || 340)}px">${capaImgFloat}${capaFormasExp}${inner}</div></section>`;
             }
             if (b.type === 'navbar') {
                 const navSh = b.navShape || 'classic';
@@ -245,11 +250,12 @@ function generarArchivosProyecto(stack) {
             }
             if (b.type === 'hero') {
                 const heroInnerExp = renderContenidoBoton(b.ctaText, b.btnIcon, b.btnIconPos || 'left', Math.max(15, Number(b.btnSize || 15)));
+                const capaFormasExp = renderFormasBloque(b, false);
                 const tSz = Number(b.titleSize || 34);
                 const sSz = Number(b.subtitleSize || 16);
                 const al = b.textAlign || 'center';
                 const tf = (b.offsetX || b.offsetY) ? `transform:translate(${Number(b.offsetX || 0)}px,${Number(b.offsetY || 0)}px);` : '';
-                return `<header class="hero ${anim}" style="position:relative;overflow:hidden;background:${b.customBg || proyecto.bg};color:${b.textColor || '#f8fafc'};text-align:${al};${minHExp}padding:${pad}">${capaImg}<div style="position:relative;z-index:3;max-width:${b.maxWidth}px;margin:0 auto;${tf}"><small style="color:${b.borderColor || 'var(--accent)'};font-weight:700;">${escHtml(proyecto.siteName)}</small><h1 style="font-size:${tSz}px">${escHtml(b.title)}</h1><p style="font-size:${sSz}px;color:${b.mutedColor || 'var(--muted)'}">${escHtml(b.subtitle)}</p><a class="btn" style="${estiloBotonBloque(b)}" href="${escHtml(b.ctaHref)}">${heroInnerExp}</a></div></header>`;
+                return `<header class="hero ${anim}" data-r-id="blk-${escHtml(b.id)}" style="position:relative;overflow:hidden;background:${b.customBg || proyecto.bg};color:${b.textColor || '#f8fafc'};text-align:${al};${minHExp}padding:${pad}">${capaImgBg}<div class="st-fluid-stage" style="max-width:${b.maxWidth}px">${capaImgFloat}${capaFormasExp}<div style="position:relative;z-index:3;${tf}"><small style="color:${b.borderColor || 'var(--accent)'};font-weight:700;">${escHtml(proyecto.siteName)}</small><h1 style="font-size:clamp(1.35rem,4.2vw,${tSz}px)">${escHtml(b.title)}</h1><p style="font-size:clamp(0.88rem,2.2vw,${sSz}px);color:${b.mutedColor || 'var(--muted)'}">${escHtml(b.subtitle)}</p><a class="btn" style="${estiloBotonBloque(b)}" href="${escHtml(b.ctaHref)}">${heroInnerExp}</a></div></div></header>`;
             }
             if (b.type === 'textbox') {
                 const boxes = Array.isArray(b.boxes) && b.boxes.length ? b.boxes : [{ title: b.title || '', body: b.body || '', bg: b.customBg || '#271D3B', textColor: b.textColor || '#f8fafc', mutedColor: b.mutedColor || '#cbd5e1', borderColor: b.borderColor || proyecto.accent, offsetX: 0, offsetY: 0 }];
@@ -295,11 +301,12 @@ function generarArchivosProyecto(stack) {
             }
             if (b.type === 'cta') {
                 const ctaInnerExp = renderContenidoBoton(b.buttonText, b.btnIcon, b.btnIconPos || 'left', Math.max(15, Number(b.btnSize || 15)));
+                const capaFormasExp = renderFormasBloque(b, false);
                 const tSz = Number(b.titleSize || 25);
                 const sSz = Number(b.subtitleSize || 15);
                 const al = b.textAlign || 'center';
                 const tf = (b.offsetX || b.offsetY) ? `transform:translate(${Number(b.offsetX || 0)}px,${Number(b.offsetY || 0)}px);` : '';
-                return `<section id="contacto" class="cta-band ${anim}" style="position:relative;overflow:hidden;text-align:${al};${minHExp}padding:${pad}">${capaImg}<div style="position:relative;z-index:3;max-width:${b.maxWidth}px;margin:0 auto;${tf}"><h2 style="font-size:${tSz}px">${escHtml(b.title)}</h2><p style="font-size:${sSz}px;margin:0.5rem auto 1.2rem;max-width:580px">${escHtml(b.subtitle)}</p><a class="btn btn-accent" style="${estiloBotonBloque(b)}" href="${escHtml(b.buttonHref)}">${ctaInnerExp}</a></div></section>`;
+                return `<section id="contacto" class="cta-band ${anim}" data-r-id="blk-${escHtml(b.id)}" style="position:relative;overflow:hidden;text-align:${al};${minHExp}padding:${pad}">${capaImgBg}<div class="st-fluid-stage" style="max-width:${b.maxWidth}px">${capaImgFloat}${capaFormasExp}<div style="position:relative;z-index:3;${tf}"><h2 style="font-size:clamp(1.2rem,3.6vw,${tSz}px)">${escHtml(b.title)}</h2><p style="font-size:clamp(0.86rem,2vw,${sSz}px);margin:0.5rem auto 1.2rem;max-width:580px">${escHtml(b.subtitle)}</p><a class="btn btn-accent" style="${estiloBotonBloque(b)}" href="${escHtml(b.buttonHref)}">${ctaInnerExp}</a></div></div></section>`;
             }
             const tfF = (b.offsetX || b.offsetY) ? `transform:translate(${Number(b.offsetX || 0)}px,${Number(b.offsetY || 0)}px);` : '';
             return `<footer class="${anim}" style="position:relative;overflow:hidden;text-align:${b.textAlign || 'center'};font-size:${Number(b.footerSize || 14)}px;padding:${pad}">${capaImg}<div style="position:relative;z-index:3;${tfF}">${escHtml(b.text)}</div></footer>`;
