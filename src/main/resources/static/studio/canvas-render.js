@@ -162,9 +162,9 @@ function quitarLogoNavbar() {
     renderInspector();
 }
 
-// Soporte para pegar imágenes directamente con Ctrl + V en el bloque seleccionado
+// Soporte para pegar imágenes directamente con Ctrl + V (respeta el cuadro de imagen enfocado/hover o el bloque seleccionado)
 window.addEventListener('paste', evento => {
-    if (!proyecto || !bloqueSeleccionadoId) return;
+    if (!proyecto) return;
     const items = evento.clipboardData?.items;
     if (!items) return;
 
@@ -173,25 +173,42 @@ window.addEventListener('paste', evento => {
             const file = item.getAsFile();
             if (!file) continue;
             evento.preventDefault();
+
+            // 1. Si el usuario apuntó o hizo clic en un cuadro de imagen específico (.img-upload-box o .st-gal-thumb-slot), pega ahí directo
+            if (typeof pegarArchivoEnDropzoneActivo === 'function' && pegarArchivoEnDropzoneActivo(file)) {
+                break;
+            }
+
+            if (!bloqueSeleccionadoId) break;
             const bActual = obtenerBloqueActual();
-            if (bActual && bActual.type === 'navbar') {
+            if (!bActual) break;
+
+            if (bActual.type === 'navbar') {
                 comprimirLogoConTransparencia(file, dataUrl => {
-                    bActual.logoImage = dataUrl;
+                    bActual.logoImage = registrarMediaProyecto(dataUrl, file.name || 'logo-pegado.png');
                     renderCanvas();
                     renderInspector();
                 });
                 break;
             }
             comprimirImagenADataUrl(file, dataUrl => {
+                const ref = registrarMediaProyecto(dataUrl, file.name || 'imagen-pegada.webp');
                 const b = obtenerBloqueActual();
                 if (!b) return;
-                if (b.type === 'hero') {
-                    b.image = dataUrl;
+                if (b.type === 'hero' || b.type === 'cta' || b.type === 'blank') {
+                    b.image = ref;
                 } else if (b.type === 'gallery') {
-                    b.items.push({ title: `Foto ${b.items.length + 1}`, image: dataUrl });
+                    b.items.push({ title: `Foto ${b.items.length + 1}`, image: ref });
+                } else if (b.type === 'gallery-showcase' && b.items?.length) {
+                    const selIdx = (objetoSeleccionado?.blockId === b.id && objetoSeleccionado?.tipo === 'item') ? objetoSeleccionado.idx : -1;
+                    const dest = selIdx >= 0 ? b.items[selIdx] : (b.items.find(it => !it.image) || b.items[0]);
+                    if (dest) dest.image = ref;
                 } else if ((b.type === 'features' || b.type === 'catalog') && b.items?.length) {
-                    const sinFoto = b.items.find(it => !it.image) || b.items[0];
-                    sinFoto.image = dataUrl;
+                    const selIdx = (objetoSeleccionado?.blockId === b.id && objetoSeleccionado?.tipo === 'item') ? objetoSeleccionado.idx : -1;
+                    const sinFoto = selIdx >= 0 ? b.items[selIdx] : (b.items.find(it => !it.image) || b.items[0]);
+                    if (sinFoto) sinFoto.image = ref;
+                } else {
+                    b.image = ref;
                 }
                 renderCanvas();
                 renderInspector();

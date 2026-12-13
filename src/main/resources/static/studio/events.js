@@ -1606,6 +1606,153 @@ function copiarSnippetCodigoLateral(btn) {
     document.addEventListener('scroll', ocultar, true);
 })();
 
+// =========================================================================
+// DRAG & DROP DESDE PC Y CTRL+V DIRECTO EN CUALQUIER CUADRO DE IMAGEN
+// =========================================================================
+let ultimoDropzoneImgActivo = null;
+
+function inyectarArchivoEnInputFile(fileInput, file) {
+    if (!fileInput || !file) return false;
+    try {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        fileInput.files = dt.files;
+        fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+function pegarArchivoEnDropzoneActivo(file) {
+    if (!file) return false;
+    // Si el modal de Biblioteca está abierto, sube directo a la Biblioteca
+    const mMed = document.getElementById('modal-media');
+    if (mMed && !mMed.classList.contains('hidden')) {
+        const inpMed = mMed.querySelector('input[type="file"]');
+        if (inpMed && inyectarArchivoEnInputFile(inpMed, file)) return true;
+    }
+    if (!ultimoDropzoneImgActivo || !document.body.contains(ultimoDropzoneImgActivo)) {
+        ultimoDropzoneImgActivo = null;
+        return false;
+    }
+    const inp = ultimoDropzoneImgActivo.querySelector('input[type="file"]');
+    if (!inp) return false;
+    return inyectarArchivoEnInputFile(inp, file);
+}
+
+(function iniciarDragDropImagenesStudio() {
+    const DROP_SEL = '.img-upload-box, .st-gal-thumb-slot, #modal-media .modal-box, .st-selectable-card[data-b="item"], .canvas-block';
+    let currentHoverZone = null;
+
+    const limpiarHover = () => {
+        if (currentHoverZone) {
+            currentHoverZone.classList.remove('is-drop-hover');
+            currentHoverZone = null;
+        }
+    };
+
+    // Rastrea qué cuadro de imagen tiene el foco o el cursor para Ctrl+V preciso
+    document.addEventListener('mouseover', (e) => {
+        const box = e.target.closest?.('.img-upload-box, .st-gal-thumb-slot');
+        if (box) ultimoDropzoneImgActivo = box;
+    });
+    document.addEventListener('mousedown', (e) => {
+        const box = e.target.closest?.('.img-upload-box, .st-gal-thumb-slot');
+        document.querySelectorAll('.is-paste-target').forEach(x => x.classList.remove('is-paste-target'));
+        if (box) {
+            ultimoDropzoneImgActivo = box;
+            box.classList.add('is-paste-target');
+        } else {
+            ultimoDropzoneImgActivo = null;
+        }
+    });
+
+    const tieneArchivos = (ev) => {
+        const types = ev.dataTransfer?.types;
+        return types && Array.from(types).includes('Files');
+    };
+
+    window.addEventListener('dragover', (e) => {
+        if (!tieneArchivos(e)) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+        const zone = e.target.closest?.(DROP_SEL);
+        if (zone !== currentHoverZone) {
+            limpiarHover();
+            if (zone) {
+                zone.classList.add('is-drop-hover');
+                currentHoverZone = zone;
+            }
+        }
+    });
+
+    window.addEventListener('dragleave', (e) => {
+        if (e.relatedTarget === null) limpiarHover();
+    });
+
+    window.addEventListener('drop', (e) => {
+        if (!tieneArchivos(e)) return;
+        e.preventDefault();
+        const zone = e.target.closest?.(DROP_SEL) || currentHoverZone;
+        limpiarHover();
+        const files = Array.from(e.dataTransfer?.files || []).filter(f => f.type.startsWith('image/') || /\.svg$/i.test(f.name));
+        if (!files.length || !zone) return;
+
+        // Caso 1: Cuadro de imagen del Inspector o slot de miniatura o Modal Biblioteca
+        const inp = zone.querySelector('input[type="file"]');
+        if (inp && (zone.matches('.img-upload-box, .st-gal-thumb-slot') || zone.closest('#modal-media'))) {
+            if (zone.closest('#modal-media') && files.length > 1) {
+                try {
+                    const dt = new DataTransfer();
+                    files.forEach(f => dt.items.add(f));
+                    inp.files = dt.files;
+                    inp.dispatchEvent(new Event('change', { bubbles: true }));
+                    return;
+                } catch { /* fallback 1 archivo */ }
+            }
+            inyectarArchivoEnInputFile(inp, files[0]);
+            return;
+        }
+
+        // Caso 2: Soltar directo sobre una tarjeta de galería / catálogo / beneficios en el lienzo
+        if (zone.matches('.st-selectable-card[data-b="item"]')) {
+            const blkId = zone.dataset.a;
+            const itemIdx = Number(zone.dataset.c);
+            const blk = proyecto?.blocks.find(x => x.id === blkId);
+            if (blk && blk.items?.[itemIdx]) {
+                comprimirImagenADataUrl(files[0], (dataUrl) => {
+                    blk.items[itemIdx].image = registrarMediaProyecto(dataUrl, files[0].name || 'imagen-soltada.webp');
+                    renderCanvas();
+                    if (bloqueSeleccionadoId === blkId) renderInspector();
+                });
+            }
+            return;
+        }
+
+        // Caso 3: Soltar directo sobre un bloque del lienzo
+        if (zone.matches('.canvas-block')) {
+            const blkId = zone.dataset.blockId || zone.dataset.a;
+            const blk = proyecto?.blocks.find(x => x.id === blkId);
+            if (blk) {
+                comprimirImagenADataUrl(files[0], (dataUrl) => {
+                    const ref = registrarMediaProyecto(dataUrl, files[0].name || 'imagen-bloque.webp');
+                    if (blk.type === 'gallery') {
+                        blk.items.push({ title: `Foto ${blk.items.length + 1}`, image: ref });
+                    } else if (blk.type === 'navbar') {
+                        blk.logoImage = ref;
+                    } else {
+                        blk.image = ref;
+                    }
+                    bloqueSeleccionadoId = blkId;
+                    renderCanvas();
+                    renderInspector();
+                });
+            }
+        }
+    });
+})();
+
 aplicarTemaStudio(localStorage.getItem('rolicode_studio_theme') || 'dark');
 try {
     const ws = document.querySelector('.studio-workspace');

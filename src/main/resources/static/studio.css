@@ -3504,3 +3504,39 @@ body.light-mode .live-copy-btn.is-copied {
         border-top: 1px solid rgba(255, 255, 255, 0.12);
     }
 }
+
+/* =========================================================================
+   DRAG & DROP DESDE PC Y FOCO CTRL+V EN CUADROS DE IMAGEN
+   ========================================================================= */
+.img-upload-box,
+.st-gal-thumb-slot {
+    position: relative;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+.is-paste-target {
+    border-color: var(--st-lime) !important;
+    box-shadow: 0 0 0 2px rgba(150, 186, 0, 0.25);
+}
+.is-drop-hover {
+    outline: 2px dashed var(--st-lime) !important;
+    outline-offset: 2px;
+    background: rgba(150, 186, 0, 0.14) !important;
+    box-shadow: 0 0 0 4px rgba(150, 186, 0, 0.22) !important;
+}
+.is-drop-hover::after {
+    content: "Suelta la imagen aquí";
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 11, 26, 0.78);
+    color: var(--st-lime);
+    font-size: 0.78rem;
+    font-weight: 700;
+    border-radius: inherit;
+    pointer-events: none;
+    text-align: center;
+    padding: 0.35rem;
+}
