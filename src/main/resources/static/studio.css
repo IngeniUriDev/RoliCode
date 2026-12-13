@@ -462,13 +462,30 @@ body.light-mode .st-btn-danger:hover {
     border-color: var(--st-red);
 }
 
-/* Layout de 3 columnas del editor */
+/* Layout de 3 columnas del editor (compacto y adaptable entre laptop y monitor grande) */
 .studio-workspace {
+    --st-left-w: clamp(210px, 16vw, 258px);
+    --st-right-w: clamp(248px, 19vw, 304px);
     display: grid;
-    grid-template-columns: 296px minmax(0, 1fr) 338px;
+    grid-template-columns: var(--st-left-w) minmax(0, 1fr) var(--st-right-w);
     height: calc(100vh - 60px);
     min-height: 0;
     overflow: hidden;
+    transition: grid-template-columns 0.2s ease;
+}
+.studio-workspace.hide-left {
+    --st-left-w: 0px;
+}
+.studio-workspace.hide-right {
+    --st-right-w: 0px;
+}
+.studio-workspace.hide-left .studio-sidebar,
+.studio-workspace.hide-right .studio-inspector {
+    padding: 0 !important;
+    border: none !important;
+    overflow: hidden !important;
+    opacity: 0;
+    pointer-events: none;
 }
 
 .studio-sidebar {
@@ -2316,7 +2333,8 @@ body.light-mode .live-copy-btn.is-copied {
     }
 
     .studio-workspace {
-        grid-template-columns: 260px minmax(0, 1fr) 316px;
+        --st-left-w: 220px;
+        --st-right-w: 262px;
     }
 }
 

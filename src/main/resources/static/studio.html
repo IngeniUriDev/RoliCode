@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>RoliCode Studio — Constructor Visual Privado</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-    <link rel="stylesheet" href="./studio.css?v=41">
+    <link rel="stylesheet" href="./studio.css?v=42">
 </head>
 
 <body>
@@ -43,9 +43,11 @@
             </div>
 
             <div class="viewport-switch" role="group" aria-label="Tamaño de vista previa">
+                <button type="button" id="btn-toggle-left" class="vp-btn active" data-st-click="toggle-panel" data-a="left" title="Mostrar u ocultar panel izquierdo (bloques)">◧</button>
                 <button type="button" class="vp-btn active" data-st-click="viewport" data-a="desktop">Escritorio</button>
                 <button type="button" class="vp-btn" data-st-click="viewport" data-a="tablet">Tablet</button>
                 <button type="button" class="vp-btn" data-st-click="viewport" data-a="mobile">Móvil</button>
+                <button type="button" id="btn-toggle-right" class="vp-btn active" data-st-click="toggle-panel" data-a="right" title="Mostrar u ocultar panel derecho (propiedades)">◨</button>
             </div>
 
             <div class="topbar-actions">
@@ -601,7 +603,7 @@
     <script src="./studio/canvas-render.js?v=55"></script>
     <script src="./studio/inspector.js?v=53"></script>
     <script src="./studio/export-import.js?v=53"></script>
-    <script src="./studio/events.js?v=50"></script>
+    <script src="./studio/events.js?v=51"></script>
 </body>
 
 </html>

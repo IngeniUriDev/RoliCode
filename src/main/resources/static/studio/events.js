@@ -63,6 +63,14 @@ document.addEventListener('click', (e) => {
     const b = el.dataset.b;
 
     if (act === 'viewport') cambiarViewport(a, el);
+    else if (act === 'toggle-panel') {
+        const ws = document.querySelector('.studio-workspace');
+        if (!ws) return;
+        const cls = a === 'left' ? 'hide-left' : 'hide-right';
+        const oculto = ws.classList.toggle(cls);
+        el.classList.toggle('active', !oculto);
+        try { localStorage.setItem('rolicode_studio_' + cls, oculto ? '1' : '0'); } catch (_) {}
+    }
     else if (act === 'theme-studio') alternarTemaStudio();
     else if (act === 'open-export') abrirModalExportar();
     else if (act === 'close-export') cerrarModalExportar();
@@ -1494,6 +1502,17 @@ function copiarSnippetCodigoLateral(btn) {
 
 // Arranque final una vez cargados todos los módulos
 aplicarTemaStudio(localStorage.getItem('rolicode_studio_theme') || 'dark');
+try {
+    const ws = document.querySelector('.studio-workspace');
+    if (ws && localStorage.getItem('rolicode_studio_hide-left') === '1') {
+        ws.classList.add('hide-left');
+        document.getElementById('btn-toggle-left')?.classList.remove('active');
+    }
+    if (ws && localStorage.getItem('rolicode_studio_hide-right') === '1') {
+        ws.classList.add('hide-right');
+        document.getElementById('btn-toggle-right')?.classList.remove('active');
+    }
+} catch (_) {}
 
 // Auto-restaura sesión si ya autenticó en esta pestaña
 if (sessionStorage.getItem('rolicode_studio_ok') === '1') {

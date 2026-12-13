@@ -1336,7 +1336,7 @@ function cambiarViewport(modo, btn) {
     if (viewportActual === 'tablet') frame.classList.add('vp-tablet');
     if (viewportActual === 'mobile') frame.classList.add('vp-mobile');
 
-    document.querySelectorAll('.vp-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.vp-btn[data-st-click="viewport"]').forEach(b => b.classList.remove('active'));
     if (btn) btn.classList.add('active');
 
     const banner = document.getElementById('vp-mode-banner');
