@@ -1722,7 +1722,7 @@ function pegarArchivoEnDropzoneActivo(file) {
             const blk = proyecto?.blocks.find(x => x.id === blkId);
             if (blk && blk.items?.[itemIdx]) {
                 comprimirImagenADataUrl(files[0], (dataUrl) => {
-                    blk.items[itemIdx].image = registrarMediaProyecto(dataUrl, files[0].name || 'imagen-soltada.webp');
+                    blk.items[itemIdx].image = registrarMediaEnProyecto(dataUrl, files[0].name || 'imagen-soltada.webp');
                     renderCanvas();
                     if (bloqueSeleccionadoId === blkId) renderInspector();
                 });
@@ -1736,7 +1736,7 @@ function pegarArchivoEnDropzoneActivo(file) {
             const blk = proyecto?.blocks.find(x => x.id === blkId);
             if (blk) {
                 comprimirImagenADataUrl(files[0], (dataUrl) => {
-                    const ref = registrarMediaProyecto(dataUrl, files[0].name || 'imagen-bloque.webp');
+                    const ref = registrarMediaEnProyecto(dataUrl, files[0].name || 'imagen-bloque.webp');
                     if (blk.type === 'gallery') {
                         blk.items.push({ title: `Foto ${blk.items.length + 1}`, image: ref });
                     } else if (blk.type === 'navbar') {

@@ -185,14 +185,14 @@ window.addEventListener('paste', evento => {
 
             if (bActual.type === 'navbar') {
                 comprimirLogoConTransparencia(file, dataUrl => {
-                    bActual.logoImage = registrarMediaProyecto(dataUrl, file.name || 'logo-pegado.png');
+                    bActual.logoImage = registrarMediaEnProyecto(dataUrl, file.name || 'logo-pegado.png');
                     renderCanvas();
                     renderInspector();
                 });
                 break;
             }
             comprimirImagenADataUrl(file, dataUrl => {
-                const ref = registrarMediaProyecto(dataUrl, file.name || 'imagen-pegada.webp');
+                const ref = registrarMediaEnProyecto(dataUrl, file.name || 'imagen-pegada.webp');
                 const b = obtenerBloqueActual();
                 if (!b) return;
                 if (b.type === 'hero' || b.type === 'cta' || b.type === 'blank') {

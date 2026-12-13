@@ -1509,7 +1509,7 @@ function subirMiniaturaGaleria(itemIdx, thumbIdx, inputEl) {
     const b = obtenerBloqueActual();
     if (!file || !b || !b.items?.[itemIdx]) return;
     comprimirImagenADataUrl(file, (dataUrl) => {
-        const ref = registrarMediaProyecto(dataUrl, file.name || `thumb-${itemIdx}-${thumbIdx}.webp`);
+        const ref = registrarMediaEnProyecto(dataUrl, file.name || `thumb-${itemIdx}-${thumbIdx}.webp`);
         if (!Array.isArray(b.items[itemIdx].thumbs)) b.items[itemIdx].thumbs = ['', '', ''];
         b.items[itemIdx].thumbs[thumbIdx] = ref;
         renderCanvas();
