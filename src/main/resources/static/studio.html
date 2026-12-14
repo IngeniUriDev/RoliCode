@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>RoliCode Studio — Constructor Visual Privado</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-    <link rel="stylesheet" href="./studio.css?v=53">
+    <link rel="stylesheet" href="./studio.css?v=54">
 </head>
 
 <body>
@@ -126,6 +126,10 @@
                                 <span>Mis Plantillas</span>
                                 <button type="button" class="st-btn st-btn-lime" style="padding:0.2rem 0.5rem; font-size:0.68rem;" data-st-click="save-my-tpl" data-help="Guarda el proyecto actual en tu historial de plantillas locales para reutilizarlo o modificarlo después.">+ Guardar actual</button>
                             </div>
+                            <label class="my-tpl-light-check" data-help="Quita las fotos pesadas y coloca una sola imagen de referencia en cada espacio para que la plantilla pese solo unos KB y puedas reutilizarla en muchos proyectos.">
+                                <input type="checkbox" id="chk-tpl-lightweight" style="width:auto;" checked>
+                                Sin fotos (ligera, imagen de referencia)
+                            </label>
                             <div id="lista-mis-plantillas" class="my-tpl-list"></div>
                         </div>
                     </div>
@@ -692,7 +696,7 @@
     </div>
 
     <!-- Módulos de RoliCode Studio cargados en orden determinista (CSP estricto script-src 'self') -->
-    <script src="./studio/state.js?v=58"></script>
+    <script src="./studio/state.js?v=59"></script>
     <script src="./studio/blocks-interaction.js?v=58"></script>
     <script src="./studio/canvas-render.js?v=63"></script>
     <script src="./studio/inspector.js?v=60"></script>

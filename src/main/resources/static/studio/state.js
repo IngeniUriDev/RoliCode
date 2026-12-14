@@ -1425,6 +1425,45 @@ function mostrarWorkspace() {
 // HISTORIAL DE MIS PLANTILLAS GUARDADAS (REUTILIZAR / INICIAR PROYECTOS)
 // =========================================================================
 const KEY_MY_TEMPLATES = 'rolicode_studio_my_templates_v1';
+const PLACEHOLDER_PLANTILLA_SVG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">'
+    + '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e1733"/><stop offset="100%" stop-color="#2c2249"/></linearGradient></defs>'
+    + '<rect width="800" height="500" fill="url(#g)"/>'
+    + '<rect x="28" y="28" width="744" height="444" rx="18" fill="none" stroke="#96BA00" stroke-opacity="0.45" stroke-width="3" stroke-dasharray="12 10"/>'
+    + '<g fill="none" stroke="#96BA00" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" transform="translate(348,165)">'
+    + '<rect x="0" y="0" width="104" height="84" rx="14"/>'
+    + '<circle cx="32" cy="28" r="9"/>'
+    + '<path d="M6 72 L36 42 L60 64 L78 48 L98 72"/>'
+    + '</g>'
+    + '<text x="400" y="295" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="26" font-weight="700">Imagen de Referencia</text>'
+    + '<text x="400" y="330" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="16">Arrastra, sube o pega (Ctrl+V) tu foto promocional</text>'
+    + '</svg>'
+);
+
+function limpiarImagenesParaPlantillaLigera(proyectoClon) {
+    const IMG_KEYS = new Set(['image', 'logoImage', 'src']);
+    function recorrer(nodo) {
+        if (!nodo || typeof nodo !== 'object') return;
+        if (Array.isArray(nodo)) {
+            nodo.forEach(item => recorrer(item));
+            return;
+        }
+        for (const k of Object.keys(nodo)) {
+            const val = nodo[k];
+            if (k === 'thumbs' && Array.isArray(val)) {
+                nodo[k] = val.map(t => (t && String(t).trim()) ? PLACEHOLDER_PLANTILLA_SVG : '');
+            } else if (IMG_KEYS.has(k) && typeof val === 'string' && val.trim()) {
+                nodo[k] = PLACEHOLDER_PLANTILLA_SVG;
+            } else if (val && typeof val === 'object') {
+                recorrer(val);
+            }
+        }
+    }
+    proyectoClon.media = {};
+    recorrer(proyectoClon.blocks);
+    recorrer(proyectoClon.pages);
+    return proyectoClon;
+}
 
 function leerMisPlantillasGuardadas() {
     try {
@@ -1443,26 +1482,37 @@ function guardarListaMisPlantillas(lista) {
 function guardarProyectoComoPlantilla() {
     if (!proyecto) return;
     asegurarPaginasProyecto();
+    const sinFotos = document.getElementById('chk-tpl-lightweight')?.checked !== false;
     const sugerido = proyecto.siteName || 'Mi Plantilla';
-    const nombreRaw = prompt('Nombre para guardar esta plantilla en tu historial:', sugerido);
+    const nombreRaw = prompt(
+        sinFotos
+            ? 'Nombre de la plantilla ligera (sin fotos pesadas, usa imagen de referencia):'
+            : 'Nombre de la plantilla completa (incluyendo todas las imágenes actuales):',
+        sugerido
+    );
     if (!nombreRaw || !nombreRaw.trim()) return;
     const nombre = nombreRaw.trim().slice(0, 48);
+    let clon = JSON.parse(JSON.stringify(proyecto));
+    if (sinFotos) clon = limpiarImagenesParaPlantillaLigera(clon);
+    const sizeKb = Math.max(1, Math.round(new Blob([JSON.stringify(clon)]).size / 1024));
     const lista = leerMisPlantillasGuardadas();
     const nueva = {
         id: 'tpl-' + Date.now(),
         name: nombre,
+        lightweight: sinFotos,
+        sizeKb,
         savedAt: new Date().toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }),
-        pagesCount: (proyecto.pages || []).length || 1,
-        blocksCount: (proyecto.pages || []).reduce((acc, p) => acc + (p.blocks?.length || 0), 0),
-        data: JSON.parse(JSON.stringify(proyecto))
+        pagesCount: (clon.pages || []).length || 1,
+        blocksCount: (clon.pages || []).reduce((acc, p) => acc + (p.blocks?.length || 0), 0),
+        data: clon
     };
     lista.unshift(nueva);
     try {
         guardarListaMisPlantillas(lista);
         renderMisPlantillasGuardadas();
-        alert(`Plantilla "${nombre}" guardada en tu historial. Puedes reutilizarla cuando quieras desde "1. Plantillas Base".`);
+        alert(`Plantilla "${nombre}" guardada (${sizeKb} KB${sinFotos ? ' — ligera con imagen de referencia' : ''}).`);
     } catch {
-        if (confirm('El espacio local del navegador está lleno por el peso de las imágenes.\n¿Quieres descargar esta plantilla como archivo .rolicode.json en tu PC para importarla cuando quieras?')) {
+        if (confirm('El espacio local del navegador está lleno.\n¿Quieres descargar esta plantilla como archivo .rolicode.json en tu PC para importarla cuando quieras?')) {
             descargarProyectoJson();
         }
     }
@@ -1521,7 +1571,7 @@ function renderMisPlantillasGuardadas() {
         <div class="my-tpl-card">
             <div class="my-tpl-info">
                 <strong>${escHtml(t.name)}</strong>
-                <span>${escHtml(t.savedAt)} • ${t.pagesCount} ${t.pagesCount === 1 ? 'ventana' : 'ventanas'}</span>
+                <span>${escHtml(t.savedAt)} • ${t.pagesCount} ${t.pagesCount === 1 ? 'ventana' : 'ventanas'}${t.sizeKb ? ` • ${t.sizeKb} KB` : ''}${t.lightweight ? ' • Ref.' : ''}</span>
             </div>
             <div class="my-tpl-actions">
                 <button type="button" class="st-btn st-btn-lime" style="padding:0.18rem 0.48rem; font-size:0.68rem;" data-st-click="load-my-tpl" data-a="${escHtml(t.id)}" data-help="Carga esta plantilla en el lienzo para modificarla o iniciar un proyecto nuevo.">Cargar</button>

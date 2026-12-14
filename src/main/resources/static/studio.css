@@ -3749,7 +3749,16 @@ body.light-mode .live-copy-btn.is-copied {
     align-items: center;
     justify-content: space-between;
     gap: 0.4rem;
-    margin-bottom: 0.45rem;
+    margin-bottom: 0.35rem;
+}
+.my-tpl-light-check {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.68rem;
+    color: var(--st-muted);
+    cursor: pointer;
+    margin-bottom: 0.48rem;
 }
 .my-tpl-head span {
     font-size: 0.72rem;
