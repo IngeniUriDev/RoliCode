@@ -1014,22 +1014,20 @@ function descargarProyectoZip() {
     const archivos = generarArchivosProyecto(stackSeleccionado);
     const media = asegurarBibliotecaMedios();
     const esVite = stackSeleccionado === 'react' || stackSeleccionado === 'react-ts' || stackSeleccionado === 'vue';
-    const reemplazos = [];
+    const mapaUrlMedia = {};
     for (const [id, item] of Object.entries(media)) {
         const dec = dataUrlABytesYExt(item?.dataUrl);
         if (dec) {
             const rutaZip = esVite ? `public/images/${id}.${dec.ext}` : `images/${id}.${dec.ext}`;
             const rutaUrl = esVite ? `/images/${id}.${dec.ext}` : `./images/${id}.${dec.ext}`;
             archivos[rutaZip] = dec.bytes;
-            reemplazos.push([`media://${id}`, rutaUrl]);
+            mapaUrlMedia[id] = rutaUrl;
         }
     }
-    if (reemplazos.length) {
+    if (Object.keys(mapaUrlMedia).length) {
         for (const [k, v] of Object.entries(archivos)) {
             if (typeof v === 'string') {
-                let txt = v;
-                reemplazos.forEach(([from, to]) => { txt = txt.split(from).join(to); });
-                archivos[k] = txt;
+                archivos[k] = v.replace(/media:\/\/(m-\d+)/g, (full, id) => mapaUrlMedia[id] || full);
             }
         }
     }

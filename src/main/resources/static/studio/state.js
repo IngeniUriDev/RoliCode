@@ -757,20 +757,23 @@ function resolverMediaUrl(src) {
 }
 
 function dataUrlABytesYExt(dataUrl) {
-    const m = String(dataUrl || '').match(/^data:image\/([a-zA-Z0-9+.-]+)(;base64)?,([\s\S]*)$/);
+    const m = String(dataUrl || '').match(/^data:image\/([a-zA-Z0-9+.-]+)((?:;[^;,]+)*),([\s\S]*)$/);
     if (!m) return null;
     let ext = m[1].toLowerCase();
     if (ext === 'jpeg') ext = 'jpg';
     if (ext.includes('svg')) ext = 'svg';
-    const esB64 = !!m[2];
+    const params = m[2] || '';
+    const esB64 = /;base64/i.test(params);
     const payload = m[3];
     if (esB64) {
-        const bin = atob(payload);
+        const bin = atob(payload.replace(/\s+/g, ''));
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         return { bytes, ext };
     }
-    return { bytes: new TextEncoder().encode(decodeURIComponent(payload)), ext };
+    let decoded = payload;
+    try { decoded = decodeURIComponent(payload); } catch { /* mantener raw si ya está decodificado */ }
+    return { bytes: new TextEncoder().encode(decoded), ext };
 }
 
 function abrirModalMedios(destino = null) {
