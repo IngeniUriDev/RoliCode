@@ -886,6 +886,7 @@ document.querySelectorAll('[data-mod="booking-agenda"]').forEach(sec => {
                     ? { '@vitejs/plugin-react': '^4.3.0', vite: '^6.0.0', typescript: '^5.7.0', '@types/react': '^19.0.0', '@types/react-dom': '^19.0.0' }
                     : { '@vitejs/plugin-react': '^4.3.0', vite: '^6.0.0' }
             }, null, 2),
+            'vite.config.js': `import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\n\nexport default defineConfig({\n  plugins: [react()]\n});\n`,
             'index.html': `<!DOCTYPE html>\n<html lang="es">\n<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${escHtml(proyecto.siteName)}</title></head>\n<body><div id="root"></div><script type="module" src="/src/main.${ext}"></script></body>\n</html>\n`,
             'src/styles.css': css,
             [`src/main.${ext}`]: `import React from 'react';\nimport ReactDOM from 'react-dom/client';\nimport App from './App';\nimport './styles.css';\n\nReactDOM.createRoot(document.getElementById('root')${esTs ? '!' : ''}).render(<React.StrictMode><App /></React.StrictMode>);\n`,
@@ -913,6 +914,7 @@ document.querySelectorAll('[data-mod="booking-agenda"]').forEach(sec => {
             dependencies: { vue: '^3.5.0' },
             devDependencies: { '@vitejs/plugin-vue': '^5.2.0', vite: '^6.0.0' }
         }, null, 2),
+        'vite.config.js': `import { defineConfig } from 'vite';\nimport vue from '@vitejs/plugin-vue';\n\nexport default defineConfig({\n  plugins: [vue()]\n});\n`,
         'index.html': `<!DOCTYPE html>\n<html lang="es">\n<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${escHtml(proyecto.siteName)}</title></head>\n<body><div id="app"></div><script type="module" src="/src/main.js"></script></body>\n</html>\n`,
         'src/styles.css': css,
         'src/main.js': `import { createApp } from 'vue';\nimport App from './App.vue';\nimport './styles.css';\ncreateApp(App).mount('#app');\n`,
@@ -987,13 +989,15 @@ function crearZipBlob(archivosObj) {
 function descargarProyectoZip() {
     const archivos = generarArchivosProyecto(stackSeleccionado);
     const media = asegurarBibliotecaMedios();
+    const esVite = stackSeleccionado === 'react' || stackSeleccionado === 'react-ts' || stackSeleccionado === 'vue';
     const reemplazos = [];
     for (const [id, item] of Object.entries(media)) {
         const dec = dataUrlABytesYExt(item?.dataUrl);
         if (dec) {
-            const rutaZip = `images/${id}.${dec.ext}`;
+            const rutaZip = esVite ? `public/images/${id}.${dec.ext}` : `images/${id}.${dec.ext}`;
+            const rutaUrl = esVite ? `/images/${id}.${dec.ext}` : `./images/${id}.${dec.ext}`;
             archivos[rutaZip] = dec.bytes;
-            reemplazos.push([`media://${id}`, `./${rutaZip}`]);
+            reemplazos.push([`media://${id}`, rutaUrl]);
         }
     }
     if (reemplazos.length) {
