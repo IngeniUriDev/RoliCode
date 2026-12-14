@@ -871,56 +871,80 @@ document.querySelectorAll('[data-mod="booking-agenda"]').forEach(sec => {
         };
     }
 
-    if (stack === 'react' || stack === 'react-ts') {
-        const esTs = stack === 'react-ts';
-        const ext = esTs ? 'tsx' : 'jsx';
-        const files = {
+    if (stack === 'react' || stack === 'react-ts' || stack === 'vue') {
+        const htmlPack = generarArchivosProyecto('html');
+        const pagesMap = {};
+        let fontsLinks = '';
+        Object.entries(htmlPack).forEach(([fname, content]) => {
+            if (!fname.endsWith('.html') || typeof content !== 'string') return;
+            const slug = fname.replace(/\.html$/, '');
+            if (fname === 'index.html') {
+                const links = content.match(/<link[^>]+fonts\.googleapis\.com[^>]*>/gi) || [];
+                fontsLinks = links.join('\n  ');
+            }
+            const bodyMatch = content.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+            const rawBody = bodyMatch ? bodyMatch[1] : content;
+            pagesMap[slug] = rawBody.replace(/<script[^>]*src="\.\/script\.js"[^>]*><\/script>/gi, '').trim();
+        });
+
+        const runtimeJs = `// Runtime interactivo generado por RoliCode Studio\nexport function initSiteRuntime() {\n  try {\n${htmlPack['script.js'] || ''}\n    if (typeof alternarTemaSitio === 'function') window.alternarTemaSitio = alternarTemaSitio;\n    if (typeof agregarAlCarrito === 'function') window.agregarAlCarrito = agregarAlCarrito;\n  } catch (e) {\n    console.warn('[RoliCode Runtime]', e);\n  }\n}\n`;
+        const pkgName = (proyecto.siteName || 'sitio-web').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'sitio-web';
+
+        if (stack === 'react' || stack === 'react-ts') {
+            const esTs = stack === 'react-ts';
+            const ext = esTs ? 'tsx' : 'jsx';
+            const files = {
+                'package.json': JSON.stringify({
+                    name: pkgName,
+                    private: true,
+                    version: '1.0.0',
+                    type: 'module',
+                    scripts: { dev: 'vite', build: 'vite build' },
+                    dependencies: { react: '^19.0.0', 'react-dom': '^19.0.0' },
+                    devDependencies: esTs
+                        ? { '@vitejs/plugin-react': '^4.3.0', vite: '^6.0.0', typescript: '^5.7.0', '@types/react': '^19.0.0', '@types/react-dom': '^19.0.0' }
+                        : { '@vitejs/plugin-react': '^4.3.0', vite: '^6.0.0' }
+                }, null, 2),
+                'vite.config.js': `import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\n\nexport default defineConfig({\n  plugins: [react()]\n});\n`,
+                'index.html': `<!DOCTYPE html>\n<html lang="es">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>${escHtml(proyecto.siteName)}</title>\n  ${fontsLinks}\n</head>\n<body><div id="root"></div><script type="module" src="/src/main.${ext}"></script></body>\n</html>\n`,
+                'src/styles.css': htmlPack['styles.css'] || css,
+                'src/pages.json': JSON.stringify(pagesMap, null, 2),
+                'src/siteRuntime.js': runtimeJs,
+                [`src/main.${ext}`]: `import React from 'react';\nimport ReactDOM from 'react-dom/client';\nimport App from './App';\nimport './styles.css';\n\nReactDOM.createRoot(document.getElementById('root')${esTs ? '!' : ''}).render(<React.StrictMode><App /></React.StrictMode>);\n`,
+                [`src/App.${ext}`]: `import { useEffect, useRef, useState } from 'react';\nimport pagesRaw from './pages.json';\nimport { initSiteRuntime } from './siteRuntime.js';\n\nconst PAGES${esTs ? ': Record<string, string>' : ''} = pagesRaw;\n\nexport default function App() {\n  const [slug, setSlug] = useState('index');\n  const hostRef = useRef${esTs ? '<HTMLDivElement | null>' : ''}(null);\n\n  useEffect(() => {\n    initSiteRuntime();\n    window.scrollTo({ top: 0, behavior: 'smooth' });\n  }, [slug]);\n\n  const handleClick = (e${esTs ? ': React.MouseEvent<HTMLDivElement>' : ''}) => {\n    const link = (e.target as HTMLElement)?.closest?.('a');\n    if (!link) return;\n    const href = (link.getAttribute('href') || '').trim();\n    const m = href.match(/^\\.?\\/?([a-z0-9-]+)\\.html$/i);\n    if (m && PAGES[m[1]]) {\n      e.preventDefault();\n      setSlug(m[1]);\n    }\n  };\n\n  return (\n    <div\n      ref={hostRef}\n      onClick={handleClick}\n      dangerouslySetInnerHTML={{ __html: PAGES[slug] || PAGES.index || '' }}\n    />\n  );\n}\n`,
+                'README.md': `# ${proyecto.siteName} (${esTs ? 'React + TypeScript' : 'React'})\nEjecuta \`npm install\` y luego \`npm run dev\`.\n`
+            };
+            if (esTs) {
+                files['tsconfig.json'] = JSON.stringify({
+                    compilerOptions: { target: 'ES2020', lib: ['ES2020', 'DOM'], module: 'ESNext', moduleResolution: 'bundler', resolveJsonModule: true, allowJs: true, jsx: 'react-jsx', strict: false }
+                }, null, 2);
+            } else {
+                files[`src/App.${ext}`] = files[`src/App.${ext}`].replace('(e.target as HTMLElement)', 'e.target');
+            }
+            return files;
+        }
+
+        // Vue 3 (Vite)
+        return {
             'package.json': JSON.stringify({
-                name: proyecto.siteName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+                name: pkgName,
                 private: true,
                 version: '1.0.0',
                 type: 'module',
                 scripts: { dev: 'vite', build: 'vite build' },
-                dependencies: { react: '^19.0.0', 'react-dom': '^19.0.0' },
-                devDependencies: esTs
-                    ? { '@vitejs/plugin-react': '^4.3.0', vite: '^6.0.0', typescript: '^5.7.0', '@types/react': '^19.0.0', '@types/react-dom': '^19.0.0' }
-                    : { '@vitejs/plugin-react': '^4.3.0', vite: '^6.0.0' }
+                dependencies: { vue: '^3.5.0' },
+                devDependencies: { '@vitejs/plugin-vue': '^5.2.0', vite: '^6.0.0' }
             }, null, 2),
-            'vite.config.js': `import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\n\nexport default defineConfig({\n  plugins: [react()]\n});\n`,
-            'index.html': `<!DOCTYPE html>\n<html lang="es">\n<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${escHtml(proyecto.siteName)}</title></head>\n<body><div id="root"></div><script type="module" src="/src/main.${ext}"></script></body>\n</html>\n`,
-            'src/styles.css': css,
-            [`src/main.${ext}`]: `import React from 'react';\nimport ReactDOM from 'react-dom/client';\nimport App from './App';\nimport './styles.css';\n\nReactDOM.createRoot(document.getElementById('root')${esTs ? '!' : ''}).render(<React.StrictMode><App /></React.StrictMode>);\n`,
-            [`src/App.${ext}`]: `${esTs ? "import type { SiteConfig, CartItem } from './types';\n" : ''}import { useState } from 'react';\n\nconst SITE_DATA${esTs ? ': SiteConfig' : ''} = ${dataJson};\n\nexport default function App() {\n  const [cart, setCart] = useState${esTs ? '<CartItem[]>' : ''}([]);\n  const addToCart = (title${esTs ? ': string' : ''}, price${esTs ? ': number' : ''}) => setCart(prev => [...prev, { title, price }]);\n  const total = cart.reduce((acc, item) => acc + item.price, 0);\n\n  return (\n    <div>\n      {SITE_DATA.blocks.some(b => b.type === 'catalog') && (\n        <div className="cart-bar"><strong>{SITE_DATA.siteName}</strong><span>Carrito: {cart.length} (\${total.toFixed(2)} MXN)</span></div>\n      )}\n      {SITE_DATA.blocks.map(b => {\n        const anim = b.animation && b.animation !== 'none' ? 'anim-' + b.animation : '';\n        const pad = (b.paddingY || 46) + 'px 1.5rem';\n        if (b.type === 'hero') return <header key={b.id} className={'hero ' + anim} style={{ padding: pad }}><h1>{b.title}</h1><p>{b.subtitle}</p><a className="btn" href={b.ctaHref}>{b.ctaText}</a>{b.image && <div style={{ marginTop: '1.2rem' }}><img src={b.image} alt="" style={{ maxWidth: '100%', maxHeight: 280, borderRadius: b.radius }} /></div>}</header>;\n        if (b.type === 'features') return <section key={b.id} className={'section ' + anim} style={{ padding: pad, maxWidth: b.maxWidth }}><h2 style={{ textAlign: 'center' }}>{b.heading}</h2><div className="grid" style={{ gridTemplateColumns: \`repeat(auto-fit, minmax(\${b.cardSize || 220}px, 1fr))\` }}>{b.items?.map((i, idx) => <div key={idx} className="card" style={{ borderRadius: b.radius }}>{i.image && <img src={i.image} alt={i.title} />}<div className="card-pad"><h3>{i.title}</h3><p>{i.desc}</p></div></div>)}</div></section>;\n        if (b.type === 'catalog') return <section key={b.id} id="catalogo" className={'section ' + anim} style={{ padding: pad, maxWidth: b.maxWidth }}><h2 style={{ textAlign: 'center' }}>{b.heading}</h2><div className="grid" style={{ gridTemplateColumns: \`repeat(auto-fit, minmax(\${b.cardSize || 220}px, 1fr))\` }}>{b.items?.map((i, idx) => <div key={idx} className="card" style={{ borderRadius: b.radius }}>{i.image && <img src={i.image} alt={i.title} />}<div className="card-pad"><h3>{i.title}</h3><p>{i.desc}</p><div className="price">\${Number(i.price || 0).toFixed(2)} MXN</div><button className="btn" onClick={() => addToCart(i.title, Number(i.price || 0))}>Agregar</button></div></div>)}</div></section>;\n        if (b.type === 'gallery') return <section key={b.id} className={'section ' + anim} style={{ padding: pad, maxWidth: b.maxWidth }}><h2 style={{ textAlign: 'center' }}>{b.heading}</h2><div className="grid" style={{ gridTemplateColumns: \`repeat(auto-fit, minmax(\${b.cardSize || 230}px, 1fr))\` }}>{b.items?.map((i, idx) => <figure key={idx} className="card" style={{ borderRadius: b.radius }}>{i.image && <img src={i.image} alt={i.title} />}<figcaption className="card-pad"><strong>{i.title}</strong></figcaption></figure>)}</div></section>;\n        if (b.type === 'cta') return <section key={b.id} id="contacto" className={'cta-band ' + anim} style={{ padding: pad }}><h2>{b.title}</h2><p>{b.subtitle}</p><a className="btn btn-accent" href={b.buttonHref}>{b.buttonText}</a></section>;\n        return <footer key={b.id} className={anim} style={{ padding: pad }}>{b.text}</footer>;\n      })}\n    </div>\n  );\n}\n`,
-            'README.md': `# ${proyecto.siteName} (${esTs ? 'React + TypeScript' : 'React'})\nEjecuta \`npm install\` y luego \`npm run dev\`.\n`
+            'vite.config.js': `import { defineConfig } from 'vite';\nimport vue from '@vitejs/plugin-vue';\n\nexport default defineConfig({\n  plugins: [vue()]\n});\n`,
+            'index.html': `<!DOCTYPE html>\n<html lang="es">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>${escHtml(proyecto.siteName)}</title>\n  ${fontsLinks}\n</head>\n<body><div id="app"></div><script type="module" src="/src/main.js"></script></body>\n</html>\n`,
+            'src/styles.css': htmlPack['styles.css'] || css,
+            'src/pages.json': JSON.stringify(pagesMap, null, 2),
+            'src/siteRuntime.js': runtimeJs,
+            'src/main.js': `import { createApp } from 'vue';\nimport App from './App.vue';\nimport './styles.css';\ncreateApp(App).mount('#app');\n`,
+            'src/App.vue': `<script setup>\nimport { ref, onMounted, watch, nextTick } from 'vue';\nimport pages from './pages.json';\nimport { initSiteRuntime } from './siteRuntime.js';\n\nconst slug = ref('index');\n\nonMounted(() => initSiteRuntime());\nwatch(slug, async () => {\n  await nextTick();\n  initSiteRuntime();\n  window.scrollTo({ top: 0, behavior: 'smooth' });\n});\n\nfunction onRootClick(e) {\n  const link = e.target?.closest?.('a');\n  if (!link) return;\n  const href = (link.getAttribute('href') || '').trim();\n  const m = href.match(/^\\.?\\/?([a-z0-9-]+)\\.html$/i);\n  if (m && pages[m[1]]) {\n    e.preventDefault();\n    slug.value = m[1];\n  }\n}\n</script>\n\n<template>\n  <div @click="onRootClick" v-html="pages[slug] || pages.index || ''"></div>\n</template>\n`,
+            'README.md': `# ${proyecto.siteName} (Vue 3 + Vite)\nEjecuta \`npm install\` y luego \`npm run dev\`.\n`
         };
-
-        if (esTs) {
-            files['tsconfig.json'] = JSON.stringify({
-                compilerOptions: { target: 'ES2020', lib: ['ES2020', 'DOM'], module: 'ESNext', moduleResolution: 'bundler', jsx: 'react-jsx', strict: true }
-            }, null, 2);
-            files['src/types.ts'] = `export interface BlockItem { title: string; desc?: string; price?: number; image?: string; }\nexport interface CartItem { title: string; price: number; }\nexport interface Block {\n  id: string;\n  type: 'hero' | 'features' | 'catalog' | 'gallery' | 'cta' | 'footer';\n  paddingY?: number; maxWidth?: number; cardSize?: number; radius?: number; animation?: string;\n  title?: string; subtitle?: string; ctaText?: string; ctaHref?: string; image?: string;\n  heading?: string; items?: BlockItem[]; buttonText?: string; buttonHref?: string; text?: string;\n}\nexport interface SiteConfig { siteName: string; primary: string; accent: string; bg: string; blocks: Block[]; }\n`;
-        }
-        return files;
     }
-
-    // Vue 3 (Vite)
-    return {
-        'package.json': JSON.stringify({
-            name: proyecto.siteName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-            private: true,
-            version: '1.0.0',
-            type: 'module',
-            scripts: { dev: 'vite', build: 'vite build' },
-            dependencies: { vue: '^3.5.0' },
-            devDependencies: { '@vitejs/plugin-vue': '^5.2.0', vite: '^6.0.0' }
-        }, null, 2),
-        'vite.config.js': `import { defineConfig } from 'vite';\nimport vue from '@vitejs/plugin-vue';\n\nexport default defineConfig({\n  plugins: [vue()]\n});\n`,
-        'index.html': `<!DOCTYPE html>\n<html lang="es">\n<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${escHtml(proyecto.siteName)}</title></head>\n<body><div id="app"></div><script type="module" src="/src/main.js"></script></body>\n</html>\n`,
-        'src/styles.css': css,
-        'src/main.js': `import { createApp } from 'vue';\nimport App from './App.vue';\nimport './styles.css';\ncreateApp(App).mount('#app');\n`,
-        'src/App.vue': `<script setup>\nimport { ref, computed } from 'vue';\nconst site = ${dataJson};\nconst cart = ref([]);\nconst addToCart = (title, price) => cart.value.push({ title, price });\nconst total = computed(() => cart.value.reduce((s, p) => s + p.price, 0));\n</script>\n\n<template>\n  <div>\n    <div v-if="site.blocks.some(b => b.type === 'catalog')" class="cart-bar">\n      <strong>{{ site.siteName }}</strong>\n      <span>Carrito: {{ cart.length }} (\${{ total.toFixed(2) }} MXN)</span>\n    </div>\n    <template v-for="b in site.blocks" :key="b.id">\n      <header v-if="b.type === 'hero'" :class="['hero', b.animation !== 'none' ? 'anim-' + b.animation : '']" :style="{ padding: (b.paddingY || 64) + 'px 1.5rem' }">\n        <h1>{{ b.title }}</h1><p>{{ b.subtitle }}</p>\n        <a class="btn" :href="b.ctaHref">{{ b.ctaText }}</a>\n        <div v-if="b.image" style="margin-top:1.2rem"><img :src="b.image" alt="" :style="{ maxWidth:'100%', maxHeight:'280px', borderRadius: (b.radius||10)+'px' }"></div>\n      </header>\n      <section v-else-if="b.type === 'features'" :class="['section', b.animation !== 'none' ? 'anim-' + b.animation : '']" :style="{ padding: (b.paddingY || 46) + 'px 1.5rem', maxWidth: (b.maxWidth || 980) + 'px' }">\n        <h2 style="text-align:center">{{ b.heading }}</h2>\n        <div class="grid" :style="{ gridTemplateColumns: \`repeat(auto-fit, minmax(\${b.cardSize || 220}px, 1fr))\` }"><div v-for="(i, idx) in b.items" :key="idx" class="card" :style="{ borderRadius: (b.radius||10)+'px' }"><img v-if="i.image" :src="i.image" :alt="i.title"><div class="card-pad"><h3>{{ i.title }}</h3><p>{{ i.desc }}</p></div></div></div>\n      </section>\n      <section v-else-if="b.type === 'catalog'" id="catalogo" :class="['section', b.animation !== 'none' ? 'anim-' + b.animation : '']" :style="{ padding: (b.paddingY || 46) + 'px 1.5rem', maxWidth: (b.maxWidth || 980) + 'px' }">\n        <h2 style="text-align:center">{{ b.heading }}</h2>\n        <div class="grid" :style="{ gridTemplateColumns: \`repeat(auto-fit, minmax(\${b.cardSize || 220}px, 1fr))\` }"><div v-for="(i, idx) in b.items" :key="idx" class="card" :style="{ borderRadius: (b.radius||10)+'px' }"><img v-if="i.image" :src="i.image" :alt="i.title"><div class="card-pad"><h3>{{ i.title }}</h3><p>{{ i.desc }}</p><div class="price">\${{ Number(i.price).toFixed(2) }} MXN</div><button class="btn" @click="addToCart(i.title, Number(i.price))">Agregar</button></div></div></div>\n      </section>\n      <section v-else-if="b.type === 'gallery'" :class="['section', b.animation !== 'none' ? 'anim-' + b.animation : '']" :style="{ padding: (b.paddingY || 46) + 'px 1.5rem', maxWidth: (b.maxWidth || 980) + 'px' }">\n        <h2 style="text-align:center">{{ b.heading }}</h2>\n        <div class="grid" :style="{ gridTemplateColumns: \`repeat(auto-fit, minmax(\${b.cardSize || 230}px, 1fr))\` }"><figure v-for="(i, idx) in b.items" :key="idx" class="card" :style="{ borderRadius: (b.radius||10)+'px' }"><img v-if="i.image" :src="i.image" :alt="i.title"><figcaption class="card-pad"><strong>{{ i.title }}</strong></figcaption></figure></div>\n      </section>\n      <section v-else-if="b.type === 'cta'" id="contacto" :class="['cta-band', b.animation !== 'none' ? 'anim-' + b.animation : '']" :style="{ padding: (b.paddingY || 46) + 'px 1.5rem' }">\n        <h2>{{ b.title }}</h2><p>{{ b.subtitle }}</p>\n        <a class="btn btn-accent" :href="b.buttonHref">{{ b.buttonText }}</a>\n      </section>\n      <footer v-else :class="b.animation !== 'none' ? 'anim-' + b.animation : ''" :style="{ padding: (b.paddingY || 24) + 'px 1.5rem' }">{{ b.text }}</footer>\n    </template>\n  </div>\n</template>\n`,
-        'README.md': `# ${proyecto.siteName} (Vue 3 + Animaciones)\nEjecuta \`npm install\` y luego \`npm run dev\`.\n`
-    };
 }
 
 // Empaquetador ZIP mínimo sin dependencias externas (estándar PKZIP Store + CRC32)
