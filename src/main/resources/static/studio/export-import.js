@@ -115,6 +115,16 @@ footer { background: #090612; color: #94a3b8; text-align: center; font-size: 0.8
 .st-pm-tile:hover .st-pm-overlay { opacity: 1; }
 @media (max-width: 900px) { .st-gal-pm { grid-template-columns: repeat(2, minmax(0, 1fr)); } .st-pm-hero { grid-row: span 2; min-height: 320px; } }
 @media (max-width: 600px) { .st-gal-pm { grid-template-columns: 1fr; } .st-pm-hero, .st-pm-tall, .st-pm-big, .st-pm-wide { grid-column: span 1; grid-row: span 1; min-height: 240px; } }
+.st-gal-staggered { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.2rem; }
+@keyframes stCardOpen { 0% { opacity: 0; transform: scale(0.92) translateY(12px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+.st-stag-card { position: relative; aspect-ratio: 3 / 4; overflow: hidden; cursor: zoom-in; box-shadow: 0 8px 24px rgba(0,0,0,0.38); opacity: 0; transform: scale(0.92) translateY(12px); animation: stCardOpen 0.7s cubic-bezier(0.22,0.61,0.36,1) forwards; animation-delay: calc(var(--st-idx, 0) * 120ms); background: var(--card); }
+.st-stag-card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s ease; }
+.st-stag-card:hover img { transform: scale(1.08); }
+.st-stag-info { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.1rem 1rem 0.9rem; background: linear-gradient(to top, rgba(0,0,0,0.82), transparent); color: #fff; transform: translateY(8px); opacity: 0; transition: all 0.35s ease; pointer-events: none; }
+.st-stag-card:hover .st-stag-info { transform: translateY(0); opacity: 1; }
+.st-stag-info h3 { margin: 0; font-size: 1rem; font-weight: 600; color: #fff; }
+.st-stag-info span { font-size: 0.75rem; color: rgba(255,255,255,0.82); }
+@media (prefers-reduced-motion: reduce) { .st-stag-card { animation: none; opacity: 1; transform: none; } }
 .st-lb-backdrop { position: fixed; inset: 0; z-index: 9999; background: rgba(8,6,16,0.88); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 1.5rem; }
 .st-lb-backdrop.is-open { display: flex; }
 .st-lb-close { position: fixed; top: 1rem; right: 1.25rem; width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.28); background: rgba(15,11,26,0.85); color: #fff; font-size: 1.55rem; cursor: pointer; }
@@ -362,6 +372,9 @@ function generarArchivosProyecto(stack) {
                     gCls = 'st-gal-pm';
                     const sp = ['st-pm-hero', 'st-pm-tall', 'st-pm-tall', 'st-pm-wide', '', '', '', '', 'st-pm-big', 'st-pm-wide'];
                     cards = its.map((i, idx) => `<article class="st-pm-tile ${sp[idx % sp.length]}" data-gal-item="${escHtml(i.category || '')}" style="border-radius:4px">${i.image ? `<img ${lbAttrs(i)} src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="st-pm-label"><h3>${escHtml(i.title)}</h3><span>${escHtml(i.category || i.price || '')}</span></div><div class="st-pm-overlay" style="pointer-events:none">${svgIcon}<strong>Ver Imagen</strong></div></article>`).join('');
+                } else if (est === 'staggered-cards') {
+                    gCls = 'st-gal-staggered';
+                    cards = its.map((i, idx) => `<article class="st-stag-card" data-gal-item="${escHtml(i.category || '')}" style="--st-idx:${idx};border-radius:${b.radius}px">${i.image ? `<img ${lbAttrs(i)} src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}<div class="st-stag-info"><h3>${escHtml(i.title)}</h3>${i.category || i.price ? `<span>${escHtml(i.category || '')}${i.category && i.price ? ' • ' : ''}${escHtml(i.price || '')}</span>` : ''}</div></article>`).join('');
                 } else {
                     cards = its.map(i => `<figure class="card" data-gal-item="${escHtml(i.category || '')}" style="border-radius:${b.radius}px;padding:0.7rem;margin:0"><div class="st-gal-main-wrap" style="border-radius:${Math.max(4, b.radius - 6)}px">${i.image ? `<img ${lbAttrs(i)} src="${escHtml(i.image)}" alt="${escHtml(i.title)}">` : ''}</div><figcaption style="padding:0.7rem 0.25rem 0.2rem"><div style="display:flex;justify-content:space-between;align-items:center"><strong>${escHtml(i.title)}</strong><span style="font-size:0.72rem;color:var(--accent)">${escHtml(i.category || '')}</span></div><p style="margin:0.3rem 0 0;font-size:0.82rem;color:var(--muted)">${escHtml(i.desc || '')}</p></figcaption></figure>`).join('');
                 }

@@ -924,6 +924,24 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
                         </div>
                     </article>`;
             }).join('');
+        } else if (estilo === 'staggered-cards') {
+            gridClass = 'st-gal-staggered';
+            gridStyle = '';
+            cardsHtml = visibles.map(({ it, idx }, visPos) => {
+                const selCls = esObjetoSeleccionado(b.id, 'item', idx) ? ' st-obj-selected' : '';
+                const mainSrc = it.image ? resolverMediaUrl(it.image) : '';
+                return `
+                    <article class="st-selectable-card st-stag-card${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" style="--st-idx:${visPos}; border-radius:${rad};">
+                        ${mainSrc
+                            ? `<img src="${escHtml(mainSrc)}" alt="${escHtml(it.title)}" data-st-click="open-lightbox" data-a="${b.id}" data-b="${idx}" title="Clic para agrandar imagen">`
+                            : `<div style="height:100%;display:flex;align-items:center;justify-content:center;background:${cardSurface};color:${blkMuted};font-size:0.82rem;">Sube o arrastra una foto</div>`
+                        }
+                        <div class="st-stag-info">
+                            <h3>${escHtml(it.title)}</h3>
+                            ${it.category || it.price ? `<span>${escHtml(it.category || '')}${it.category && it.price ? ' • ' : ''}${escHtml(it.price || '')}</span>` : ''}
+                        </div>
+                    </article>`;
+            }).join('');
         } else {
             cardsHtml = visibles.map(({ it, idx }) => {
                 const selCls = esObjetoSeleccionado(b.id, 'item', idx) ? ' st-obj-selected' : '';
