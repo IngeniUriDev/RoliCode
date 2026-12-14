@@ -111,6 +111,8 @@ document.addEventListener('click', (e) => {
     else if (act === 'create-gallery-page') crearVentanaGaleria(a || 'collections');
     else if (act === 'gal-filter') { e.stopPropagation(); filtrarGaleriaShowcaseVivo(a, b); }
     else if (act === 'gal-thumb') { e.stopPropagation(); intercambiarMiniaturaGaleriaVivo(a, Number(b), Number(c)); }
+    else if (act === 'timed-pick') { e.stopPropagation(); activarTarjetaTimedVivo(a, Number(b)); }
+    else if (act === 'timed-nav') { e.stopPropagation(); moverTarjetaTimedVivo(a, Number(b)); }
     else if (act === 'open-lightbox') { e.stopPropagation(); abrirLightboxGaleria(a, Number(b)); }
     else if (act === 'toggle-flip-card') { e.stopPropagation(); el.closest('.st-flip-card')?.classList.toggle('is-flipped'); }
     else if (act === 'close-lightbox') cerrarLightboxGaleria();

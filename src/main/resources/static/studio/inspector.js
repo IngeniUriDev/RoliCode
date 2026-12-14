@@ -1523,7 +1523,7 @@ function renderInspector() {
                     <option value="menu-grid" ${est === 'menu-grid' ? 'selected' : ''}>Menú / Carta Visual (con precio y categoría)</option>
                     <option value="bento" ${est === 'bento' ? 'selected' : ''}>Mosaico Bento Editorial</option>
                     <option value="portfolio-mosaic" ${est === 'portfolio-mosaic' ? 'selected' : ''}>Portafolio Mosaico (Estilo Revista / Fotografía)</option>
-                    <option value="staggered-cards" ${est === 'staggered-cards' ? 'selected' : ''}>Apertura Temporizada (Cascada Vertical 3:4)</option>
+                    <option value="timed-cards" ${est === 'timed-cards' ? 'selected' : ''}>Tarjetas Expandibles (Timed Card Opening)</option>
                     <option value="polaroid" ${est === 'polaroid' ? 'selected' : ''}>Tarjetas Fotográficas</option>
                 </select>
             </div>

@@ -1489,6 +1489,22 @@ function filtrarGaleriaShowcaseVivo(blockId, categoria) {
     const b = proyecto?.blocks.find(x => x.id === blockId);
     if (!b || b.type !== 'gallery-showcase') return;
     b.activeFilter = categoria || 'all';
+    b.timedIdx = 0;
+    renderCanvas();
+}
+
+function activarTarjetaTimedVivo(blockId, idx) {
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b || b.type !== 'gallery-showcase') return;
+    b.timedIdx = Math.max(0, Number(idx || 0));
+    renderCanvas();
+}
+
+function moverTarjetaTimedVivo(blockId, delta) {
+    const b = proyecto?.blocks.find(x => x.id === blockId);
+    if (!b || !b.items?.length) return;
+    const n = b.items.length;
+    b.timedIdx = ((Number(b.timedIdx || 0) + Number(delta || 1)) % n + n) % n;
     renderCanvas();
 }
 

@@ -924,24 +924,58 @@ function renderBloqueHTML(bOrig, conAnimacion = false) {
                         </div>
                     </article>`;
             }).join('');
-        } else if (estilo === 'staggered-cards') {
-            gridClass = 'st-gal-staggered';
+        } else if (estilo === 'timed-cards') {
+            gridClass = 'st-timed-shell';
             gridStyle = '';
-            cardsHtml = visibles.map(({ it, idx }, visPos) => {
+            const totalVis = visibles.length;
+            const curVisPos = totalVis ? (((Number(b.timedIdx || 0)) % totalVis) + totalVis) % totalVis : 0;
+            const activo = visibles[curVisPos] || { it: {}, idx: 0 };
+            const actIt = activo.it;
+            const bgSrc = actIt.image ? resolverMediaUrl(actIt.image) : '';
+            const deck = [];
+            for (let k = 1; k < Math.min(totalVis, 5); k++) {
+                deck.push(visibles[(curVisPos + k) % totalVis]);
+            }
+            const pct = totalVis ? Math.round(((curVisPos + 1) / totalVis) * 100) : 100;
+            const numTxt = String(curVisPos + 1).padStart(2, '0');
+            const deckHtml = deck.map(({ it, idx }, dk) => {
+                const targetVisPos = (curVisPos + dk + 1) % totalVis;
+                const cSrc = it.image ? resolverMediaUrl(it.image) : '';
                 const selCls = esObjetoSeleccionado(b.id, 'item', idx) ? ' st-obj-selected' : '';
-                const mainSrc = it.image ? resolverMediaUrl(it.image) : '';
                 return `
-                    <article class="st-selectable-card st-stag-card${selCls}" data-st-click="select-obj" data-a="${b.id}" data-b="item" data-c="${idx}" style="--st-idx:${visPos}; border-radius:${rad};">
-                        ${mainSrc
-                            ? `<img src="${escHtml(mainSrc)}" alt="${escHtml(it.title)}" data-st-click="open-lightbox" data-a="${b.id}" data-b="${idx}" title="Clic para agrandar imagen">`
-                            : `<div style="height:100%;display:flex;align-items:center;justify-content:center;background:${cardSurface};color:${blkMuted};font-size:0.82rem;">Sube o arrastra una foto</div>`
-                        }
-                        <div class="st-stag-info">
-                            <h3>${escHtml(it.title)}</h3>
-                            ${it.category || it.price ? `<span>${escHtml(it.category || '')}${it.category && it.price ? ' • ' : ''}${escHtml(it.price || '')}</span>` : ''}
-                        </div>
-                    </article>`;
+                    <button type="button" class="st-timed-mini${selCls}" data-st-click="timed-pick" data-a="${b.id}" data-b="${targetVisPos}" title="Clic para expandir esta imagen a pantalla completa">
+                        ${cSrc ? `<img src="${escHtml(cSrc)}" alt="${escHtml(it.title)}">` : `<span class="st-timed-mini-empty">Sin foto</span>`}
+                        <span class="st-timed-mini-cap">
+                            <small>${escHtml(it.category || '')}</small>
+                            <strong>${escHtml(it.title || '')}</strong>
+                        </span>
+                    </button>`;
             }).join('');
+            cardsHtml = `
+                <div class="st-timed-stage" style="border-radius:${rad};">
+                    ${bgSrc ? `<img class="st-timed-bg" src="${escHtml(bgSrc)}" alt="${escHtml(actIt.title || '')}">` : `<div class="st-timed-bg" style="background:${cardSurface};"></div>`}
+                    <div class="st-timed-scrim"></div>
+                    <div class="st-timed-content">
+                        <div class="st-timed-left">
+                            <span class="st-timed-eyebrow" style="--st-tc-acc:${blkAccent};">${escHtml(actIt.category || b.heading || '')}</span>
+                            <h3 class="st-timed-title">${escHtml(actIt.title || 'Sin título')}</h3>
+                            ${actIt.desc || actIt.lightboxInfo ? `<p class="st-timed-desc">${escHtml(actIt.desc || actIt.lightboxInfo)}</p>` : ''}
+                            <div class="st-timed-cta-row">
+                                ${actIt.price ? `<span class="st-timed-price" style="color:${blkAccent};">${escHtml(actIt.price)}</span>` : ''}
+                                <button type="button" class="st-timed-open-btn" data-st-click="open-lightbox" data-a="${b.id}" data-b="${activo.idx}">Ver en grande</button>
+                            </div>
+                        </div>
+                        <div class="st-timed-right">
+                            <div class="st-timed-deck">${deckHtml}</div>
+                            <div class="st-timed-controls">
+                                <button type="button" class="st-timed-arrow" data-st-click="timed-nav" data-a="${b.id}" data-b="-1" aria-label="Anterior">&#8249;</button>
+                                <button type="button" class="st-timed-arrow" data-st-click="timed-nav" data-a="${b.id}" data-b="1" aria-label="Siguiente">&#8250;</button>
+                                <div class="st-timed-bar"><span style="width:${pct}%; background:${blkAccent};"></span></div>
+                                <strong class="st-timed-num">${numTxt}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
         } else {
             cardsHtml = visibles.map(({ it, idx }) => {
                 const selCls = esObjetoSeleccionado(b.id, 'item', idx) ? ' st-obj-selected' : '';
