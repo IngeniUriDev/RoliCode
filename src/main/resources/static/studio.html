@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>RoliCode Studio — Constructor Visual Privado</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-    <link rel="stylesheet" href="./studio.css?v=52">
+    <link rel="stylesheet" href="./studio.css?v=53">
 </head>
 
 <body>
@@ -119,6 +119,14 @@
                                 <strong>Sitio Corporativo / Consultorio</strong>
                                 <small>Estructura formal para explicar quién eres, qué ofreces y agendar contacto directo.</small>
                             </button>
+                        </div>
+
+                        <div class="my-tpl-section">
+                            <div class="my-tpl-head">
+                                <span>Mis Plantillas</span>
+                                <button type="button" class="st-btn st-btn-lime" style="padding:0.2rem 0.5rem; font-size:0.68rem;" data-st-click="save-my-tpl" data-help="Guarda el proyecto actual en tu historial de plantillas locales para reutilizarlo o modificarlo después.">+ Guardar actual</button>
+                            </div>
+                            <div id="lista-mis-plantillas" class="my-tpl-list"></div>
                         </div>
                     </div>
                 </div>
@@ -684,12 +692,12 @@
     </div>
 
     <!-- Módulos de RoliCode Studio cargados en orden determinista (CSP estricto script-src 'self') -->
-    <script src="./studio/state.js?v=57"></script>
+    <script src="./studio/state.js?v=58"></script>
     <script src="./studio/blocks-interaction.js?v=58"></script>
     <script src="./studio/canvas-render.js?v=63"></script>
     <script src="./studio/inspector.js?v=60"></script>
     <script src="./studio/export-import.js?v=64"></script>
-    <script src="./studio/events.js?v=61"></script>
+    <script src="./studio/events.js?v=62"></script>
 </body>
 
 </html>

@@ -1400,14 +1400,17 @@ async function iniciarSesionStudio(evento) {
 function mostrarWorkspace() {
     document.getElementById('studio-auth-screen').classList.add('hidden');
     document.getElementById('studio-app').classList.remove('hidden');
+    renderMisPlantillasGuardadas();
     if (!proyecto) {
         const guardado = localStorage.getItem(KEY_DRAFT_LOCAL);
         if (guardado) {
             try {
                 proyecto = JSON.parse(guardado);
+                asegurarPaginasProyecto();
                 bloqueSeleccionadoId = proyecto.blocks?.[0]?.id || null;
                 ultimoSnapshotJson = guardado;
                 sincronizarControlesGlobales();
+                renderBarraPaginas();
                 renderCanvas();
                 renderInspector();
                 actualizarBotonesHistorial();
@@ -1416,6 +1419,117 @@ function mostrarWorkspace() {
         }
         cargarPlantilla('landing', document.querySelector('.tpl-card[data-tpl="landing"]'));
     }
+}
+
+// =========================================================================
+// HISTORIAL DE MIS PLANTILLAS GUARDADAS (REUTILIZAR / INICIAR PROYECTOS)
+// =========================================================================
+const KEY_MY_TEMPLATES = 'rolicode_studio_my_templates_v1';
+
+function leerMisPlantillasGuardadas() {
+    try {
+        const raw = localStorage.getItem(KEY_MY_TEMPLATES);
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list : [];
+    } catch {
+        return [];
+    }
+}
+
+function guardarListaMisPlantillas(lista) {
+    localStorage.setItem(KEY_MY_TEMPLATES, JSON.stringify(lista));
+}
+
+function guardarProyectoComoPlantilla() {
+    if (!proyecto) return;
+    asegurarPaginasProyecto();
+    const sugerido = proyecto.siteName || 'Mi Plantilla';
+    const nombreRaw = prompt('Nombre para guardar esta plantilla en tu historial:', sugerido);
+    if (!nombreRaw || !nombreRaw.trim()) return;
+    const nombre = nombreRaw.trim().slice(0, 48);
+    const lista = leerMisPlantillasGuardadas();
+    const nueva = {
+        id: 'tpl-' + Date.now(),
+        name: nombre,
+        savedAt: new Date().toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }),
+        pagesCount: (proyecto.pages || []).length || 1,
+        blocksCount: (proyecto.pages || []).reduce((acc, p) => acc + (p.blocks?.length || 0), 0),
+        data: JSON.parse(JSON.stringify(proyecto))
+    };
+    lista.unshift(nueva);
+    try {
+        guardarListaMisPlantillas(lista);
+        renderMisPlantillasGuardadas();
+        alert(`Plantilla "${nombre}" guardada en tu historial. Puedes reutilizarla cuando quieras desde "1. Plantillas Base".`);
+    } catch {
+        if (confirm('El espacio local del navegador está lleno por el peso de las imágenes.\n¿Quieres descargar esta plantilla como archivo .rolicode.json en tu PC para importarla cuando quieras?')) {
+            descargarProyectoJson();
+        }
+    }
+}
+
+function cargarMiPlantillaGuardada(tplId) {
+    const lista = leerMisPlantillasGuardadas();
+    const tpl = lista.find(x => x.id === tplId);
+    if (!tpl || !tpl.data) return;
+    if (!confirm(`¿Cargar la plantilla "${tpl.name}" en el lienzo?\n(Si tienes cambios sin guardar en el diseño actual, guárdalo primero como plantilla o checkpoint).`)) return;
+    proyecto = JSON.parse(JSON.stringify(tpl.data));
+    asegurarPaginasProyecto();
+    bloqueSeleccionadoId = proyecto.blocks?.[0]?.id || null;
+    objetoSeleccionado = null;
+    document.querySelectorAll('.tpl-card').forEach(c => c.classList.remove('active'));
+    sincronizarControlesGlobales();
+    renderBarraPaginas();
+    renderCanvas();
+    renderInspector();
+    if (typeof guardarEnHistorial === 'function') guardarEnHistorial('Plantilla cargada: ' + tpl.name);
+}
+
+function descargarMiPlantillaJson(tplId) {
+    const tpl = leerMisPlantillasGuardadas().find(x => x.id === tplId);
+    if (!tpl || !tpl.data) return;
+    const blob = new Blob([JSON.stringify(tpl.data, null, 2)], { type: 'application/json' });
+    const slug = (tpl.name || 'plantilla').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'plantilla';
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slug}.rolicode.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+}
+
+function eliminarMiPlantillaGuardada(tplId) {
+    const lista = leerMisPlantillasGuardadas();
+    const tpl = lista.find(x => x.id === tplId);
+    if (!tpl) return;
+    if (!confirm(`¿Eliminar "${tpl.name}" de tu historial de plantillas?`)) return;
+    guardarListaMisPlantillas(lista.filter(x => x.id !== tplId));
+    renderMisPlantillasGuardadas();
+}
+
+function renderMisPlantillasGuardadas() {
+    const cont = document.getElementById('lista-mis-plantillas');
+    if (!cont) return;
+    const lista = leerMisPlantillasGuardadas();
+    if (!lista.length) {
+        cont.innerHTML = '<div class="my-tpl-empty">Aún no guardas plantillas propias. Pulsa "+ Guardar actual" para conservar este diseño y reutilizarlo después.</div>';
+        return;
+    }
+    cont.innerHTML = lista.map(t => `
+        <div class="my-tpl-card">
+            <div class="my-tpl-info">
+                <strong>${escHtml(t.name)}</strong>
+                <span>${escHtml(t.savedAt)} • ${t.pagesCount} ${t.pagesCount === 1 ? 'ventana' : 'ventanas'}</span>
+            </div>
+            <div class="my-tpl-actions">
+                <button type="button" class="st-btn st-btn-lime" style="padding:0.18rem 0.48rem; font-size:0.68rem;" data-st-click="load-my-tpl" data-a="${escHtml(t.id)}" data-help="Carga esta plantilla en el lienzo para modificarla o iniciar un proyecto nuevo.">Cargar</button>
+                <button type="button" class="st-btn st-btn-outline" style="padding:0.18rem 0.42rem; font-size:0.68rem;" data-st-click="export-my-tpl" data-a="${escHtml(t.id)}" data-help="Descarga un respaldo .rolicode.json en tu PC para abrirlo en cualquier equipo.">JSON</button>
+                <button type="button" class="st-btn st-btn-danger" style="padding:0.18rem 0.4rem; font-size:0.68rem;" data-st-click="del-my-tpl" data-a="${escHtml(t.id)}" title="Eliminar del historial">✕</button>
+            </div>
+        </div>
+    `).join('');
 }
 
 function cerrarSesionStudio() {

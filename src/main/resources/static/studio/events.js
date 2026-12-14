@@ -101,6 +101,10 @@ document.addEventListener('click', (e) => {
     else if (act === 'logout') cerrarSesionStudio();
     else if (act === 'download-zip') descargarProyectoZip();
     else if (act === 'load-tpl') cargarPlantilla(a, el);
+    else if (act === 'save-my-tpl') guardarProyectoComoPlantilla();
+    else if (act === 'load-my-tpl') cargarMiPlantillaGuardada(a);
+    else if (act === 'export-my-tpl') descargarMiPlantillaJson(a);
+    else if (act === 'del-my-tpl') eliminarMiPlantillaGuardada(a);
     else if (act === 'add-block') agregarBloque(a);
     else if (act === 'preview-theme') cambiarTemaPreviewSitio(a);
     else if (act === 'apply-theme-palette') aplicarPaletaSugerida(a);
