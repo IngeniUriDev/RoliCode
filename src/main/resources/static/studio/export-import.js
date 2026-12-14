@@ -544,8 +544,15 @@ const srObserver = new IntersectionObserver((entries) => {
       srObserver.unobserve(entry.target);
     }
   });
-}, { threshold: 0.15 });
-document.querySelectorAll('.sr-el').forEach(el => srObserver.observe(el));
+}, { threshold: 0.05 });
+document.querySelectorAll('.sr-el').forEach(el => {
+  const r = el.getBoundingClientRect();
+  if (r.top < window.innerHeight * 0.96 && r.bottom > 0) {
+    requestAnimationFrame(() => el.classList.add('sr-visible'));
+  } else {
+    srObserver.observe(el);
+  }
+});
 
 // Movimiento con el Scroll (Paralaje, Rotación, Zoom y Flotado en 60fps con requestAnimationFrame)
 (function iniciarMovimientoScrollExport() {
@@ -884,10 +891,10 @@ document.querySelectorAll('[data-mod="booking-agenda"]').forEach(sec => {
             }
             const bodyMatch = content.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
             const rawBody = bodyMatch ? bodyMatch[1] : content;
-            pagesMap[slug] = rawBody.replace(/<script[^>]*src="\.\/script\.js"[^>]*><\/script>/gi, '').trim();
+            pagesMap[slug] = rawBody.replace(/<script[^>]*src="\.\/(?:app|script)\.js"[^>]*><\/script>/gi, '').trim();
         });
 
-        const runtimeJs = `// Runtime interactivo generado por RoliCode Studio\nexport function initSiteRuntime() {\n  try {\n${htmlPack['script.js'] || ''}\n    if (typeof alternarTemaSitio === 'function') window.alternarTemaSitio = alternarTemaSitio;\n    if (typeof agregarAlCarrito === 'function') window.agregarAlCarrito = agregarAlCarrito;\n  } catch (e) {\n    console.warn('[RoliCode Runtime]', e);\n  }\n}\n`;
+        const runtimeJs = `// Runtime interactivo generado por RoliCode Studio\nexport function initSiteRuntime() {\n  try {\n${htmlPack['app.js'] || ''}\n    if (typeof alternarTemaSitio === 'function') window.alternarTemaSitio = alternarTemaSitio;\n    if (typeof agregarAlCarrito === 'function') window.agregarAlCarrito = agregarAlCarrito;\n  } catch (e) {\n    console.warn('[RoliCode Runtime]', e);\n  }\n}\n`;
         const pkgName = (proyecto.siteName || 'sitio-web').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'sitio-web';
 
         if (stack === 'react' || stack === 'react-ts') {
