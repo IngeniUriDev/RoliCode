@@ -1,0 +1,50 @@
+name: CI — Pruebas Automatizadas RoliCode
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend-studio:
+    name: Frontend & RoliCode Studio (JS, CSP, Exportador)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Ejecutar pruebas de Frontend, Studio y CSP
+        run: node scripts/test-frontend.mjs
+
+  backend-java:
+    name: Backend Java 21 + Spring Boot (Maven Test & Build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Dar permiso de ejecución a Maven Wrapper
+        run: chmod +x mvnw
+
+      - name: Ejecutar pruebas unitarias e integración (Spring Boot)
+        run: ./mvnw -B test
+
+      - name: Verificar empaquetado de producción (JAR)
+        run: ./mvnw -B package -DskipTests
