@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rolicode-quiz-v3';
+const CACHE_NAME = 'rolicode-quiz-v4';
 const STATIC_ASSETS = [
   '/quiz.html',
   '/quiz.css',

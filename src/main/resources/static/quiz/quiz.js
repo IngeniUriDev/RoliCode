@@ -165,7 +165,7 @@
         els.categoriasGrid.appendChild(btn);
       });
     } catch (err) {
-      els.categoriasGrid.innerHTML = '<div class="empty-state">No se pudo conectar con /api/trivia/resumen. Verifica que el servidor Spring Boot esté activo.</div>';
+      els.categoriasGrid.innerHTML = '<div class="empty-state">No pudimos cargar el temario en este momento. Intenta recargar en unos segundos.</div>';
     }
   }
 
