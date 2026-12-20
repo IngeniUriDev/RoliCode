@@ -1,0 +1,19 @@
+{
+  "name": "RoliCodeQuiz — Entrevistas Java & Spring",
+  "short_name": "RoliCodeQuiz",
+  "description": "Entrenador móvil de entrevistas técnicas: POO, Java, Spring Boot, JPA, JUnit, Mockito, Kafka y Patrones de Diseño.",
+  "start_url": "/quiz.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#130e20",
+  "theme_color": "#130e20",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

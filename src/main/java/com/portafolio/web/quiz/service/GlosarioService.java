@@ -1,0 +1,272 @@
+package com.portafolio.web.quiz.service;
+
+import com.portafolio.web.quiz.dto.QuizDtos.TerminoGlosarioDto;
+import com.portafolio.web.quiz.model.CategoriaQuiz;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import org.springframework.stereotype.Service;
+
+/**
+ * Servicio del Glosario Técnico y modo "Repaso ligero antes de entrevista".
+ * Ofrece definiciones claras, analogías cotidianas, ejemplos breves y una frase lista para entrevista.
+ */
+@Service
+public class GlosarioService {
+
+    private final List<TerminoGlosarioDto> catalogo = construirCatalogo();
+
+    public List<TerminoGlosarioDto> listarGlosario(CategoriaQuiz categoria, String busqueda) {
+        String filtro = (busqueda == null) ? "" : busqueda.trim().toLowerCase(Locale.ROOT);
+        return catalogo.stream()
+                .filter(t -> categoria == null || t.categoria() == categoria)
+                .filter(t -> filtro.isEmpty()
+                        || t.termino().toLowerCase(Locale.ROOT).contains(filtro)
+                        || t.resumenSencillo().toLowerCase(Locale.ROOT).contains(filtro)
+                        || t.analogia().toLowerCase(Locale.ROOT).contains(filtro)
+                        || t.categoriaTitulo().toLowerCase(Locale.ROOT).contains(filtro))
+                .toList();
+    }
+
+    /**
+     * Selecciona conceptos del glosario balanceados por las categorías que saldrán en el simulacro.
+     */
+    public List<TerminoGlosarioDto> obtenerRepasoLigero(List<CategoriaQuiz> categorias, int limite) {
+        int max = Math.max(1, Math.min(limite, 15));
+        List<TerminoGlosarioDto> candidatos = (categorias == null || categorias.isEmpty())
+                ? catalogo
+                : catalogo.stream().filter(t -> categorias.contains(t.categoria())).toList();
+
+        Map<CategoriaQuiz, List<TerminoGlosarioDto>> porCategoria = new LinkedHashMap<>();
+        for (TerminoGlosarioDto item : candidatos) {
+            porCategoria.computeIfAbsent(item.categoria(), k -> new ArrayList<>()).add(item);
+        }
+        porCategoria.values().forEach(Collections::shuffle);
+
+        List<CategoriaQuiz> orden = new ArrayList<>(porCategoria.keySet());
+        List<TerminoGlosarioDto> seleccion = new ArrayList<>(max);
+        int ronda = 0;
+        boolean agrego;
+        do {
+            agrego = false;
+            for (CategoriaQuiz cat : orden) {
+                List<TerminoGlosarioDto> lista = porCategoria.get(cat);
+                if (lista != null && ronda < lista.size() && seleccion.size() < max) {
+                    seleccion.add(lista.get(ronda));
+                    agrego = true;
+                }
+            }
+            ronda++;
+        } while (agrego && seleccion.size() < max);
+
+        return seleccion;
+    }
+
+    private TerminoGlosarioDto item(
+            String id,
+            CategoriaQuiz cat,
+            String termino,
+            String resumen,
+            String analogia,
+            String codigo,
+            String frase) {
+        return new TerminoGlosarioDto(id, cat, cat.getTitulo(), termino, resumen, analogia, codigo, frase);
+    }
+
+    private List<TerminoGlosarioDto> construirCatalogo() {
+        return List.of(
+                // --- POO & SOLID ---
+                item("G-POO-1", CategoriaQuiz.POO, "Polimorfismo",
+                        "Capacidad de tratar distintos objetos bajo una misma interfaz y que cada uno responda a su manera en tiempo de ejecución.",
+                        "Un control remoto universal tiene un botón 'Encender': sirve igual para la TV, el aire o la bocina, pero cada aparato hace algo distinto.",
+                        "Notificador n = new EmailNotificador();\nn.enviar(\"Hola\"); // ejecuta la versión de Email",
+                        "Permite desacoplar el código cliente de las implementaciones concretas y facilita extender funcionalidades sin usar if/else."),
+
+                item("G-POO-2", CategoriaQuiz.POO, "Principios SOLID (LSP y DIP)",
+                        "Reglas para escribir código mantenible: cada clase tiene una sola responsabilidad (SRP), abierta a extensión y cerrada a modificación (OCP), subclases sustituibles (LSP), interfaces pequeñas (ISP) y depender de abstracciones (DIP).",
+                        "Un enchufe eléctrico estándar (abstracción): no soldas el refrigerador a los cables de la pared, usas una clavija intercambiable.",
+                        "public class QuizService {\n  private final TriviaPreguntaRepository repo; // interfaz, no clase concreta\n}",
+                        "Aplico DIP inyectando interfaces por constructor y OCP usando Strategy + Factory para agregar comportamientos nuevos sin romper código existente."),
+
+                item("G-POO-3", CategoriaQuiz.POO, "equals() y hashCode()",
+                        "equals() compara si dos objetos son lógicamente iguales; hashCode() devuelve un número entero usado por HashMap/HashSet para ubicar el objeto rápido.",
+                        "hashCode() es el número de pasillo en una biblioteca y equals() es leer el título exacto del libro para confirmar que es el correcto.",
+                        "// Contrato obligatorio:\n// Si a.equals(b) == true -> a.hashCode() == b.hashCode()",
+                        "Si sobrescribes equals() debes sobrescribir hashCode() para evitar que los objetos 'desaparezcan' dentro de un HashMap o HashSet."),
+
+                // --- JAVA CORE ---
+                item("G-JAVA-1", CategoriaQuiz.JAVA_CORE, "String Pool vs new String()",
+                        "Java reutiliza literales de texto idénticos en una zona de memoria llamada String Pool para ahorrar RAM. Usar 'new String()' fuerza crear un objeto aparte en el Heap.",
+                        "Compartir una misma receta impresa en la cocina (Pool) vs fotocopiarla cada vez que alguien la pide (new String).",
+                        "String a = \"Java\";\nString b = \"Java\"; // a == b es true\nString c = new String(\"Java\"); // a == c es false, a.equals(c) es true",
+                        "Siempre comparo Strings con .equals() porque '==' compara referencias de memoria, no contenido."),
+
+                item("G-JAVA-2", CategoriaQuiz.JAVA_CORE, "Java record & Optional",
+                        "record crea clases inmutables en una línea ideales para DTOs. Optional evita NullPointerException haciendo explícito que un valor puede no existir.",
+                        "Optional es una caja cerrada que te obliga a preguntar '¿hay algo adentro?' antes de usar el contenido.",
+                        "public record UsuarioDto(Long id, String nombre) {}\nString nombre = opt.orElseGet(() -> buscarPorDefecto());",
+                        "Uso records para DTOs inmutables (no como @Entity JPA) y Optional.orElseGet() para evitar evaluaciones innecesarias."),
+
+                item("G-JAVA-3", CategoriaQuiz.JAVA_CORE, "Streams (Lazy) y Virtual Threads",
+                        "Los Streams procesan colecciones de forma declarativa y perezosa (solo corren al llegar a toList/count). Virtual Threads (Java 21) permiten miles de tareas de I/O ligeras.",
+                        "Un Stream es una línea de ensamblaje apagada hasta que presionas el botón final de arranque (operación terminal).",
+                        "var nombres = lista.stream()\n    .filter(u -> u.activo())\n    .map(Usuario::nombre)\n    .toList(); // aquí se ejecuta",
+                        "Los Streams hacen el código legible y lazy; los Virtual Threads brillan en cargas I/O-bound como APIs REST y consultas a BD."),
+
+                // --- SPRING & BOOT ---
+                item("G-SPR-1", CategoriaQuiz.SPRING_BOOT, "IoC, DI y Scope Singleton",
+                        "Spring crea y conecta tus objetos (Beans) por ti (Inversión de Control) e inyecta dependencias por constructor. Por defecto cada @Service/@Controller es un Singleton compartido por todos los hilos.",
+                        "En vez de cocinar y cosechar tus ingredientes, le pides al chef (Spring) que te entregue los ingredientes listos en tu estación.",
+                        "@Service\npublic class PedidoService {\n  private final PedidoRepo repo;\n  public PedidoService(PedidoRepo repo) { this.repo = repo; }\n}",
+                        "Prefiero inyección por constructor con campos final para inmutabilidad y tests fáciles, y mantengo mis @Service sin estado mutable."),
+
+                item("G-SPR-2", CategoriaQuiz.SPRING_BOOT, "@Transactional y el Proxy AOP",
+                        "Envuelve tus operaciones de BD en una transacción 'todo o nada'. Funciona mediante un Proxy que intercepta llamadas externas al bean (no funciona si llamas this.metodoB() dentro de la misma clase).",
+                        "Un guardia en la puerta del edificio: si entras desde la calle te registra (abre transacción), pero si caminas de una oficina a otra adentro, no pasas por la puerta.",
+                        "@Transactional(readOnly = true)\npublic List<Producto> listar() { return repo.findAll(); }",
+                        "Por defecto hace rollback solo en RuntimeException; uso readOnly=true en lecturas y evito self-invocation para no saltar el proxy."),
+
+                item("G-SPR-3", CategoriaQuiz.SPRING_BOOT, "Auto-Configuración (@SpringBootApplication)",
+                        "Spring Boot inspecciona las librerías en tu pom.xml y configura beans automáticamente usando anotaciones @Conditional (como @ConditionalOnMissingBean).",
+                        "Como conectar un mouse USB: el sistema detecta el driver y lo configura solo, pero si instalas uno propio respeta el tuyo.",
+                        "// Si agregas postgresql + data-jpa en pom.xml,\n// Spring autoconfigura HikariCP + Hibernate automáticamente.",
+                        "La auto-configuración elimina boilerplate mediante @ConditionalOnClass y @ConditionalOnMissingBean, permitiendo sobrescribir cualquier bean."),
+
+                // --- JPA & HIBERNATE ---
+                item("G-JPA-1", CategoriaQuiz.JPA, "FetchType.LAZY vs EAGER y Problema N+1",
+                        "LAZY carga relaciones solo cuando las pides; EAGER las trae siempre. N+1 ocurre cuando haces 1 query para traer N padres y luego N queries extra para sus hijos.",
+                        "Ir al súper 1 vez con la lista completa (JOIN FETCH) vs hacer 1 viaje por la lista y 50 viajes separados por cada producto (N+1).",
+                        "@Query(\"SELECT f FROM TriviaFallo f JOIN FETCH f.pregunta WHERE f.dominada = false\")\nList<TriviaFallo> findPendientes();",
+                        "Configuro @ManyToOne como FetchType.LAZY por buena práctica y resuelvo el N+1 con JOIN FETCH o @EntityGraph."),
+
+                item("G-JPA-2", CategoriaQuiz.JPA, "@Enumerated(EnumType.STRING) y Constructor JPA",
+                        "EnumType.STRING guarda el nombre legible del enum en SQL en lugar de un número (ORDINAL). JPA exige un constructor sin argumentos (puede ser protected) para instanciar entidades.",
+                        "Guardar 'JUNIOR' en la libreta en vez de '0': si mañana agregas un nivel nuevo al inicio, '0' ya no significa lo mismo.",
+                        "@Enumerated(EnumType.STRING)\nprivate DificultadQuiz dificultad;\nprotected TriviaPregunta() {}",
+                        "Siempre uso EnumType.STRING para evitar corrupción de datos al reordenar enums y dejo el constructor vacío como protected."),
+
+                item("G-JPA-3", CategoriaQuiz.JPA, "ddl-auto vs Flyway / Liquibase",
+                        "ddl-auto=update es cómodo en desarrollo porque crea/actualiza tablas solo, pero en producción crítica se usan migraciones versionadas con Flyway o Liquibase + ddl-auto=validate.",
+                        "Flyway es como Git para tu base de datos: cada cambio SQL queda numerado (V1__, V2__) y es reproducible en cualquier entorno.",
+                        "# Desarrollo: spring.jpa.hibernate.ddl-auto=update\n# Producción pro: spring.jpa.hibernate.ddl-auto=validate + Flyway",
+                        "En producción prefiero migraciones SQL versionadas con Flyway/Liquibase y ddl-auto=validate para evitar alteraciones accidentales."),
+
+                // --- JUNIT 5 & MOCKITO ---
+                item("G-TST-1", CategoriaQuiz.TESTING, "@Mock vs @InjectMocks (Patrón AAA)",
+                        "@Mock crea un doble simulado de una dependencia (como un Repository); @InjectMocks crea el servicio real y le inyecta esos mocks. Cada test sigue Arrange -> Act -> Assert.",
+                        "Probar el tablero de un avión en un simulador (@Mock de los motores) sin tener que despegar un avión real.",
+                        "@Mock TriviaPreguntaRepository repo;\n@InjectMocks QuizService service;\nwhen(repo.findById(1L)).thenReturn(Optional.of(p));",
+                        "Escribo tests unitarios rápidos con @ExtendWith(MockitoExtension.class) sin levantar Spring ni base de datos."),
+
+                item("G-TST-2", CategoriaQuiz.TESTING, "verify(), ArgumentCaptor y eq()",
+                        "verify() comprueba que un método del mock fue llamado (o nunca llamado). ArgumentCaptor captura el objeto exacto pasado al mock. Si usas matchers como anyString(), todos los args deben usar matcher (eq()).",
+                        "verify() revisa las cámaras de seguridad para confirmar que el mensajero sí entregó el paquete exactamente 1 vez.",
+                        "verify(repo, times(1)).save(captor.capture());\nassertEquals(\"dev-1\", captor.getValue().getDispositivoId());",
+                        "Uso when() para stubbing, verify() para interacciones críticas y ArgumentCaptor para validar el estado exacto guardado."),
+
+                item("G-TST-3", CategoriaQuiz.TESTING, "@WebMvcTest vs @SpringBootTest",
+                        "@WebMvcTest levanta solo la capa web (Controller, JSON, @Valid, códigos HTTP) mockeando los servicios. @SpringBootTest levanta toda la aplicación completa.",
+                        "Probar solo el volante y las luces (@WebMvcTest) en 1 segundo vs encender todo el coche y sacarlo a carretera (@SpringBootTest).",
+                        "@WebMvcTest(QuizController.class)\nclass QuizControllerTest { @Autowired MockMvc mockMvc; }",
+                        "Sigo la pirámide de testing: mayoría de tests unitarios con Mockito, slice tests con @WebMvcTest/@DataJpaTest y pocos @SpringBootTest."),
+
+                // --- APACHE KAFKA ---
+                item("G-KFK-1", CategoriaQuiz.KAFKA, "Topics, Particiones y Clave (Key)",
+                        "Un Topic es un canal de eventos dividido en Particiones ordenadas. La Key decide a qué partición va el mensaje (hash(key) % N), garantizando orden para una misma entidad.",
+                        "Un supermercado (Topic) con 4 cajas (Particiones): si todos los pedidos del Cliente 99 pasan por la Caja 2 (Key=99), siempre salen en orden.",
+                        "kafkaTemplate.send(\"pedidos\", pedidoId, eventoPedido);",
+                        "Kafka garantiza orden estricto dentro de cada partición, no global; uso el ID de negocio como Key cuando el orden importa."),
+
+                item("G-KFK-2", CategoriaQuiz.KAFKA, "Consumer Groups y Paralelismo",
+                        "Un Consumer Group reparte las particiones de un topic entre sus instancias: máximo 1 consumidor por partición dentro del mismo grupo. Dos grupos distintos leen todos los eventos independientemente.",
+                        "4 carriles de peaje (particiones) con 6 cajeros (consumidores): 4 trabajan y 2 quedan esperando; nunca dos cajeros cobran el mismo carril.",
+                        "@KafkaListener(topics = \"pedidos\", groupId = \"facturacion-service\")",
+                        "El paralelismo máximo de un Consumer Group es igual al número de particiones; para broadcast a otro microservicio uso otro group.id."),
+
+                item("G-KFK-3", CategoriaQuiz.KAFKA, "Idempotencia, acks=all y Dead Letter Topic (DLT)",
+                        "acks=all asegura durabilidad en todas las réplicas sincronizadas. Un consumidor idempotente evita procesar dos veces un evento repetido. Una DLT aparta mensajes que siempre fallan para no trabar la fila.",
+                        "Si una carta viene con dirección ilegible (poison pill), el cartero la pasa a 'cartas devueltas' (DLT) para seguir entregando las demás.",
+                        "// Guardar eventId con restricción UNIQUE en BD\n// garantiza que reintentos no dupliquen el pago.",
+                        "Ante entrega at-least-once diseño consumidores idempotentes y configuro reintentos con Dead Letter Topic para aislar poison pills."),
+
+                // --- PATRONES DE DISEÑO ---
+                item("G-PAT-1", CategoriaQuiz.PATRONES, "Singleton y Builder (Creacionales)",
+                        "Singleton garantiza una única instancia compartida (Spring lo hace por ti en sus beans). Builder construye paso a paso objetos con muchos campos sin constructores confusos.",
+                        "Builder es armar una hamburguesa eligiendo ingredientes por nombre (.queso().tocino().build()) en vez de decir 'sí, no, sí, no, sí'.",
+                        "TriviaPregunta p = TriviaPregunta.builder()\n    .codigo(\"POO-001\").dificultad(JUNIOR).build();",
+                        "Delego Singleton al contenedor IoC de Spring y uso Builder para crear objetos complejos inmutables con validaciones claras."),
+
+                item("G-PAT-2", CategoriaQuiz.PATRONES, "Strategy y Factory Method",
+                        "Strategy encapsula algoritmos intercambiables bajo una interfaz. Factory Method decide qué implementación concreta entregar sin llenar tu código de if/else.",
+                        "Google Maps (Strategy): el destino es el mismo, pero puedes cambiar entre estrategia 'Auto', 'A pie' o 'Transporte público'.",
+                        "ModoQuizStrategy s = strategyFactory.obtener(ModoQuiz.ENTREVISTA);\nreturn s.seleccionarPreguntas(solicitud);",
+                        "En RoliCodeQuiz combiné Strategy + Factory con inyección de Spring (List<Strategy>) cumpliendo el principio Open/Closed."),
+
+                item("G-PAT-3", CategoriaQuiz.PATRONES, "Proxy y Decorator (Estructurales)",
+                        "Proxy intercepta llamadas a un objeto para añadir control transversal (Spring usa Proxy para @Transactional y seguridad). Decorator envuelve un objeto para sumarle capacidades dinámicamente.",
+                        "Decorator es ponerte una chamarra encima de la playera (sigues siendo tú, pero ahora abrigado); Proxy es tu asistente filtrando tus llamadas.",
+                        "InputStream in = new BufferedInputStream(new FileInputStream(\"a.txt\")); // Decorator",
+                        "Conozco cómo Spring usa Proxy dinámicos (JDK/CGLIB) para AOP y cómo java.io aplica Decorator en sus streams."),
+
+                // --- SQL & CONSULTAS ---
+                item("G-SQL-1", CategoriaQuiz.SQL, "INNER vs LEFT JOIN y WHERE vs HAVING",
+                        "LEFT JOIN conserva todas las filas de la tabla izquierda aunque no tengan pareja en la derecha. WHERE filtra filas antes de agrupar; HAVING filtra grupos después de GROUP BY.",
+                        "WHERE saca manzanas podridas antes de empacarlas en cajas; HAVING descarta cajas completas que pesen menos de 5 kg.",
+                        "SELECT cat, COUNT(*) FROM prod\nWHERE activo = true\nGROUP BY cat HAVING COUNT(*) > 5;",
+                        "Recuerdo el orden lógico FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY, y pongo filtros de tabla derecha en el ON del LEFT JOIN."),
+
+                item("G-SQL-2", CategoriaQuiz.SQL, "Índices B-Tree y EXPLAIN ANALYZE",
+                        "Un índice acelera búsquedas (WHERE/JOIN/ORDER BY) pasando de escaneo completo O(n) a O(log n), pero añade costo en INSERT/UPDATE/DELETE y disco.",
+                        "El índice al final de un libro de 800 páginas: encuentras 'BCrypt' en 2 segundos en vez de leer página por página.",
+                        "CREATE INDEX idx_pedidos_cliente_fecha ON pedidos(cliente_id, fecha);\nEXPLAIN ANALYZE SELECT * FROM pedidos WHERE cliente_id = 42;",
+                        "Creo índices selectivos basados en queries reales y verifico con EXPLAIN ANALYZE que el optimizador evite Seq Scans innecesarios."),
+
+                item("G-SQL-3", CategoriaQuiz.SQL, "Propiedades ACID y Window Functions",
+                        "ACID (Atomicity, Consistency, Isolation, Durability) garantiza integridad transaccional. Las Window Functions (ROW_NUMBER, RANK) calculan rankings por partición sin colapsar filas.",
+                        "ROW_NUMBER() te pone una medalla de lugar (1°, 2°, 3°) dentro de tu departamento sin borrar tu nombre ni tu salario de la tabla.",
+                        "SELECT nombre, dept, salario,\n  ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salario DESC) AS pos\nFROM empleados;",
+                        "Con ACID garantizo consistencia en operaciones críticas y con CTEs + Window Functions resuelvo consultas analíticas tipo Top-N por grupo."),
+
+                // --- SEGURIDAD, HASH & AUTH ---
+                item("G-SEC-1", CategoriaQuiz.SEGURIDAD, "BCrypt + Salt vs SHA-256 / MD5",
+                        "Hashing es irreversible (no se puede desencriptar). Para contraseñas se usa BCrypt o Argon2 porque son lentos a propósito e incluyen un Salt aleatorio único que bloquea Rainbow Tables y fuerza bruta.",
+                        "SHA-256 es una cerradura que un ladrón prueba 10 mil millones de veces por segundo; BCrypt obliga a esperar en cada intento y cambia el molde en cada puerta (Salt).",
+                        "PasswordEncoder encoder = new BCryptPasswordEncoder(12);\nString hash = encoder.encode(passwordPlana);\nboolean ok = encoder.matches(passwordPlana, hash);",
+                        "Nunca guardo contraseñas en texto plano ni con SHA-256/MD5; uso BCryptPasswordEncoder o Argon2 porque aportan salt único y factor de costo."),
+
+                item("G-SEC-2", CategoriaQuiz.SEGURIDAD, "JWT: Firma vs Cifrado",
+                        "Un JWT tiene 3 partes: header.payload.signature. El payload está en Base64URL (cualquiera puede leerlo); la firma garantiza que nadie lo alteró. Sirve para autenticación stateless.",
+                        "Un gafete plastificado con holograma oficial: cualquiera puede leer tu nombre (payload), pero nadie puede cambiar 'Invitado' por 'Admin' sin romper el holograma (firma).",
+                        "// NUNCA pongas passwords ni tarjetas en el payload del JWT.\n// Usa Access Token corto (15 min) + Refresh Token seguro.",
+                        "En JWT el payload no está cifrado sino firmado; mantengo tokens cortos, sin datos sensibles y protejo contra XSS usando cookies HttpOnly cuando aplica."),
+
+                item("G-SEC-3", CategoriaQuiz.SEGURIDAD, "401 vs 403, SQL Injection y CORS",
+                        "401 = no estás autenticado; 403 = estás autenticado pero no tienes permisos. SQL Injection se evita con parámetros enlazados (PreparedStatement). CORS es la regla del navegador para orígenes distintos.",
+                        "401 es llegar sin boleto al concierto; 403 es tener boleto general e intentar entrar al camerino VIP.",
+                        "// Bien (JPA parametrizado): findByEmail(String email)\n// Mal: \"SELECT * FROM users WHERE email='\" + email + \"'\"",
+                        "Diferencio 401 (identidad) de 403 (permisos), uso siempre consultas parametrizadas y configuro CORS explícito sin comodines con credenciales."),
+
+                // --- REST, MICROSERVICIOS & DEVOPS ---
+                item("G-API-1", CategoriaQuiz.ARQUITECTURA_API, "Idempotencia HTTP (PUT vs PATCH vs POST)",
+                        "Un método idempotente produce el mismo estado final aunque se envíe 1 o 10 veces (GET, PUT, DELETE). POST crea nuevos recursos cada vez; PUT reemplaza completo y PATCH actualiza parcial.",
+                        "Presionar el botón de 'Piso 5' en un elevador es idempotente (PUT): apretarlo 5 veces te lleva igual al piso 5. Pedir 'otro café' (POST) te trae 5 cafés.",
+                        "PUT   /api/usuarios/10  -> reemplaza todo el usuario\nPATCH /api/usuarios/10  -> cambia solo el teléfono",
+                        "Diseño endpoints respetando semántica e idempotencia HTTP, y uso Idempotency-Key en POST críticos como pagos."),
+
+                item("G-API-2", CategoriaQuiz.ARQUITECTURA_API, "Circuit Breaker y Cache-Aside (Redis)",
+                        "Circuit Breaker (Resilience4j) corta llamadas a un servicio caído para evitar fallos en cascada (CLOSED -> OPEN -> HALF_OPEN). Cache-Aside busca primero en Redis y solo si falta va a BD.",
+                        "El interruptor térmico de tu casa: si un aparato hace corto, baja la pastilla para que no se queme toda la instalación eléctrica.",
+                        "@Cacheable(value = \"productos\", key = \"#id\")\npublic Producto obtener(Long id) { return repo.findById(id).orElseThrow(); }",
+                        "Protejo integraciones externas con timeouts + Circuit Breaker y acelero lecturas frecuentes con Cache-Aside en Redis con TTL claro."),
+
+                item("G-API-3", CategoriaQuiz.ARQUITECTURA_API, "Dockerfile Multi-Stage y Git Rebase vs Merge",
+                        "Docker Multi-Stage compila el .jar con Maven+JDK en una etapa y lo copia a una imagen ligera solo con JRE. git merge une ramas con commit de unión; git rebase crea historial lineal (nunca en ramas compartidas).",
+                        "Multi-Stage es construir un mueble en el taller con sierras y taladros, pero a tu casa solo te llevas el mueble terminado sin toda la herramienta.",
+                        "FROM maven:3.9-eclipse-temurin-21 AS build\n...\nFROM eclipse-temurin:21-jre-alpine\nCOPY --from=build /app/target/*.jar app.jar",
+                        "Uso Docker multi-stage para imágenes pequeñas y seguras, y evito hacer git rebase en ramas públicas compartidas.")
+        );
+    }
+}

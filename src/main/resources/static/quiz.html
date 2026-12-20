@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#130e20" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>RoliCodeQuiz — Entrevistas Java &amp; Spring</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="manifest" href="/manifest-quiz.json" />
+  <link rel="stylesheet" href="/quiz.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Cabecera fija estilo app móvil -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">RQ</span>
+        <div>
+          <h1>RoliCodeQuiz</h1>
+          <p class="subtitle">Java · Spring · SQL · Seguridad · Kafka</p>
+        </div>
+      </div>
+      <a class="btn-ghost" href="/index.html" aria-label="Volver al portafolio">Portafolio</a>
+    </header>
+
+    <!-- Contenido principal -->
+    <main class="content">
+      <!-- VISTA 1: INICIO / TEMARIO -->
+      <section id="view-home" class="view active" aria-label="Inicio y temario">
+        <div class="stats-strip">
+          <div class="stat-card">
+            <span class="stat-value" id="stat-total">--</span>
+            <span class="stat-label">Preguntas</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="stat-sesiones">--</span>
+            <span class="stat-label">Sesiones</span>
+          </div>
+          <div class="stat-card accent-warn">
+            <span class="stat-value" id="stat-fallos">--</span>
+            <span class="stat-label">Por repasar</span>
+          </div>
+        </div>
+
+        <div class="hero-card">
+          <div>
+            <span class="pill">Simulacro Técnico</span>
+            <h2>Modo Entrevista Real</h2>
+            <p>Preguntas mezcladas de todos los temas con cronómetro, sin pistas hasta responder.</p>
+          </div>
+          <div class="filter-row">
+            <label class="select-wrap">
+              <span>Nivel</span>
+              <select id="select-dificultad">
+                <option value="">Todos los niveles</option>
+                <option value="JUNIOR">Junior</option>
+                <option value="MID">Mid</option>
+                <option value="SENIOR">Senior</option>
+              </select>
+            </label>
+            <label class="select-wrap">
+              <span>Preguntas</span>
+              <select id="select-cantidad">
+                <option value="5">5</option>
+                <option value="10" selected>10</option>
+                <option value="15">15</option>
+              </select>
+            </label>
+          </div>
+          <div class="hero-actions">
+            <button id="btn-start-entrevista" class="btn-primary btn-full" type="button">
+              Iniciar Simulacro de Entrevista
+            </button>
+            <button id="btn-repaso-ligero" class="btn-secondary btn-full" type="button">
+              ⚡ Repaso ligero antes de entrevista
+            </button>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h3>Practicar por tema (Modo Estudio)</h3>
+        </div>
+        <div id="categorias-grid" class="categories-list">
+          <div class="skeleton">Cargando temario desde Supabase / Spring Boot...</div>
+        </div>
+      </section>
+
+      <!-- VISTA 1B: REPASO LIGERO ANTES DE ENTREVISTA (SOLO SI EL USUARIO LO ELIGE) -->
+      <section id="view-warmup" class="view" aria-label="Repaso ligero antes de entrevista">
+        <div class="quiz-hud">
+          <button id="btn-exit-warmup" class="btn-ghost btn-sm" type="button">← Volver</button>
+          <span id="warmup-progress-text" class="hud-pill">Concepto 1 / 6</span>
+          <span class="hud-pill warmup-pill">Repaso ligero</span>
+        </div>
+        <div class="progress-track">
+          <div id="warmup-progress-bar" class="progress-fill"></div>
+        </div>
+
+        <article class="question-card warmup-card">
+          <div class="question-meta">
+            <span id="w-categoria" class="tag">CATEGORÍA</span>
+            <span class="tag tag-level">Antes del simulacro</span>
+          </div>
+          <h2 id="w-termino" class="question-text"></h2>
+          <p id="w-resumen" class="feedback-body"></p>
+
+          <div class="analogy-box">
+            <strong>💡 Ejemplo sencillo (analogía):</strong>
+            <p id="w-analogia"></p>
+          </div>
+
+          <pre id="w-codigo" class="code-block"><code></code></pre>
+
+          <div class="tip-box">
+            <strong>🎤 Cómo decirlo en entrevista:</strong>
+            <p id="w-frase"></p>
+          </div>
+
+          <div class="warmup-nav-row">
+            <button id="btn-warmup-prev" class="btn-secondary" type="button">← Anterior</button>
+            <button id="btn-warmup-next" class="btn-secondary" type="button">Siguiente →</button>
+          </div>
+          <button id="btn-warmup-start-quiz" class="btn-primary btn-full" type="button">
+            ¡Listo! Iniciar Simulacro ahora →
+          </button>
+        </article>
+      </section>
+
+      <!-- VISTA 2: SESIÓN ACTIVA DE QUIZ -->
+      <section id="view-quiz" class="view" aria-label="Sesión de preguntas">
+        <div class="quiz-hud">
+          <button id="btn-exit-quiz" class="btn-ghost btn-sm" type="button">← Salir</button>
+          <span id="quiz-progress-text" class="hud-pill">1 / 10</span>
+          <span id="quiz-timer" class="hud-pill timer">00:00</span>
+        </div>
+        <div class="progress-track">
+          <div id="quiz-progress-bar" class="progress-fill"></div>
+        </div>
+
+        <article class="question-card">
+          <div class="question-meta">
+            <span id="q-categoria" class="tag">CATEGORÍA</span>
+            <span id="q-dificultad" class="tag tag-level">JUNIOR</span>
+            <span id="q-codigo" class="tag tag-code">POO-001</span>
+          </div>
+          <h2 id="q-enunciado" class="question-text"></h2>
+          <pre id="q-codigo-ejemplo" class="code-block hidden"><code></code></pre>
+
+          <div id="q-opciones" class="options-list" role="radiogroup" aria-label="Opciones de respuesta"></div>
+
+          <div id="q-feedback" class="feedback-card hidden">
+            <div id="feedback-badge" class="feedback-badge"></div>
+            <p id="feedback-explicacion" class="feedback-body"></p>
+            <div class="tip-box">
+              <strong>Qué busca el entrevistador:</strong>
+              <p id="feedback-tip"></p>
+            </div>
+            <button id="btn-next-question" class="btn-primary btn-full" type="button">
+              Siguiente pregunta →
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <!-- VISTA 3: RESULTADO FINAL -->
+      <section id="view-result" class="view" aria-label="Resultado de la sesión">
+        <div class="result-card">
+          <span class="pill" id="result-modo-pill">ENTREVISTA</span>
+          <div class="score-ring">
+            <span id="result-porcentaje">0%</span>
+          </div>
+          <h2 id="result-titulo">¡Sesión completada!</h2>
+          <p id="result-detalle" class="result-sub"></p>
+          <div class="result-actions">
+            <button id="btn-retry-fallos" class="btn-secondary btn-full" type="button">
+              Repasar mis fallos pendientes
+            </button>
+            <button id="btn-back-home" class="btn-primary btn-full" type="button">
+              Volver al temario
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 4: HISTORIAL -->
+      <section id="view-history" class="view" aria-label="Historial de intentos">
+        <div class="section-header">
+          <h3>Tus últimas sesiones</h3>
+          <button id="btn-refresh-history" class="btn-ghost btn-sm" type="button">Actualizar</button>
+        </div>
+        <div id="history-list" class="history-list">
+          <div class="empty-state">Aún no has completado sesiones en este dispositivo.</div>
+        </div>
+      </section>
+
+      <!-- VISTA 5: GLOSARIO COMPLETO -->
+      <section id="view-glossary" class="view" aria-label="Glosario técnico">
+        <div class="section-header">
+          <h3>Glosario técnico sencillo</h3>
+          <span id="glossary-count" class="hud-pill">0</span>
+        </div>
+        <div class="glossary-controls">
+          <input id="glossary-search" class="search-input" type="search" placeholder="Buscar concepto (ej. BCrypt, JOIN, Strategy, JWT)..." />
+          <select id="glossary-category" class="search-select" aria-label="Filtrar glosario por categoría">
+            <option value="">Todas las categorías</option>
+          </select>
+        </div>
+        <div id="glossary-list" class="glossary-list">
+          <div class="skeleton">Cargando glosario...</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Navegación inferior fija tipo Android -->
+    <nav class="bottom-nav bottom-nav-5" aria-label="Navegación principal">
+      <button class="nav-item active" data-nav="home" type="button">
+        <span class="nav-icon">📚</span>
+        <span>Temario</span>
+      </button>
+      <button class="nav-item" data-nav="entrevista" type="button">
+        <span class="nav-icon">🎯</span>
+        <span>Simulacro</span>
+      </button>
+      <button class="nav-item" data-nav="glossary" type="button">
+        <span class="nav-icon">📖</span>
+        <span>Glosario</span>
+      </button>
+      <button class="nav-item" data-nav="repaso" type="button">
+        <span class="nav-icon">🔁</span>
+        <span>Fallos</span>
+      </button>
+      <button class="nav-item" data-nav="history" type="button">
+        <span class="nav-icon">📊</span>
+        <span>Historial</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/quiz/quiz.js" defer></script>
+</body>
+</html>
