@@ -17,10 +17,10 @@ class TriviaDataSeederTest {
     private final TriviaDataSeeder seeder = new TriviaDataSeeder(mock(TriviaPreguntaRepository.class));
 
     @Test
-    @DisplayName("Debe tener 72 códigos únicos, distribución equilibrada A/B/C/D y sin sesgo de longitud en la respuesta correcta")
+    @DisplayName("Debe tener 80 códigos únicos, distribución equilibrada A/B/C/D y sin sesgo de longitud en la respuesta correcta")
     void verificaCalidadYBalanceoDelBancoDePreguntas() {
         List<TriviaPregunta> preguntas = seeder.bancoInicial();
-        assertEquals(72, preguntas.size());
+        assertEquals(80, preguntas.size());
 
         Set<String> codigos = new HashSet<>();
         int[] conteoIndices = new int[4];
@@ -44,15 +44,15 @@ class TriviaDataSeederTest {
             }
         }
 
-        // Cada letra (A=0, B=1, C=2, D=3) debe estar equilibrada (18 cada una en 72 preguntas)
+        // Cada letra (A=0, B=1, C=2, D=3) debe estar equilibrada (20 cada una en 80 preguntas)
         for (int i = 0; i < 4; i++) {
-            assertEquals(18, conteoIndices[i], "Distribución desbalanceada en índice " + i);
+            assertEquals(20, conteoIndices[i], "Distribución desbalanceada en índice " + i);
         }
 
         // La respuesta correcta NO debe ser la más larga en más del 35% de las preguntas
         assertTrue(
-                correctaEsLaMasLarga <= 25,
-                "Demasiadas preguntas donde la correcta es la más larga: " + correctaEsLaMasLarga + "/72"
+                correctaEsLaMasLarga <= 28,
+                "Demasiadas preguntas donde la correcta es la más larga: " + correctaEsLaMasLarga + "/80"
         );
     }
 }

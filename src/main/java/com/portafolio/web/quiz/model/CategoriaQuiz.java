@@ -14,7 +14,8 @@ public enum CategoriaQuiz {
     PATRONES("Patrones de Diseño", "Creacionales, Estructurales y de Comportamiento (GoF)"),
     SQL("SQL & Consultas", "JOINs, índices, GROUP BY/HAVING, ACID, CTEs y optimización"),
     SEGURIDAD("Seguridad, Hash & Auth", "BCrypt, Salt, JWT, Spring Security, CORS, CSRF y OWASP"),
-    ARQUITECTURA_API("REST, Microservicios & DevOps", "HTTP, idempotencia, caché Redis, Circuit Breaker, Docker y Git");
+    ARQUITECTURA_API("REST, Microservicios & DevOps", "HTTP, idempotencia, caché Redis, Circuit Breaker, Docker y Git"),
+    COMUNICACION("Explicarlo Fácil (Ejemplos)", "Explicar conceptos técnicos con ejemplos cotidianos para entrevistas");
 
     private final String titulo;
     private final String descripcion;

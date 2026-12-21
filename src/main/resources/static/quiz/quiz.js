@@ -13,7 +13,8 @@
     PATRONES: '🏗️',
     SQL: '🧮',
     SEGURIDAD: '🔐',
-    ARQUITECTURA_API: '🌐'
+    ARQUITECTURA_API: '🌐',
+    COMUNICACION: '🗣️'
   };
 
   const state = {

@@ -373,7 +373,32 @@ public class GlosarioService {
                         "Una API RESTful es stateless (sin sesión en servidor), nombra URLs con sustantivos en plural (/api/productos/{id}), usa verbos HTTP para la acción, @PathVariable para IDs, @RequestParam para filtros y @RestControllerAdvice para errores estándar.",
                         "La URL es la dirección de la casa (/api/productos/5) y el verbo HTTP dice qué hacer al llegar (GET leer, PUT reemplazar, DELETE borrar).",
                         "@GetMapping(\"/api/productos/{id}\") // @PathVariable\n@GetMapping(\"/api/productos\")      // ?categoria=java&page=0 (@RequestParam)",
-                        "Diseño APIs RESTful stateless con sustantivos en plural, paginación y manejo centralizado de errores RFC 7807 (ProblemDetail) sin exponer stack traces.")
+                        "Diseño APIs RESTful stateless con sustantivos en plural, paginación y manejo centralizado de errores RFC 7807 (ProblemDetail) sin exponer stack traces."),
+
+                // --- EXPLICARLO FÁCIL / HABILIDADES BLANDAS ---
+                item("G-EXP-1", CategoriaQuiz.COMUNICACION, "Cómo explicar API REST y Caché a alguien no técnico",
+                        "Usa la regla de 3 pasos en entrevista: (1) Analogía cotidiana de 1 frase, (2) Beneficio de negocio y (3) Ejemplo real de dónde lo usaste.",
+                        "API REST = mesero entre el cliente y la cocina. Caché (Redis) = dejar las herramientas más usadas sobre tu escritorio para no bajar a la bodega.",
+                        "// Fórmula en entrevista:\n// Analogía -> Impacto en negocio -> Caso real en mi proyecto",
+                        "Explico una API como el mesero que protege la cocina y entrega pedidos claros, y la caché como tener a mano lo más consultado para responder al instante."),
+
+                item("G-EXP-2", CategoriaQuiz.COMUNICACION, "Cómo explicar Kafka y Circuit Breaker a negocio",
+                        "Traduce conceptos de arquitectura distribuida a continuidad operativa y velocidad para el usuario final.",
+                        "Kafka = cafetería con tickets numerados (cobras rápido y preparan en paralelo). Circuit Breaker = pastilla térmica que aísla un fallo para no apagar toda la casa.",
+                        "// Negocio entiende:\n// Menos espera en caja + cero caídas en cascada",
+                        "Uso mensajería asíncrona para que el usuario no espere procesos pesados y Circuit Breaker para proteger el resto del sistema si un proveedor externo falla."),
+
+                item("G-EXP-3", CategoriaQuiz.COMUNICACION, "Cómo explicar Hashing (BCrypt) e Índices SQL sin jerga",
+                        "Conecta seguridad y rendimiento con objetos que cualquiera conoce de memoria.",
+                        "BCrypt = licuadora de fruta (no puedes des-licuar la contraseña). Índice SQL = índice alfabético de un libro de 1,000 páginas.",
+                        "// Seguridad: irreversible + salt único\n// Rendimiento: buscar en segundos, pero cuesta actualizar",
+                        "Al explicar a perfiles no técnicos uso analogías claras que también muestran los límites o costos reales de cada decisión."),
+
+                item("G-EXP-4", CategoriaQuiz.COMUNICACION, "Cómo explicar Interfaces, DI y Polimorfismo con ejemplos",
+                        "Muestra por qué el código limpio ahorra dinero y tiempo cuando el negocio pide cambios.",
+                        "Interfaz + DI = enchufe eléctrico estándar (cambias de aparato sin romper la pared). Polimorfismo = botón 'Encender' universal que cada aparato ejecuta distinto.",
+                        "// Valor para el equipo:\n// Cambiar de pasarela de pago sin reescribir toda la app",
+                        "Programar contra interfaces e inyectar dependencias funciona como un enchufe estándar: nos permite cambiar proveedores o probar con simuladores sin romper el resto del sistema.")
         );
     }
 }

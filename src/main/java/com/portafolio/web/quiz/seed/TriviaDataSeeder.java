@@ -1212,6 +1212,135 @@ public class TriviaDataSeeder implements ApplicationRunner {
                         .indiceCorrecto(1)
                         .explicacion("Evita repetir bloques `try/catch` en cada endpoint y garantiza que nunca se filtre un stack trace de Java/SQL al cliente (buena práctica OWASP), entregando un formato estándar de error (RFC 7807).")
                         .tipEntrevista("Mencionar `ProblemDetail` (soporte nativo desde Spring Boot 3 / RFC 7807) demuestra que estás actualizado con Spring moderno.")
+                        .build(),
+
+                // ======================= 11. EXPLICARLO FÁCIL / HABILIDADES BLANDAS (8) =======================
+                TriviaPregunta.builder()
+                        .codigo("EXP-001")
+                        .categoria(CategoriaQuiz.COMUNICACION)
+                        .dificultad(DificultadQuiz.JUNIOR)
+                        .enunciado("Si un entrevistador te pide explicar qué es una API REST a alguien que NO sabe programar, ¿qué ejemplo real funciona mejor?")
+                        .opciones(
+                                "Un mesero que lleva tu pedido a la cocina y te trae el plato sin entrar tú",
+                                "Un cable de fibra óptica que convierte código Java directamente en tablas SQL",
+                                "Una carpeta compartida donde cualquier cliente edita la base de datos a mano",
+                                "Un antivirus que bloquea automáticamente todas las peticiones del navegador"
+                        )
+                        .indiceCorrecto(0)
+                        .explicacion("La analogía del mesero explica en 10 segundos el contrato (menú = endpoints), la seguridad (no entras a la cocina = BD protegida) y la respuesta (plato = JSON).")
+                        .tipEntrevista("Después de dar el ejemplo cotidiano, remata con 1 frase técnica: 'En nuestro caso, la app móvil pide datos al mesero (Spring Boot) y recibe JSON'.")
+                        .build(),
+
+                TriviaPregunta.builder()
+                        .codigo("EXP-002")
+                        .categoria(CategoriaQuiz.COMUNICACION)
+                        .dificultad(DificultadQuiz.JUNIOR)
+                        .enunciado("¿Qué ejemplo cotidiano explica mejor el Polimorfismo a una persona sin conocimientos de programación?")
+                        .opciones(
+                                "Guardar una contraseña cifrada dentro de una caja fuerte con llave única",
+                                "Un botón 'Encender' universal que cada aparato ejecuta a su manera",
+                                "Copiar exactamente el mismo documento en varias carpetas del escritorio",
+                                "Ordenar una lista de teléfonos alfabéticamente antes de buscar un nombre"
+                        )
+                        .indiceCorrecto(1)
+                        .explicacion("El control remoto universal (o el pedal de acelerador en un auto eléctrico vs gasolina) ilustra perfecto: misma acción/interfaz, distinto comportamiento interno según el objeto.")
+                        .tipEntrevista("Evita jerga como 'vtable' o 'dynamic dispatch' cuando te pidan explicarlo a negocio; usa el ejemplo simple y luego ofrece profundizar si lo desean.")
+                        .build(),
+
+                TriviaPregunta.builder()
+                        .codigo("EXP-003")
+                        .categoria(CategoriaQuiz.COMUNICACION)
+                        .dificultad(DificultadQuiz.MID)
+                        .enunciado("¿Cómo le explicarías a un gerente de negocio por qué usamos Apache Kafka (eventos asíncronos) al confirmar una compra?")
+                        .opciones(
+                                "Porque obliga al cliente a esperar en pantalla hasta imprimir su factura física",
+                                "Porque reemplaza la base de datos relacional para no guardar historial de ventas",
+                                "Como una cafetería con ticket: cobras rápido y cocina/factura trabajan en paralelo",
+                                "Porque cifra las tarjetas bancarias sin necesidad de conectarse a internet"
+                        )
+                        .indiceCorrecto(2)
+                        .explicacion("El ticket de cafetería muestra el valor de negocio: el cliente recibe confirmación inmediata, y si el sistema de correos o facturación está lento, la fila de caja no se detiene.")
+                        .tipEntrevista("Al hablar con negocio o PMs, siempre conecta la tecnología con el impacto real: velocidad para el usuario, menos caídas y capacidad para picos de venta.")
+                        .build(),
+
+                TriviaPregunta.builder()
+                        .codigo("EXP-004")
+                        .categoria(CategoriaQuiz.COMUNICACION)
+                        .dificultad(DificultadQuiz.JUNIOR)
+                        .enunciado("¿Qué ejemplo sencillo explica la diferencia entre Hashing de contraseñas (BCrypt) y Cifrado reversible?")
+                        .opciones(
+                                "Hashing es escribir una nota en inglés y cifrado es escribirla en español",
+                                "Hashing guarda la contraseña en texto plano en dos servidores al mismo tiempo",
+                                "Hashing comprime la contraseña en un archivo ZIP que el admin puede abrir",
+                                "Cifrado es una caja con llave; hashing es una licuadora que no puedes deshacer"
+                        )
+                        .indiceCorrecto(3)
+                        .explicacion("Si alguien roba el licuado (hash), no puede reconstruir la fresa original (contraseña). Para validar login, licuas lo que escribió el usuario y comparas si da el mismo resultado.")
+                        .tipEntrevista("Esta analogía de la licuadora demuestra claridad mental: deja clarísimo por qué ni siquiera los programadores pueden 'ver' tu contraseña.")
+                        .build(),
+
+                TriviaPregunta.builder()
+                        .codigo("EXP-005")
+                        .categoria(CategoriaQuiz.COMUNICACION)
+                        .dificultad(DificultadQuiz.JUNIOR)
+                        .enunciado("¿Cómo explicarías qué es un Índice en SQL a alguien que no trabaja en tecnología?")
+                        .opciones(
+                                "El índice alfabético de un libro de mil páginas para no leer hoja por hoja",
+                                "Un respaldo diario en la nube que duplica el servidor cada madrugada",
+                                "Un filtro de seguridad que impide a usuarios externos ver ciertas columnas",
+                                "Una regla que borra automáticamente los registros antiguos cada mes"
+                        )
+                        .indiceCorrecto(0)
+                        .explicacion("Además la misma analogía explica el costo: si agregas muchas páginas nuevas al libro (INSERT/UPDATE), también tienes que actualizar todos los índices que creaste.")
+                        .tipEntrevista("Usar una analogía que además explica el trade-off (lectura rápida vs escritura más costosa) impresiona mucho en entrevistas.")
+                        .build(),
+
+                TriviaPregunta.builder()
+                        .codigo("EXP-006")
+                        .categoria(CategoriaQuiz.COMUNICACION)
+                        .dificultad(DificultadQuiz.MID)
+                        .enunciado("¿Qué ejemplo de la vida diaria explica mejor para qué sirve una Caché (Redis) en una aplicación?")
+                        .opciones(
+                                "Contratar una empresa de mudanza cada vez que necesitas un lápiz nuevo",
+                                "Dejar en tu escritorio las herramientas frecuentes en vez de bajar a la bodega",
+                                "Tirar a la basura los archivos viejos para que la oficina se vea más limpia",
+                                "Cerrar la tienda completa durante una hora para contar el inventario físico"
+                        )
+                        .indiceCorrecto(1)
+                        .explicacion("El escritorio (RAM/Redis) es pequeño pero instantáneo; la bodega (PostgreSQL) guarda todo pero tarda más en ir y venir. Si cambia algo en bodega, actualizas tu escritorio (invalidación).")
+                        .tipEntrevista("Remata mencionando cuándo NO cachear: datos que cambian cada segundo como el saldo exacto de una cuenta bancaria.")
+                        .build(),
+
+                TriviaPregunta.builder()
+                        .codigo("EXP-007")
+                        .categoria(CategoriaQuiz.COMUNICACION)
+                        .dificultad(DificultadQuiz.MID)
+                        .enunciado("¿Cómo le explicarías el patrón Circuit Breaker a un Product Manager preocupado por caídas de proveedores externos?")
+                        .opciones(
+                                "Es un botón manual para reiniciar la base de datos cuando hay muchos usuarios",
+                                "Es un reporte semanal por correo que resume cuántos clientes compraron",
+                                "Como la pastilla térmica de casa: corta un cuarto con fallo para salvar el resto",
+                                "Es una copia exacta del sitio web alojada en el teléfono de cada cliente"
+                        )
+                        .indiceCorrecto(2)
+                        .explicacion("Si el proveedor de envíos se cae, el Circuit Breaker 'baja la pastilla' temporalmente y muestra un mensaje amable o tarifa estimada, evitando que se caiga toda tu tienda.")
+                        .tipEntrevista("Comunicar resiliencia como 'proteger la experiencia del cliente aunque falle un tercero' habla el idioma de negocio.")
+                        .build(),
+
+                TriviaPregunta.builder()
+                        .codigo("EXP-008")
+                        .categoria(CategoriaQuiz.COMUNICACION)
+                        .dificultad(DificultadQuiz.MID)
+                        .enunciado("¿Qué ejemplo cotidiano ilustra mejor la Inyección de Dependencias y programar contra Interfaces?")
+                        .opciones(
+                                "Soldar directamente el cable de la licuadora a los cables internos de la pared",
+                                "Construir una casa nueva cada vez que quieres cambiar un foco fundido",
+                                "Escribir el manual de usuario después de haber vendido el electrodoméstico",
+                                "Un enchufe estándar que permite cambiar de aparato sin tocar la instalación"
+                        )
+                        .indiceCorrecto(3)
+                        .explicacion("El enchufe es la interfaz; la licuadora o cafetera son las implementaciones intercambiables (ej. Stripe o MercadoPago, o un Mock en pruebas). Puedes cambiar una sin romper la pared.")
+                        .tipEntrevista("Esta analogía conecta en una sola imagen Interfaces, DIP (SOLID), Inyección de Dependencias y por qué facilita el testing con Mockito.")
                         .build()
         );
     }
