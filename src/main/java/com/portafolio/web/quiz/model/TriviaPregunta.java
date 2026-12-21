@@ -98,6 +98,24 @@ public class TriviaPregunta {
         return indiceCorrecto != null && indiceCorrecto == indiceSeleccionado;
     }
 
+    /**
+     * Actualiza el contenido editable conservando id y código (para sincronización idempotente en Supabase/H2
+     * sin romper referencias de clave foránea en trivia_respuesta_fallo).
+     */
+    public void actualizarContenidoDesde(TriviaPregunta origen) {
+        this.categoria = origen.categoria;
+        this.dificultad = origen.dificultad;
+        this.enunciado = origen.enunciado;
+        this.codigoEjemplo = origen.codigoEjemplo;
+        this.opcionA = origen.opcionA;
+        this.opcionB = origen.opcionB;
+        this.opcionC = origen.opcionC;
+        this.opcionD = origen.opcionD;
+        this.indiceCorrecto = origen.indiceCorrecto;
+        this.explicacion = origen.explicacion;
+        this.tipEntrevista = origen.tipEntrevista;
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
