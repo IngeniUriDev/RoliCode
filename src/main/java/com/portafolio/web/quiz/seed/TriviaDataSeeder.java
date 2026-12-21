@@ -131,6 +131,104 @@ public class TriviaDataSeeder implements ApplicationRunner {
                         .tipEntrevista("Aclara que dos objetos distintos SÍ pueden tener el mismo hashCode (colisión), pero dos objetos iguales JAMÁS pueden tener hashCodes distintos.")
                         .build(),
 
+                TriviaPregunta.builder()
+                        .codigo("POO-007")
+                        .categoria(CategoriaQuiz.POO)
+                        .dificultad(DificultadQuiz.JUNIOR)
+                        .enunciado("¿Cuáles son los **4 pilares fundamentales** de la Programación Orientada a Objetos (POO)?")
+                        .opciones(
+                                "Clases, Objetos, Métodos y Constructores",
+                                "Abstracción, Encapsulamiento, Herencia y Polimorfismo",
+                                "Singleton, Factory, Strategy y Observer",
+                                "Compilación, Interpretación, Garbage Collection y Concurrencia"
+                        )
+                        .indiceCorrecto(1)
+                        .explicacion("Los 4 pilares son: Abstracción (modelar lo esencial ocultando complejidad), Encapsulamiento (proteger el estado interno), Herencia (reutilizar/especializar comportamiento) y Polimorfismo (misma interfaz, múltiples comportamientos).")
+                        .tipEntrevista("No solo recites los 4 nombres: da un ejemplo real de 1 línea para cada pilar (como una cuenta bancaria con saldo `private` para Encapsulamiento).")
+                        .build(),
+
+                TriviaPregunta.builder()
+                        .codigo("POO-008")
+                        .categoria(CategoriaQuiz.POO)
+                        .dificultad(DificultadQuiz.JUNIOR)
+                        .enunciado("¿Cómo aplica el pilar de **Encapsulamiento** una clase `CuentaBancaria` bien diseñada en Java?")
+                        .codigoEjemplo("public class CuentaBancaria {\n  private BigDecimal saldo;\n  public void retirar(BigDecimal monto) {\n    if (monto.compareTo(saldo) > 0) throw new IllegalStateException();\n    saldo = saldo.subtract(monto);\n  }\n}")
+                        .opciones(
+                                "Declarando todos los atributos como `public` para acceder rápido sin métodos",
+                                "Ocultando el estado interno (`private`) y exponiendo métodos controlados que validan las reglas de negocio antes de modificarlo",
+                                "Haciendo todos los métodos `static`",
+                                "Evitando crear constructores en la clase"
+                        )
+                        .indiceCorrecto(1)
+                        .explicacion("Encapsular no es solo poner getters y setters mecánicos: es proteger las invariantes del objeto impidiendo que quede en un estado inválido (como un saldo negativo).")
+                        .tipEntrevista("Conoce también los 4 niveles de visibilidad en Java: `private` (solo clase), package-private/sin modificador (paquete), `protected` (paquete + subclases) y `public` (todos).")
+                        .build(),
+
+                TriviaPregunta.builder()
+                        .codigo("POO-009")
+                        .categoria(CategoriaQuiz.POO)
+                        .dificultad(DificultadQuiz.JUNIOR)
+                        .enunciado("¿Cuál es la diferencia entre **Sobrecarga (Overloading)** y **Sobrescritura (Overriding)** en Java?")
+                        .codigoEjemplo("// Sobrecarga: calcular(int a) y calcular(int a, int b)\n// Sobrescritura: @Override public void enviar() en subclase")
+                        .opciones(
+                                "Son el mismo concepto con nombres en español e inglés",
+                                "Sobrecarga ocurre en la MISMA clase con igual nombre y distintos parámetros (resuelta en compilación); Sobrescritura redefine un método heredado con la misma firma (resuelta en tiempo de ejecución)",
+                                "Sobrecarga requiere usar @Override y Sobrescritura no",
+                                "Sobrescritura solo funciona con métodos `private` y `static`"
+                        )
+                        .indiceCorrecto(1)
+                        .explicacion("La sobrecarga (polimorfismo estático) diferencia métodos por número o tipo de parámetros (cambiar solo el tipo de retorno NO es sobrecarga válida). La sobrescritura (polimorfismo dinámico) cambia la implementación en una subclase.")
+                        .tipEntrevista("Recuerda: los métodos `static`, `private` y `final` NO se pueden sobrescribir (`@Override`).")
+                        .build(),
+
+                TriviaPregunta.builder()
+                        .codigo("POO-010")
+                        .categoria(CategoriaQuiz.POO)
+                        .dificultad(DificultadQuiz.JUNIOR)
+                        .enunciado("¿Qué logra el pilar de **Abstracción** en POO?")
+                        .opciones(
+                                "Copiar y pegar código entre varias clases",
+                                "Mostrar únicamente los detalles esenciales (el QUÉ hace un objeto mediante interfaces/clases abstractas) y ocultar la complejidad interna del CÓMO lo hace",
+                                "Convertir todos los tipos primitivos en String",
+                                "Eliminar la necesidad de manejar excepciones"
+                        )
+                        .indiceCorrecto(1)
+                        .explicacion("Cuando usas una interfaz `PasarelaPago` con `cobrar(monto)`, tu negocio no necesita saber si por debajo usa Stripe, MercadoPago o PayPal ni cómo arman sus peticiones HTTP.")
+                        .tipEntrevista("A diferencia del encapsulamiento (que protege datos a nivel de implementación), la abstracción se enfoca en el diseño de contratos simples a nivel de arquitectura.")
+                        .build(),
+
+                TriviaPregunta.builder()
+                        .codigo("POO-011")
+                        .categoria(CategoriaQuiz.POO)
+                        .dificultad(DificultadQuiz.MID)
+                        .enunciado("¿Qué efecto tiene la palabra clave `final` en Java según dónde se aplique (clase, método o variable)?")
+                        .opciones(
+                                "Hace que el Garbage Collector borre el objeto al instante",
+                                "En una clase impide heredar de ella; en un método impide sobrescribirlo; en una variable impide reasignar su valor o referencia",
+                                "En una lista `final List<String> l`, impide agregar elementos con `l.add()`",
+                                "Es equivalente a `static`"
+                        )
+                        .indiceCorrecto(1)
+                        .explicacion("¡Ojo con la trampa! En `final List<String> lista = new ArrayList<>()`, `final` impide reasignar `lista = otraLista`, pero SÍ puedes hacer `lista.add(\"x\")` porque el objeto interno sigue siendo mutable.")
+                        .tipEntrevista("Mencionar que `String` e `Integer` son clases `final` e inmutables, y distinguir referencia `final` de inmutabilidad real, suma muchos puntos.")
+                        .build(),
+
+                TriviaPregunta.builder()
+                        .codigo("POO-012")
+                        .categoria(CategoriaQuiz.POO)
+                        .dificultad(DificultadQuiz.MID)
+                        .enunciado("En diseño orientado a objetos, ¿por qué se busca **Alta Cohesión y Bajo Acoplamiento**?")
+                        .opciones(
+                                "Para meter toda la lógica del sistema en una sola clase gigante",
+                                "Alta cohesión significa que cada clase agrupa responsabilidades estrechamente relacionadas; bajo acoplamiento significa mínimas dependencias entre clases, facilitando cambios y pruebas",
+                                "Para eliminar todas las interfaces del proyecto",
+                                "Porque Java limita a 5 métodos por clase"
+                        )
+                        .indiceCorrecto(1)
+                        .explicacion("Una clase con baja cohesión ('God Class') mezcla lógica de PDF, SQL y correos. Un sistema con bajo acoplamiento (usando interfaces e inyección de dependencias) permite cambiar un componente sin romper el resto.")
+                        .tipEntrevista("Conéctalo con SOLID: Alta Cohesión se alinea con SRP (Single Responsibility) y Bajo Acoplamiento con DIP (Dependency Inversion).")
+                        .build(),
+
                 // ======================= 2. JAVA CORE =======================
                 TriviaPregunta.builder()
                         .codigo("JAVA-001")
@@ -1013,6 +1111,103 @@ public class TriviaDataSeeder implements ApplicationRunner {
                         .indiceCorrecto(1)
                         .explicacion("HTTP/REST es ideal para consultas y comandos que requieren respuesta inmediata. Los eventos (Kafka) brillan en flujos desacoplados y tolerantes a fallos, a cambio de abrazar consistencia eventual y mayor complejidad operativa.")
                         .tipEntrevista("Nunca digas 'microservicios y Kafka siempre son mejores': un Senior evalúa trade-offs (monolito modular vs microservicios, consistencia fuerte vs eventual).")
+                        .build(),
+
+                TriviaPregunta.builder()
+                        .codigo("API-007")
+                        .categoria(CategoriaQuiz.ARQUITECTURA_API)
+                        .dificultad(DificultadQuiz.JUNIOR)
+                        .enunciado("En los códigos de estado HTTP, ¿qué indica cada familia (`2xx`, `3xx`, `4xx`, `5xx`)?")
+                        .opciones(
+                                "2xx = error de cliente, 4xx = éxito, 5xx = redirección",
+                                "2xx = éxito, 3xx = redirección, 4xx = error del cliente (petición inválida/auth/no encontrado), 5xx = error del servidor",
+                                "4xx siempre significa que el servidor está caído",
+                                "5xx significa que falta un parámetro en el JSON del cliente"
+                        )
+                        .indiceCorrecto(1)
+                        .explicacion("Distinguir 4xx (culpa de la petición del cliente: reintentar igual no lo arregla) de 5xx (fallo en servidor o infraestructura: a menudo reintentable con backoff) es esencial para APIs y observabilidad.")
+                        .tipEntrevista("Memoriza los indispensables: `200 OK`, `201 Created`, `204 No Content`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `409 Conflict`, `429 Too Many Requests`, `500`, `502`, `503`, `504`.")
+                        .build(),
+
+                TriviaPregunta.builder()
+                        .codigo("API-008")
+                        .categoria(CategoriaQuiz.ARQUITECTURA_API)
+                        .dificultad(DificultadQuiz.JUNIOR)
+                        .enunciado("¿Qué código HTTP debes devolver en una API RESTful cuando: (1) creas un recurso nuevo con `POST`, y (2) eliminas un recurso con `DELETE` sin cuerpo de respuesta?")
+                        .opciones(
+                                "200 OK en ambos casos siempre",
+                                "201 Created (idealmente con cabecera `Location`) al crear, y 204 No Content al eliminar sin devolver body",
+                                "404 Not Found al eliminar y 202 Accepted al crear",
+                                "500 Internal Server Error si el body está vacío"
+                        )
+                        .indiceCorrecto(1)
+                        .explicacion("En Spring Boot puedes usar `ResponseEntity.status(HttpStatus.CREATED).body(dto)` para `201` y `ResponseEntity.noContent().build()` para `204`.")
+                        .tipEntrevista("También conoce `202 Accepted` para operaciones asíncronas que se encolan (ej. generar un reporte pesado o publicar un evento en Kafka).")
+                        .build(),
+
+                TriviaPregunta.builder()
+                        .codigo("API-009")
+                        .categoria(CategoriaQuiz.ARQUITECTURA_API)
+                        .dificultad(DificultadQuiz.MID)
+                        .enunciado("¿Cuándo usar `400 Bad Request`, `409 Conflict`, `422 Unprocessable Entity` y `429 Too Many Requests`?")
+                        .opciones(
+                                "Todos significan que el usuario no inició sesión",
+                                "400 = sintaxis/validación básica inválida; 409 = conflicto de estado (ej. email ya registrado o stock insuficiente); 422 = JSON válido pero viola regla semántica; 429 = límite de rate limiting excedido",
+                                "409 significa servidor sin memoria y 429 significa recurso borrado",
+                                "Spring Boot solo permite devolver 400 y 500"
+                        )
+                        .indiceCorrecto(1)
+                        .explicacion("Elegir códigos 4xx precisos permite que el frontend o app móvil reaccione bien (por ejemplo, ante `429` leer la cabecera `Retry-After` y esperar; ante `409` avisar que el correo ya existe).")
+                        .tipEntrevista("Si un cliente intenta registrar un usuario con un correo duplicado, devolver `409 Conflict` es mucho más profesional que un `500` por excepción SQL.")
+                        .build(),
+
+                TriviaPregunta.builder()
+                        .codigo("API-010")
+                        .categoria(CategoriaQuiz.ARQUITECTURA_API)
+                        .dificultad(DificultadQuiz.MID)
+                        .enunciado("En producción, ¿cuál es la diferencia entre los errores `500`, `502`, `503` y `504`?")
+                        .opciones(
+                                "Todos son errores de validación del formulario HTML",
+                                "500 = excepción no controlada en tu app; 502 Bad Gateway = respuesta inválida de un servidor upstream; 503 Service Unavailable = servicio sobrecargado/en mantenimiento; 504 Gateway Timeout = el upstream tardó demasiado en responder",
+                                "504 significa que la URL no existe en el servidor",
+                                "502 significa que el token JWT expiró"
+                        )
+                        .indiceCorrecto(1)
+                        .explicacion("Cuando usas proxies/gateways (Nginx, Vercel, API Gateway -> Railway), un `502`/`504` suele indicar que el proxy no recibió respuesta válida o a tiempo del backend Spring Boot.")
+                        .tipEntrevista("Saber leer estos 4 códigos en producción te ahorra horas al diagnosticar incidentes entre frontend, API Gateway y microservicios.")
+                        .build(),
+
+                TriviaPregunta.builder()
+                        .codigo("API-011")
+                        .categoria(CategoriaQuiz.ARQUITECTURA_API)
+                        .dificultad(DificultadQuiz.JUNIOR)
+                        .enunciado("¿Cuál de estas rutas sigue correctamente las convenciones de una **API RESTful** (recursos con sustantivos en plural + verbos HTTP)?")
+                        .opciones(
+                                "POST /api/crearNuevoProducto y GET /api/obtenerTodosLosProductos",
+                                "POST /api/productos, GET /api/productos/{id}, DELETE /api/productos/{id} y GET /api/productos?categoria=java&page=0",
+                                "GET /api/borrarProducto/15",
+                                "POST /api/accion?tipo=consultar&id=15"
+                        )
+                        .indiceCorrecto(1)
+                        .explicacion("En RESTful las URLs representan **recursos** (sustantivos en plural), la acción la indica el **método HTTP** (`GET/POST/PUT/PATCH/DELETE`), `@PathVariable` identifica un recurso específico (`/productos/15`) y `@RequestParam` sirve para filtros, búsqueda y paginación (`?page=0&size=20`).")
+                        .tipEntrevista("Menciona también el principio **Stateless**: cada petición lleva toda la información necesaria (ej. JWT) sin depender de sesiones guardadas en RAM del servidor, permitiendo escalar horizontalmente.")
+                        .build(),
+
+                TriviaPregunta.builder()
+                        .codigo("API-012")
+                        .categoria(CategoriaQuiz.ARQUITECTURA_API)
+                        .dificultad(DificultadQuiz.MID)
+                        .enunciado("¿Para qué sirve `@RestControllerAdvice` + `@ExceptionHandler` en una API RESTful de Spring Boot?")
+                        .codigoEjemplo("@RestControllerAdvice\npublic class GlobalExceptionHandler {\n  @ExceptionHandler(RecursoNoEncontradoException.class)\n  public ProblemDetail handleNotFound(RecursoNoEncontradoException ex) {\n    return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());\n  }\n}")
+                        .opciones(
+                                "Para ejecutar consultas SQL más rápido",
+                                "Para centralizar el manejo de excepciones de todos los controllers y devolver respuestas de error JSON consistentes (como RFC 7807 `ProblemDetail`) sin filtrar stack traces internos",
+                                "Para reemplazar la anotación @RestController",
+                                "Para desactivar la validación @Valid"
+                        )
+                        .indiceCorrecto(1)
+                        .explicacion("Evita repetir bloques `try/catch` en cada endpoint y garantiza que nunca se filtre un stack trace de Java/SQL al cliente (buena práctica OWASP), entregando un formato estándar de error.")
+                        .tipEntrevista("Mencionar `ProblemDetail` (soporte nativo desde Spring Boot 3 / RFC 7807) demuestra que estás actualizado con Spring moderno.")
                         .build()
         );
     }

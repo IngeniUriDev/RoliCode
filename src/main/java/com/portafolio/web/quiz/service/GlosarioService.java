@@ -97,6 +97,18 @@ public class GlosarioService {
                         "// Contrato obligatorio:\n// Si a.equals(b) == true -> a.hashCode() == b.hashCode()",
                         "Si sobrescribes equals() debes sobrescribir hashCode() para evitar que los objetos 'desaparezcan' dentro de un HashMap o HashSet."),
 
+                item("G-POO-4", CategoriaQuiz.POO, "Los 4 Pilares de la POO",
+                        "Abstracción (ocultar complejidad exponiendo solo lo esencial), Encapsulamiento (proteger datos privados con reglas), Herencia (extender clases) y Polimorfismo (misma interfaz, múltiples comportamientos).",
+                        "Un auto: el volante y pedales son Abstracción, el motor bajo llave es Encapsulamiento, un Taxi que extiende Auto es Herencia, y acelerar distinto en gasolina vs eléctrico es Polimorfismo.",
+                        "public abstract class Vehiculo { abstract void mover(); }\npublic class AutoElectrico extends Vehiculo { void mover() { /* ... */ } }",
+                        "Domino los 4 pilares y priorizo Encapsulamiento real (proteger invariantes) y Composición + Polimorfismo sobre jerarquías rígidas de herencia."),
+
+                item("G-POO-5", CategoriaQuiz.POO, "Sobrecarga (Overloading) vs Sobrescritura (Overriding)",
+                        "Sobrecarga: mismo nombre de método en la MISMA clase con distintos parámetros (tiempo de compilación). Sobrescritura: redefinir un método heredado con la misma firma usando @Override (tiempo de ejecución).",
+                        "Sobrecarga es una cafetera con 2 botones: preparar(chico) y preparar(grande, conLeche). Sobrescritura es cambiar la receta interna del café en una sucursal especial.",
+                        "int sumar(int a, int b) { ... }          // Sobrecarga\nint sumar(int a, int b, int c) { ... }   // Sobrecarga\n@Override public String toString() { ... } // Sobrescritura",
+                        "Sobrecarga es polimorfismo en compilación (misma clase, distinta firma) y sobrescritura es polimorfismo en ejecución (herencia/interfaz)."),
+
                 // --- JAVA CORE ---
                 item("G-JAVA-1", CategoriaQuiz.JAVA_CORE, "String Pool vs new String()",
                         "Java reutiliza literales de texto idénticos en una zona de memoria llamada String Pool para ahorrar RAM. Usar 'new String()' fuerza crear un objeto aparte en el Heap.",
@@ -266,7 +278,19 @@ public class GlosarioService {
                         "Docker Multi-Stage compila el .jar con Maven+JDK en una etapa y lo copia a una imagen ligera solo con JRE. git merge une ramas con commit de unión; git rebase crea historial lineal (nunca en ramas compartidas).",
                         "Multi-Stage es construir un mueble en el taller con sierras y taladros, pero a tu casa solo te llevas el mueble terminado sin toda la herramienta.",
                         "FROM maven:3.9-eclipse-temurin-21 AS build\n...\nFROM eclipse-temurin:21-jre-alpine\nCOPY --from=build /app/target/*.jar app.jar",
-                        "Uso Docker multi-stage para imágenes pequeñas y seguras, y evito hacer git rebase en ramas públicas compartidas.")
+                        "Uso Docker multi-stage para imágenes pequeñas y seguras, y evito hacer git rebase en ramas públicas compartidas."),
+
+                item("G-API-4", CategoriaQuiz.ARQUITECTURA_API, "Códigos de Estado y Error HTTP (2xx, 4xx, 5xx)",
+                        "2xx = éxito (200 OK, 201 Created, 204 No Content). 4xx = error del cliente (400 Bad Request, 401 No autenticado, 403 Sin permisos, 404 No encontrado, 409 Conflicto, 429 Rate limit). 5xx = error de servidor (500, 502 Bad Gateway, 503 Unavailable, 504 Timeout).",
+                        "4xx significa 'revisa tu pedido antes de volverlo a mandar'; 5xx significa 'se nos quemó algo en la cocina, intenta de nuevo en un momento'.",
+                        "return ResponseEntity.status(HttpStatus.CREATED).body(nuevoRecurso);\nreturn ResponseEntity.noContent().build(); // 204 en DELETE",
+                        "Devuelvo códigos HTTP semánticos precisos (como 201, 204, 409 y 429) y manejo errores globalmente con @RestControllerAdvice."),
+
+                item("G-API-5", CategoriaQuiz.ARQUITECTURA_API, "API RESTful (Stateless, Recursos y @RestControllerAdvice)",
+                        "Una API RESTful es stateless (sin sesión en servidor), nombra URLs con sustantivos en plural (/api/productos/{id}), usa verbos HTTP para la acción, @PathVariable para IDs, @RequestParam para filtros y @RestControllerAdvice para errores estándar.",
+                        "La URL es la dirección de la casa (/api/productos/5) y el verbo HTTP dice qué hacer al llegar (GET leer, PUT reemplazar, DELETE borrar).",
+                        "@GetMapping(\"/api/productos/{id}\") // @PathVariable\n@GetMapping(\"/api/productos\")      // ?categoria=java&page=0 (@RequestParam)",
+                        "Diseño APIs RESTful stateless con sustantivos en plural, paginación y manejo centralizado de errores RFC 7807 (ProblemDetail) sin exponer stack traces.")
         );
     }
 }
