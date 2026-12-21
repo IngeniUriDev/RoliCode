@@ -11,10 +11,12 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 class TriviaDataSeederTest {
 
-    private final TriviaDataSeeder seeder = new TriviaDataSeeder(mock(TriviaPreguntaRepository.class));
+    private final TriviaDataSeeder seeder =
+            new TriviaDataSeeder(mock(TriviaPreguntaRepository.class), mock(JdbcTemplate.class));
 
     @Test
     @DisplayName("Debe tener 80 códigos únicos, distribución equilibrada A/B/C/D y sin sesgo de longitud en la respuesta correcta")

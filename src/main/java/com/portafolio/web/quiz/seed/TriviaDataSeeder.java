@@ -7,31 +7,55 @@ import com.portafolio.web.quiz.repository.TriviaPreguntaRepository;
 import java.util.List;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Sincronización idempotente (upsert por código) del banco de 72 preguntas en H2 / Supabase.
+ * Sincronización idempotente (upsert por código) del banco de 80 preguntas en H2 / Supabase.
  * Si la pregunta ya existe, actualiza su contenido conservando su ID y las referencias de fallos.
  */
 @Component
 public class TriviaDataSeeder implements ApplicationRunner {
 
     private final TriviaPreguntaRepository preguntaRepository;
+    private final JdbcTemplate jdbcTemplate;
 
-    public TriviaDataSeeder(TriviaPreguntaRepository preguntaRepository) {
+    public TriviaDataSeeder(TriviaPreguntaRepository preguntaRepository, JdbcTemplate jdbcTemplate) {
         this.preguntaRepository = preguntaRepository;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        liberarCheckConstraintsDeEnums();
         for (TriviaPregunta pregunta : bancoInicial()) {
             preguntaRepository.findByCodigo(pregunta.getCodigo())
                     .ifPresentOrElse(existente -> {
                         existente.actualizarContenidoDesde(pregunta);
                         preguntaRepository.save(existente);
                     }, () -> preguntaRepository.save(pregunta));
+        }
+    }
+
+    /**
+     * Hibernate 6/7 genera CHECK constraints para @Enumerated(STRING) al crear la tabla,
+     * pero ddl-auto=update no los actualiza cuando se agregan nuevos valores al enum (como COMUNICACION).
+     * Eliminarlos de forma idempotente evita fallos SQLState 23514 en PostgreSQL/Supabase.
+     */
+    private void liberarCheckConstraintsDeEnums() {
+        List<String> sentencias = List.of(
+                "ALTER TABLE trivia_pregunta DROP CONSTRAINT IF EXISTS trivia_pregunta_categoria_check",
+                "ALTER TABLE trivia_intento DROP CONSTRAINT IF EXISTS trivia_intento_categoria_filtro_check",
+                "ALTER TABLE trivia_glosario_sugerencia DROP CONSTRAINT IF EXISTS trivia_glosario_sugerencia_categoria_check"
+        );
+        for (String sql : sentencias) {
+            try {
+                jdbcTemplate.execute(sql);
+            } catch (Exception ignored) {
+                // Seguro si la tabla o constraint aún no existe
+            }
         }
     }
 
