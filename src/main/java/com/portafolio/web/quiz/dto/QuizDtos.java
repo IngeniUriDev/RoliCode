@@ -159,4 +159,42 @@ public final class QuizDtos {
             );
         }
     }
+
+    public record PreguntaSyncDto(
+            String codigo,
+            CategoriaQuiz categoria,
+            String categoriaTitulo,
+            String categoriaDescripcion,
+            DificultadQuiz dificultad,
+            String enunciado,
+            String codigoEjemplo,
+            List<String> opciones,
+            int indiceCorrecto,
+            String explicacion,
+            String tipEntrevista) {
+
+        public static PreguntaSyncDto desdeEntidad(TriviaPregunta p) {
+            return new PreguntaSyncDto(
+                    p.getCodigo(),
+                    p.getCategoria(),
+                    p.getCategoria().getTitulo(),
+                    p.getCategoria().getDescripcion(),
+                    p.getDificultad(),
+                    p.getEnunciado(),
+                    p.getCodigoEjemplo(),
+                    p.getOpciones(),
+                    p.getIndiceCorrecto(),
+                    p.getExplicacion(),
+                    p.getTipEntrevista()
+            );
+        }
+    }
+
+    public record SyncPaqueteDto(
+            LocalDateTime generadoEn,
+            int totalPreguntas,
+            int totalDiccionario,
+            List<PreguntaSyncDto> preguntas,
+            List<TerminoGlosarioDto> diccionario) {
+    }
 }

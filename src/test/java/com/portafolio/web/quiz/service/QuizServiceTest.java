@@ -149,4 +149,18 @@ class QuizServiceTest {
         assertThrows(ResponseStatusException.class, () -> quizService.registrarIntento(invalido));
         verify(intentoRepository, never()).save(any(TriviaIntento.class));
     }
+
+    @Test
+    @DisplayName("Debe exportar paquete offline ordenado por código para sincronización Android")
+    void exportarPaqueteOfflineDevuelvePreguntasYDiccionario() {
+        TriviaPregunta pregunta = crearPreguntaEjemplo();
+        when(preguntaRepository.findAll()).thenReturn(List.of(pregunta));
+
+        var paquete = quizService.exportarPaqueteOffline(List.of());
+
+        assertEquals(1, paquete.totalPreguntas());
+        assertEquals(0, paquete.totalDiccionario());
+        assertEquals("POO-TEST", paquete.preguntas().getFirst().codigo());
+        assertEquals(1, paquete.preguntas().getFirst().indiceCorrecto());
+    }
 }

@@ -6,6 +6,7 @@ import com.portafolio.web.quiz.dto.QuizDtos.PreguntaPublicaDto;
 import com.portafolio.web.quiz.dto.QuizDtos.RegistrarIntentoRequest;
 import com.portafolio.web.quiz.dto.QuizDtos.ResumenQuizDto;
 import com.portafolio.web.quiz.dto.QuizDtos.SugerenciaGlosarioDto;
+import com.portafolio.web.quiz.dto.QuizDtos.SyncPaqueteDto;
 import com.portafolio.web.quiz.dto.QuizDtos.TerminoGlosarioDto;
 import com.portafolio.web.quiz.dto.QuizDtos.ValidarRespuestaRequest;
 import com.portafolio.web.quiz.dto.QuizDtos.ValidarRespuestaResponse;
@@ -115,5 +116,15 @@ public class QuizController {
     public ResponseEntity<Void> descartarSugerencia(@PathVariable Long id) {
         glosarioService.descartarSugerencia(id);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Endpoint de sincronización Offline-First para la app nativa Android (RoliCodeQuizAndroid).
+     * Entrega en una sola llamada todas las preguntas y el diccionario actualizado.
+     */
+    @GetMapping("/sync")
+    public ResponseEntity<SyncPaqueteDto> sincronizarPaqueteOffline() {
+        var diccionario = glosarioService.listarGlosario(null, null);
+        return ResponseEntity.ok(quizService.exportarPaqueteOffline(diccionario));
     }
 }

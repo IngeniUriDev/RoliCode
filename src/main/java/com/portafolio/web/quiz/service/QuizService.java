@@ -3,8 +3,11 @@ package com.portafolio.web.quiz.service;
 import com.portafolio.web.quiz.dto.QuizDtos.CategoriaResumenDto;
 import com.portafolio.web.quiz.dto.QuizDtos.IntentoResumenDto;
 import com.portafolio.web.quiz.dto.QuizDtos.PreguntaPublicaDto;
+import com.portafolio.web.quiz.dto.QuizDtos.PreguntaSyncDto;
 import com.portafolio.web.quiz.dto.QuizDtos.RegistrarIntentoRequest;
 import com.portafolio.web.quiz.dto.QuizDtos.ResumenQuizDto;
+import com.portafolio.web.quiz.dto.QuizDtos.SyncPaqueteDto;
+import com.portafolio.web.quiz.dto.QuizDtos.TerminoGlosarioDto;
 import com.portafolio.web.quiz.dto.QuizDtos.ValidarRespuestaRequest;
 import com.portafolio.web.quiz.dto.QuizDtos.ValidarRespuestaResponse;
 import com.portafolio.web.quiz.model.CategoriaQuiz;
@@ -17,7 +20,9 @@ import com.portafolio.web.quiz.repository.TriviaPreguntaRepository;
 import com.portafolio.web.quiz.strategy.ModoQuizStrategy;
 import com.portafolio.web.quiz.strategy.QuizStrategyFactory;
 import com.portafolio.web.quiz.strategy.SolicitudSesion;
+import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -138,5 +143,21 @@ public class QuizService {
                 .stream()
                 .map(IntentoResumenDto::desdeEntidad)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public SyncPaqueteDto exportarPaqueteOffline(List<TerminoGlosarioDto> diccionario) {
+        List<PreguntaSyncDto> preguntas = preguntaRepository.findAll()
+                .stream()
+                .sorted(Comparator.comparing(TriviaPregunta::getCodigo))
+                .map(PreguntaSyncDto::desdeEntidad)
+                .toList();
+        return new SyncPaqueteDto(
+                LocalDateTime.now(),
+                preguntas.size(),
+                diccionario.size(),
+                preguntas,
+                diccionario
+        );
     }
 }
