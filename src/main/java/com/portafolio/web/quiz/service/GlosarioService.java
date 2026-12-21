@@ -398,7 +398,32 @@ public class GlosarioService {
                         "Muestra por qué el código limpio ahorra dinero y tiempo cuando el negocio pide cambios.",
                         "Interfaz + DI = enchufe eléctrico estándar (cambias de aparato sin romper la pared). Polimorfismo = botón 'Encender' universal que cada aparato ejecuta distinto.",
                         "// Valor para el equipo:\n// Cambiar de pasarela de pago sin reescribir toda la app",
-                        "Programar contra interfaces e inyectar dependencias funciona como un enchufe estándar: nos permite cambiar proveedores o probar con simuladores sin romper el resto del sistema.")
+                        "Programar contra interfaces e inyectar dependencias funciona como un enchufe estándar: nos permite cambiar proveedores o probar con simuladores sin romper el resto del sistema."),
+
+                // --- GUÍA DE SINTAXIS DIFÍCIL EN ESPAÑOL SIMPLE ---
+                item("G-SYN-1", CategoriaQuiz.JAVA_CORE, "Guía de sintaxis: Lambdas (->) y Method Reference (::)",
+                        "La flecha '->' significa 'toma este dato y haz esto'. El doble dos puntos '::' es un atajo cuando solo llamas a un método existente.",
+                        "En vez de escribir una receta de 5 líneas para decir 'dame el nombre de cada usuario', escribes u -> u.getNombre() o simplemente Usuario::getNombre.",
+                        "lista.stream()\n  .filter(p -> p.getPrecio() > 100) // 'para cada p, si precio > 100'\n  .map(Producto::getNombre)         // 'saca solo el nombre'\n  .toList();                        // 'guárdalo en lista'",
+                        "Uso lambdas y method references con Streams para escribir transformaciones de colecciones más legibles y declarativas."),
+
+                item("G-SYN-2", CategoriaQuiz.JAVA_CORE, "Guía de sintaxis: Generics (<T>) y Optional<T>",
+                        "Los símbolos '<T>' indican qué tipo de dato cabe dentro de una caja (ej. List<Producto> solo acepta Productos). Optional<Producto> significa 'puede traer un Producto o venir vacío'.",
+                        "List<Producto> es una caja etiquetada 'SOLO MANZANAS': el compilador te avisa si intentas meter una silla antes de ejecutar el programa.",
+                        "Optional<Producto> opt = repo.findById(5L);\nProducto p = opt.orElseThrow(() -> new RuntimeException(\"No existe\"));",
+                        "Los Generics dan seguridad de tipos en compilación y Optional hace explícita la posible ausencia de valor evitando NullPointerException."),
+
+                item("G-SYN-3", CategoriaQuiz.SPRING_BOOT, "Guía de sintaxis: Anotaciones (@Service, @Transactional, @Mock)",
+                        "Una anotación que empieza con '@' es una etiqueta adhesiva que le da instrucciones al framework (Spring, JPA o Mockito) sin que tú escribas código repetitivo.",
+                        "Como pegar una etiqueta 'FRÁGIL' o 'URGENTE' en un paquete de mensajería: tú no manejas el camión, la etiqueta le dice al sistema cómo tratarlo.",
+                        "@RestController // Atiende peticiones HTTP y devuelve JSON\n@Service        // Contiene reglas de negocio\n@Transactional  // Si algo falla, deshace todos los cambios SQL",
+                        "Las anotaciones en Spring/JPA declaran comportamiento transversal (DI, rutas HTTP, transacciones) manteniendo limpia la lógica de negocio."),
+
+                item("G-SYN-4", CategoriaQuiz.SQL, "Guía de sintaxis SQL: JOIN, GROUP BY, HAVING y OVER",
+                        "JOIN une tablas por una columna común; GROUP BY agrupa filas iguales; HAVING filtra esos grupos; OVER(...) calcula rankings sin borrar filas.",
+                        "Piensa en Excel: JOIN es BUSCARV, GROUP BY es una Tabla Dinámica, HAVING es filtrar la Tabla Dinámica y OVER es añadir una columna de 'Posición #1, #2, #3'.",
+                        "SELECT dept, COUNT(*) FROM emp\nWHERE activo = true      -- filtra empleados\nGROUP BY dept            -- agrupa por depto\nHAVING COUNT(*) >= 3;    -- solo deptos con 3+",
+                        "Domino el orden lógico de SQL (FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY) y Window Functions con OVER.")
         );
     }
 }

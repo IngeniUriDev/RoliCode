@@ -67,7 +67,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Serialización binaria de objetos en memoria"
                         )
                         .indiceCorrecto(0)
-                        .explicacion("El polimorfismo en tiempo de ejecución (sobrescritura/@Override) permite que la JVM resuelva qué implementación ejecutar según el objeto real en memoria, no el tipo de la variable.")
+                        .explicacion("En la práctica: la variable 'n' es del tipo general Notificador, pero apunta a un objeto real SmsNotificador en memoria. Al ejecutar n.enviar(), Java llama al código de SMS (no al de Email). Así cambias de canal de envío sin tocar el resto del código.")
                         .tipEntrevista("Distingue claramente sobrecarga (compile-time, misma clase, distintos parámetros) de sobrescritura (runtime, herencia/interfaz).")
                         .build(),
 
@@ -164,7 +164,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Omite los constructores de la clase y deja que el cliente inicialice los campos directos"
                         )
                         .indiceCorrecto(0)
-                        .explicacion("Encapsular no es solo poner getters y setters mecánicos: es proteger las invariantes del objeto impidiendo que quede en un estado inválido (como un saldo negativo).")
+                        .explicacion("Sintaxis explicada: 'private BigDecimal saldo' bloquea que alguien haga cuenta.saldo = -500 desde fuera. Solo pueden modificarlo mediante retirar(), que valida con compareTo() si alcanza el dinero. Eso es encapsulamiento real: proteger reglas de negocio.")
                         .tipEntrevista("Conoce también los 4 niveles de visibilidad en Java: `private` (solo clase), package-private (paquete), `protected` (paquete + subclases) y `public` (todos).")
                         .build(),
 
@@ -181,7 +181,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Ambas se resuelven en tiempo de compilación y aplican únicamente a métodos static y private"
                         )
                         .indiceCorrecto(1)
-                        .explicacion("La sobrecarga (polimorfismo estático) diferencia métodos por número o tipo de parámetros (cambiar solo el tipo de retorno NO es sobrecarga válida). La sobrescritura (polimorfismo dinámico) cambia la implementación en una subclase.")
+                        .explicacion("En simple: Sobrecarga = mismo nombre con distintos parámetros en la MISMA clase (ej. buscar(id) y buscar(id, activo)). Sobrescritura = @Override en una clase hija para cambiar cómo trabaja un método heredado (ej. enviar() en Email vs SMS).")
                         .tipEntrevista("Recuerda: los métodos `static`, `private` y `final` NO se pueden sobrescribir (`@Override`).")
                         .build(),
 
@@ -213,7 +213,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Impide heredar la clase, sobrescribir el método o reasignar la variable"
                         )
                         .indiceCorrecto(3)
-                        .explicacion("¡Ojo con la trampa! En `final List<String> lista = new ArrayList<>()`, `final` impide reasignar `lista = otraLista`, pero SÍ puedes hacer `lista.add(\"x\")` porque el objeto interno sigue siendo mutable.")
+                        .explicacion("Ojo con la sintaxis: en 'final List<String> lista = new ArrayList<>()', 'final' prohíbe reasignar la variable (lista = otraLista da error), pero SÍ te deja meter elementos con lista.add(\"hola\") porque el contenido de la lista sigue siendo mutable.")
                         .tipEntrevista("Mencionar que `String` e `Integer` son clases `final` e inmutables, y distinguir referencia `final` de inmutabilidad real, suma muchos puntos.")
                         .build(),
 
@@ -247,7 +247,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "true false false"
                         )
                         .indiceCorrecto(2)
-                        .explicacion("Los literales 'a' y 'b' apuntan a la misma instancia en el String Pool (a == b es true). 'new String()' fuerza un nuevo objeto en el Heap (a == c es false), pero su contenido es igual (equals es true).")
+                        .explicacion("Sintaxis paso a paso: 'a' y 'b' se guardan en el mismo hueco de memoria (String Pool), por eso 'a == b' da true. 'new String()' crea otra caja aparte en memoria, por eso 'a == c' da false. '.equals()' compara las letras adentro, por eso da true.")
                         .tipEntrevista("Enfatiza que '==' compara referencias de memoria y '.equals()' compara contenido lógico.")
                         .build(),
 
@@ -280,7 +280,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Es final e inmutable; genera constructor, accesores, equals, hashCode y toString"
                         )
                         .indiceCorrecto(3)
-                        .explicacion("Un record es ideal para DTOs y Value Objects: es implícitamente final, sus campos son final y evita código boilerplate. No es apto como @Entity JPA porque Hibernate necesita proxies y constructores sin argumentos.")
+                        .explicacion("Sintaxis explicada: 'public record UsuarioDto(Long id, String nombre) {}' reemplaza 40 líneas de clase tradicional. Java genera solo el constructor, id(), nombre(), equals(), hashCode() y toString(), todo inmutable. Ideal para enviar JSON en APIs, pero NO para @Entity JPA.")
                         .tipEntrevista("Mencionar por qué NO usar records como @Entity JPA demuestra dominio real de Java moderno + Hibernate.")
                         .build(),
 
@@ -297,7 +297,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Crea automáticamente un ForkJoinPool paralelo para precalcular los resultados"
                         )
                         .indiceCorrecto(0)
-                        .explicacion("Los Streams en Java son lazy: las operaciones intermedias (filter, map, sorted) solo construyen el pipeline y no procesan ningún elemento hasta invocar una operación terminal (toList, collect, forEach, reduce).")
+                        .explicacion("Sintaxis explicada: 'x -> x > 10' es una lambda (función rápida: 'toma cada x y quédate con los mayores a 10'). Pero un Stream es como una receta apagada: si no pones al final '.toList()' o '.count()', Java nunca recorre la lista.")
                         .tipEntrevista("Recuerda también que un Stream solo puede consumirse una vez; reutilizarlo lanza IllegalStateException.")
                         .build(),
 
@@ -313,7 +313,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "orElse() es más eficiente que orElseGet() cuando f() realiza una consulta a base de datos"
                         )
                         .indiceCorrecto(1)
-                        .explicacion("En Java los argumentos de un método se evalúan antes de invocarlo. Por eso orElse(crearRegistro()) ejecuta crearRegistro() innecesariamente si ya había valor. orElseGet recibe una lambda perezosa.")
+                        .explicacion("Ejemplo real: si escribes usuarioOpt.orElse(crearUsuarioEnBD()), Java SIEMPRE ejecuta crearUsuarioEnBD() aunque el usuario ya exista. En cambio, con '() -> crearUsuarioEnBD()' (lambda perezosa en orElseGet), solo se ejecuta si realmente vino vacío.")
                         .tipEntrevista("Esta pregunta aparece muchísimo en entrevistas Mid/Senior: usa orElse solo para constantes y orElseGet para cálculos o llamadas a repositorios.")
                         .build(),
 
@@ -329,7 +329,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Eliminan la necesidad de sincronizar acceso concurrente sobre colecciones mutables"
                         )
                         .indiceCorrecto(2)
-                        .explicacion("Los Virtual Threads son hilos ligeros gestionados por la JVM. Cuando uno se bloquea esperando red o BD, se desmonta del hilo portador (carrier thread) liberándolo para otro virtual thread.")
+                        .explicacion("En un ejemplo real: si 10,000 usuarios consultan tu API a la vez y cada consulta espera 200ms a PostgreSQL, un hilo tradicional bloquea memoria pesada del SO; un Virtual Thread se 'estaciona' sin gastar recursos mientras espera la BD y atiende a otro usuario.")
                         .tipEntrevista("Aclara que brillan en aplicaciones I/O-bound (APIs REST, consultas SQL) y no aceleran cálculos intensivos de CPU; además vigila el 'pinning' con synchronized.")
                         .build(),
 
@@ -362,7 +362,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Porque elimina la necesidad de declarar anotaciones @Service o @Repository en el proyecto"
                         )
                         .indiceCorrecto(0)
-                        .explicacion("Con inyección por constructor puedes instanciar la clase directamente en un test con `new QuizService(mockRepo, ...)` sin reflexión, garantizas que el objeto nunca nace incompleto y detectas rápido dependencias circulares.")
+                        .explicacion("Ejemplo real: con constructor puedes hacer en un test 'new QuizService(repoFalso)' sin arrancar Spring. Además, al declarar 'private final Repo repo;', garantizas que nadie puede dejar ese campo en null por olvido.")
                         .tipEntrevista("Menciona además que si la clase tiene un único constructor, Spring inyecta automáticamente sin siquiera necesitar escribir @Autowired.")
                         .build(),
 
@@ -411,7 +411,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "@Transactional no se aplica porque this.metodoB() salta el proxy AOP"
                         )
                         .indiceCorrecto(3)
-                        .explicacion("Spring AOP envuelve los beans en proxies dinámicos. Las auto-invocaciones (self-invocation) dentro de la misma instancia saltan el proxy y no disparan el interceptor transaccional.")
+                        .explicacion("Sintaxis explicada: cuando otro bean llama a pagoService.metodoB(), pasa por un 'guardia' (Proxy de Spring) que abre la transacción SQL. Pero 'this.metodoB()' es una llamada interna directa que salta al guardia y corre SIN transacción.")
                         .tipEntrevista("Solución limpia: mover metodoB() a otro bean colaborador o anotar el punto de entrada público. Esta es una de las preguntas trampa más comunes en entrevistas Spring.")
                         .build(),
 
@@ -427,7 +427,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Nunca realiza rollback automático a menos que se invoque TransactionAspectSupport manual"
                         )
                         .indiceCorrecto(0)
-                        .explicacion("Por convención heredada de EJB, Spring solo revierte automáticamente ante RuntimeException y Error. Si lanzas una checked exception (ej. IOException), hará commit salvo que especifiques rollbackFor.")
+                        .explicacion("Ejemplo real: si dentro de @Transactional lanzas IllegalArgumentException (RuntimeException), Spring deshace todo (ROLLBACK). Si lanzas IOException (checked), Spring hace COMMIT a menos que escribas @Transactional(rollbackFor = Exception.class).")
                         .tipEntrevista("También menciona que usar @Transactional(readOnly = true) en consultas optimiza Hibernate (evita dirty checking) y permite enrutar a réplicas de lectura.")
                         .build(),
 
@@ -476,7 +476,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Lanzar 1 query padre y N queries hijas; se resuelve con JOIN FETCH o @EntityGraph"
                         )
                         .indiceCorrecto(3)
-                        .explicacion("Si cargas 50 pedidos y recorres pedido.getCliente() en un ciclo, Hibernate puede lanzar 1 query para pedidos + 50 queries para clientes. Con `JOIN FETCH` en JPQL lo resuelves en una sola consulta SQL.")
+                        .explicacion("Ejemplo real: cargas 50 pedidos (1 consulta SQL) y en un for pides pedido.getCliente().getNombre(). Hibernate lanza 50 consultas extra (una por cliente) = 51 queries. Con 'JOIN FETCH' en @Query traes pedidos + clientes en 1 sola consulta.")
                         .tipEntrevista("Menciona cómo lo detectas: activando logs SQL o herramientas como datasource-proxy en tests para contar queries ejecutadas.")
                         .build(),
 
@@ -492,7 +492,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Ejecutar una consulta JPQL sobre una tabla que todavía no tiene registros insertados"
                         )
                         .indiceCorrecto(0)
-                        .explicacion("Cuando cierra la transacción del @Service, la entidad pasa a estado detached y el proxy LAZY ya no tiene sesión para ir a la BD. La mejor práctica es mapear a DTOs dentro de @Transactional usando JOIN FETCH.")
+                        .explicacion("Ejemplo real: tu @Service cierra la transacción al terminar y devuelve la entidad al @RestController. Cuando Jackson intenta convertir una lista LAZY a JSON, ya no hay conexión abierta a BD y explota. Solución: convierte a DTO (record) dentro del @Service.")
                         .tipEntrevista("Advierte contra dejar `spring.jpa.open-in-view=true` en producción porque mantiene conexiones de BD abiertas durante la renderización HTTP.")
                         .build(),
 
@@ -542,7 +542,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "@Mock simula dependencias; @InjectMocks instancia la clase real inyectándolos"
                         )
                         .indiceCorrecto(3)
-                        .explicacion("Con `@ExtendWith(MockitoExtension.class)` pruebas tu lógica de negocio aislada en milisegundos sin arrancar Spring ni base de datos.")
+                        .explicacion("Sintaxis paso a paso: '@Mock' crea un repositorio de juguete que no toca la BD. '@InjectMocks' crea tu QuizService real y le mete ese repositorio de juguete por el constructor. Así tu test corre en milisegundos.")
                         .tipEntrevista("Explica el patrón AAA (Arrange - Act - Assert) para estructurar cada test de forma limpia y legible.")
                         .build(),
 
@@ -558,7 +558,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Limpia el historial de invocaciones del mock antes de iniciar el siguiente método"
                         )
                         .indiceCorrecto(0)
-                        .explicacion("`when(...).thenReturn(...)` define comportamiento (stubbing), mientras `verify(...)` comprueba interacciones (behavior verification). También puedes usar `never()` para asegurar que algo NO se llamó.")
+                        .explicacion("Sintaxis explicada: 'when(repo.buscar()).thenReturn(x)' le dice al mock qué responder. 'verify(repo, times(1)).save(any())' revisa al final del test que tu código SÍ llamó a save() exactamente 1 vez.")
                         .tipEntrevista("Usa `ArgumentCaptor` cuando además quieras inspeccionar los valores exactos del objeto pasado a `save(...)`.")
                         .build(),
 
@@ -622,7 +622,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Compila y ejecuta normalmente siempre que la clase de test tenga anotación @Lenient"
                         )
                         .indiceCorrecto(0)
-                        .explicacion("Mockito registra matchers en una pila interna durante la evaluación de argumentos; si faltan matchers para algún parámetro, el conteo no coincide y lanza InvalidUseOfMatchersException.")
+                        .explicacion("Ejemplo real: en lugar de escribir 'when(repo.buscar(1L, anyString()))' (falla), debes envolver el valor fijo con eq(): 'when(repo.buscar(eq(1L), anyString()))'. Regla simple: o todos los argumentos son fijos, o todos usan matchers.")
                         .tipEntrevista("Este es un error súper real del día a día; conocer `eq(...)` demuestra experiencia práctica escribiendo tests.")
                         .build(),
 
@@ -671,7 +671,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Define la partición destino para que eventos de igual clave lleguen en orden"
                         )
                         .indiceCorrecto(3)
-                        .explicacion("Usar una clave como `pedidoId` asegura que los eventos `PEDIDO_CREADO`, `PEDIDO_PAGADO` y `PEDIDO_ENVIADO` vayan a la misma partición y se procesen en orden.")
+                        .explicacion("Ejemplo práctico: si mandas eventos de un pedido con key = \"PED-100\", Kafka calcula hash(\"PED-100\") % particiones y manda CREAR, PAGAR y ENVIAR siempre a la misma fila, asegurando que nunca se procese ENVIAR antes que PAGAR.")
                         .tipEntrevista("Advierte sobre 'hot partitions': si una sola clave genera el 80% del tráfico, esa partición se convierte en cuello de botella.")
                         .build(),
 
@@ -752,7 +752,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Adapta la interfaz de una librería externa incompatible para que encaje en tu código"
                         )
                         .indiceCorrecto(0)
-                        .explicacion("Cuando una clase tiene 8+ parámetros (muchos del mismo tipo String), un constructor largo es propenso a invertir argumentos por error. El Builder da legibilidad y permite validar invariantes en `build()`.")
+                        .explicacion("Ejemplo práctico: en tu proyecto usamos 'TriviaPregunta.builder().codigo(\"POO-001\").enunciado(\"...\").build()'. Así lees claramente qué dato va en cada campo en vez de adivinar qué significa el 7° String de un constructor gigante.")
                         .tipEntrevista("Ejemplos famosos en el ecosistema Java: `StringBuilder`, `HttpRequest.newBuilder()`, `ResponseEntity.ok().header(...).body(...)`.")
                         .build(),
 
@@ -768,7 +768,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Cuando deseas añadir capas de compresión o cifrado envolviendo un flujo de entrada"
                         )
                         .indiceCorrecto(1)
-                        .explicacion("Strategy define una interfaz común y múltiples implementaciones concretas. Combinado con inyección de Spring (`List<Strategy>`), agregar un nuevo algoritmo no requiere tocar código existente (Open/Closed Principle).")
+                        .explicacion("Ejemplo real en tu app: en lugar de un 'if (modo == ESTUDIO) ... else if (modo == ENTREVISTA) ...', creamos la interfaz ModoQuizStrategy y 3 clases separadas. Si mañana agregas un 4° modo, solo creas una clase nueva sin tocar las existentes.")
                         .tipEntrevista("¡Cuenta el caso real de este proyecto! En RoliCodeQuiz, EstudioStrategy, EntrevistaStrategy y RepasoErroresStrategy implementan Strategy + Factory.")
                         .build(),
 
@@ -801,7 +801,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Decorator"
                         )
                         .indiceCorrecto(3)
-                        .explicacion("Decorator implementa la misma interfaz que el objeto envuelto y delega en él añadiendo lógica antes o después. `java.io` (BufferedInputStream, GZIPInputStream) es el ejemplo clásico de Java.")
+                        .explicacion("Sintaxis explicada: 'new BufferedInputStream(new FileInputStream(\"datos.txt\"))' envuelve el lector de archivos básico dentro de un 'decorador' con búfer en memoria para leer más rápido, sin cambiar la interfaz InputStream.")
                         .tipEntrevista("Distingue Decorator (añade funcionalidad manteniendo la misma interfaz) de Adapter (traduce una interfaz incompatible a otra).")
                         .build(),
 
@@ -835,7 +835,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "INNER JOIN siempre ejecuta un producto cartesiano completo antes de evaluar el ON"
                         )
                         .indiceCorrecto(1)
-                        .explicacion("Un LEFT JOIN preserva todas las filas de `clientes` aunque no tengan pedidos; de hecho, agregar `WHERE p.id IS NULL` es el patrón clásico para encontrar clientes sin compras.")
+                        .explicacion("Sintaxis paso a paso: 'LEFT JOIN pedidos p ON p.cliente_id = c.id' trae TODOS los clientes de la izquierda aunque no tengan pedidos (sus columnas de pedido salen NULL). Si agregas 'WHERE p.id IS NULL', encuentras clientes que nunca han comprado.")
                         .tipEntrevista("¡Ojo con la trampa! Si filtras una columna de la tabla derecha en el `WHERE` (ej. `WHERE p.estado = 'PAGADO'`), conviertes el LEFT JOIN en un INNER JOIN; ese filtro debe ir en el `ON`.")
                         .build(),
 
@@ -852,7 +852,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "WHERE solo admite columnas numéricas y HAVING solo admite funciones de texto"
                         )
                         .indiceCorrecto(2)
-                        .explicacion("El orden lógico de evaluación SQL es: FROM/JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY -> LIMIT. Filtrar primero con WHERE reduce los datos que GROUP BY debe procesar.")
+                        .explicacion("Sintaxis paso a paso: primero 'WHERE activo = true' descarta productos inactivos uno por uno; luego 'GROUP BY categoria' arma grupos; al final 'HAVING COUNT(*) > 5' solo muestra categorías con más de 5 productos.")
                         .tipEntrevista("Recitar el orden lógico de ejecución SQL (FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY) responde de golpe 3 preguntas típicas de entrevista.")
                         .build(),
 
@@ -917,7 +917,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Permite modificar registros en paralelo bloqueando únicamente una partición de la tabla"
                         )
                         .indiceCorrecto(2)
-                        .explicacion("Mientras `GROUP BY` agrupa y reduce filas, las Window Functions conservan el detalle de cada fila añadiendo métricas sobre una 'ventana' de filas relacionadas. Combinado con un CTE (`WITH`), resuelve el clásico 'Top 3 salarios por departamento'.")
+                        .explicacion("Sintaxis paso a paso: 'PARTITION BY dept' agrupa mentalmente por departamento sin borrar filas, 'ORDER BY salario DESC' ordena de mayor a menor y 'ROW_NUMBER()' numera 1, 2, 3... Así sacas el Top 3 salarios por departamento fácilmente.")
                         .tipEntrevista("Conoce la diferencia entre `ROW_NUMBER()` (1,2,3,4), `RANK()` (1,2,2,4) y `DENSE_RANK()` (1,2,2,3) ante empates.")
                         .build(),
 
@@ -934,7 +934,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Son lentos a propósito y usan salt único, frenando fuerza bruta y rainbow tables"
                         )
                         .indiceCorrecto(3)
-                        .explicacion("Las contraseñas SIEMPRE se hashean (función unidireccional, no cifrado reversible). El Salt único evita ataques de Rainbow Tables y hace que dos usuarios con la misma contraseña tengan hashes completamente distintos.")
+                        .explicacion("Ejemplo real: si dos usuarios ponen '123456', con SHA-256 tendrían el mismo hash y un atacante lo descubre en milisegundos. Con BCrypt, cada usuario recibe un Salt aleatorio distinto y cada intento cuesta tiempo de CPU, frenando ataques masivos.")
                         .tipEntrevista("En Spring Security menciona `BCryptPasswordEncoder` (o `DelegatingPasswordEncoder` / `Argon2PasswordEncoder`) y aclara: hashing ≠ cifrado ≠ encoding (Base64).")
                         .build(),
 
@@ -950,7 +950,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "No viaja en el token: el cliente solo recibe un identificador opaco consultado en BD"
                         )
                         .indiceCorrecto(0)
-                        .explicacion("Un JWT firmado (JWS) asegura que el servidor emitió el token y que nadie modificó sus claims (como `role: ADMIN`), pero cualquier persona que intercepte el token puede decodificar el Base64URL. Por eso NUNCA pongas contraseñas ni datos sensibles en el payload.")
+                        .explicacion("Ejemplo real: pega cualquier JWT en jwt.io y verás el JSON del payload en texto claro porque Base64URL es solo codificación, no cifrado. La 3ª parte (signature) solo sirve para que el servidor detecte si alguien manipuló el token.")
                         .tipEntrevista("Menciona tiempos cortos para Access Token + Refresh Token con rotación, y cookies `HttpOnly; Secure; SameSite` frente a `localStorage` para mitigar XSS.")
                         .build(),
 
@@ -967,7 +967,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Validando la longitud máxima del campo únicamente con atributos HTML en el navegador"
                         )
                         .indiceCorrecto(1)
-                        .explicacion("Los parámetros enlazados (bind parameters) separan estrictamente el código SQL de los datos del usuario, haciendo imposible que un input como `' OR '1'='1` altere la estructura de la consulta.")
+                        .explicacion("Sintaxis explicada: si concatenas \"WHERE email = '\" + email + \"'\" y el usuario escribe \"' OR '1'='1\", rompe tu SQL. Con parámetros enlazados (findByEmail o :email), la BD trata ese texto como un dato inofensivo, nunca como comando SQL.")
                         .tipEntrevista("Señala que incluso usando JPA puedes introducir SQL Injection si construyes JPQL o nativeQuery concatenando strings con `+`.")
                         .build(),
 
@@ -1097,7 +1097,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Evita declarar variables de entorno de producción incrustándolas en la imagen"
                         )
                         .indiceCorrecto(1)
-                        .explicacion("Una imagen con Maven + JDK + código fuente pesa >600 MB y expone herramientas innecesarias. La imagen final con solo JRE + `.jar` pesa ~150-200 MB, despliega mucho más rápido y es más segura.")
+                        .explicacion("Sintaxis explicada: la etapa 'AS build' usa Maven + JDK (~600 MB) para compilar tu .jar. Luego 'COPY --from=build' copia SOLO el archivo app.jar a una imagen alpina con JRE (~150 MB), dejando fuera código fuente y herramientas de compilación.")
                         .tipEntrevista("Bonus: mencionar correr el contenedor con usuario no-root (`USER appuser`) demuestra mentalidad DevSecOps.")
                         .build(),
 
@@ -1210,7 +1210,7 @@ public class TriviaDataSeeder implements ApplicationRunner {
                                 "Desactiva las validaciones @Valid para manejar manualmente cada campo nulo"
                         )
                         .indiceCorrecto(1)
-                        .explicacion("Evita repetir bloques `try/catch` en cada endpoint y garantiza que nunca se filtre un stack trace de Java/SQL al cliente (buena práctica OWASP), entregando un formato estándar de error (RFC 7807).")
+                        .explicacion("Sintaxis explicada: '@RestControllerAdvice' vigila todos tus controllers. Si cualquiera lanza RecursoNoEncontradoException, '@ExceptionHandler' la atrapa y devuelve un JSON limpio 404 (ProblemDetail) sin filtrar rutas ni errores internos de Java.")
                         .tipEntrevista("Mencionar `ProblemDetail` (soporte nativo desde Spring Boot 3 / RFC 7807) demuestra que estás actualizado con Spring moderno.")
                         .build(),
 
