@@ -3,6 +3,18 @@
 
   const STORAGE_DEVICE_KEY = 'rolicode_quiz_device_id';
   const LETTERS = ['A', 'B', 'C', 'D'];
+  const CATEGORY_ICONS = {
+    POO: '🧩',
+    JAVA_CORE: '☕',
+    SPRING_BOOT: '🍃',
+    JPA: '🗄️',
+    TESTING: '🧪',
+    KAFKA: '⚡',
+    PATRONES: '🏗️',
+    SQL: '🧮',
+    SEGURIDAD: '🔐',
+    ARQUITECTURA_API: '🌐'
+  };
 
   const state = {
     dispositivoId: obtenerOCrearDispositivoId(),
@@ -49,9 +61,24 @@
     btnWarmupNext: document.getElementById('btn-warmup-next'),
     btnWarmupStartQuiz: document.getElementById('btn-warmup-start-quiz'),
     glossaryCount: document.getElementById('glossary-count'),
+    pendingCount: document.getElementById('pending-count'),
     glossarySearch: document.getElementById('glossary-search'),
     glossaryCategory: document.getElementById('glossary-category'),
     glossaryList: document.getElementById('glossary-list'),
+    pendingList: document.getElementById('pending-list'),
+    tabDictAll: document.getElementById('tab-dict-all'),
+    tabDictPending: document.getElementById('tab-dict-pending'),
+    dictAllPanel: document.getElementById('dict-all-panel'),
+    dictPendingPanel: document.getElementById('dict-pending-panel'),
+    btnToggleSuggest: document.getElementById('btn-toggle-suggest'),
+    btnCancelSuggest: document.getElementById('btn-cancel-suggest'),
+    formSuggestTerm: document.getElementById('form-suggest-term'),
+    sugCategoria: document.getElementById('sug-categoria'),
+    sugTermino: document.getElementById('sug-termino'),
+    sugResumen: document.getElementById('sug-resumen'),
+    sugAnalogia: document.getElementById('sug-analogia'),
+    sugCodigo: document.getElementById('sug-codigo'),
+    sugFrase: document.getElementById('sug-frase'),
     btnExitQuiz: document.getElementById('btn-exit-quiz'),
     quizProgressText: document.getElementById('quiz-progress-text'),
     quizProgressBar: document.getElementById('quiz-progress-bar'),
@@ -148,18 +175,30 @@
           opt.value = cat.clave;
           opt.textContent = cat.titulo;
           els.glossaryCategory.appendChild(opt);
+
+          const optForm = document.createElement('option');
+          optForm.value = cat.clave;
+          optForm.textContent = cat.titulo;
+          els.sugCategoria.appendChild(optForm);
         });
       }
       data.categorias.forEach((cat) => {
+        const icon = CATEGORY_ICONS[cat.clave] || '📘';
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'cat-card';
         btn.innerHTML = `
-          <div class="cat-info">
-            <h4>${escaparHtml(cat.titulo)}</h4>
-            <p>${escaparHtml(cat.descripcion)}</p>
+          <div class="cat-left">
+            <span class="cat-icon" aria-hidden="true">${icon}</span>
+            <div class="cat-info">
+              <h4>${escaparHtml(cat.titulo)}</h4>
+              <p>${escaparHtml(cat.descripcion)}</p>
+            </div>
           </div>
-          <span class="cat-count">${cat.totalPreguntas} pregs</span>
+          <div class="cat-right">
+            <span class="cat-count">${cat.totalPreguntas}</span>
+            <span class="cat-arrow" aria-hidden="true">›</span>
+          </div>
         `;
         btn.addEventListener('click', () => iniciarSesion('ESTUDIO', cat.clave));
         els.categoriasGrid.appendChild(btn);
@@ -480,8 +519,110 @@
         </article>
       `).join('');
     } catch (_) {
-      els.glossaryList.innerHTML = '<div class="empty-state">No se pudo cargar el glosario.</div>';
+      els.glossaryList.innerHTML = '<div class="empty-state">No pudimos cargar el diccionario en este momento.</div>';
     }
+  }
+
+  async function cargarSugerenciasPendientes() {
+    try {
+      const res = await fetch('/api/trivia/glosario/sugerencias');
+      if (!res.ok) throw new Error('Error al cargar sugerencias');
+      const items = await res.json();
+      els.pendingCount.textContent = `${items.length}`;
+
+      if (!items.length) {
+        els.pendingList.innerHTML = '<div class="empty-state">No hay sugerencias pendientes. Pulsa "+ Sugerir" para agregar un término nuevo.</div>';
+        return;
+      }
+
+      els.pendingList.innerHTML = '';
+      items.forEach((item) => {
+        const card = document.createElement('article');
+        card.className = 'glossary-item';
+        card.innerHTML = `
+          <div class="question-meta">
+            <span class="tag">${escaparHtml(item.categoriaTitulo)}</span>
+            <span class="tag tag-level">Pendiente</span>
+          </div>
+          <h4>${escaparHtml(item.termino)}</h4>
+          <p>${escaparHtml(item.resumenSencillo)}</p>
+          ${item.analogia ? `<div class="analogy-box"><strong>💡 Analogía:</strong><p>${escaparHtml(item.analogia)}</p></div>` : ''}
+          ${item.ejemploCodigo ? `<pre class="code-block"><code>${escaparHtml(item.ejemploCodigo)}</code></pre>` : ''}
+          <div class="pending-actions">
+            <button type="button" class="btn-accept">✓ Aceptar</button>
+            <button type="button" class="btn-danger-outline">✕ Descartar</button>
+          </div>
+        `;
+        card.querySelector('.btn-accept').addEventListener('click', () => aprobarSugerencia(item.id));
+        card.querySelector('.btn-danger-outline').addEventListener('click', () => descartarSugerencia(item.id));
+        els.pendingList.appendChild(card);
+      });
+    } catch (_) {
+      els.pendingList.innerHTML = '<div class="empty-state">No pudimos cargar las sugerencias pendientes.</div>';
+    }
+  }
+
+  async function enviarSugerencia(event) {
+    event.preventDefault();
+    const payload = {
+      categoria: els.sugCategoria.value,
+      termino: els.sugTermino.value.trim(),
+      resumenSencillo: els.sugResumen.value.trim(),
+      analogia: els.sugAnalogia.value.trim() || null,
+      ejemploCodigo: els.sugCodigo.value.trim() || null,
+      fraseEntrevista: els.sugFrase.value.trim() || null
+    };
+    if (!payload.termino || !payload.resumenSencillo) {
+      mostrarToast('Completa el término y la explicación sencilla.');
+      return;
+    }
+    try {
+      const res = await fetch('/api/trivia/glosario/sugerencias', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('Error guardando sugerencia');
+      els.formSuggestTerm.reset();
+      els.formSuggestTerm.classList.add('hidden');
+      mostrarToast('Sugerencia guardada. Revísala en la pestaña Sugerencias.');
+      cambiarTabDiccionario('pending');
+      await cargarSugerenciasPendientes();
+    } catch (_) {
+      mostrarToast('No pudimos guardar tu sugerencia.');
+    }
+  }
+
+  async function aprobarSugerencia(id) {
+    try {
+      const res = await fetch(`/api/trivia/glosario/sugerencias/${id}/aprobar`, { method: 'PATCH' });
+      if (!res.ok) throw new Error('Error aprobando');
+      mostrarToast('✓ Término aceptado y agregado al diccionario.');
+      await Promise.all([cargarSugerenciasPendientes(), cargarGlosario()]);
+    } catch (_) {
+      mostrarToast('No pudimos aceptar la sugerencia.');
+    }
+  }
+
+  async function descartarSugerencia(id) {
+    try {
+      const res = await fetch(`/api/trivia/glosario/sugerencias/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Error descartando');
+      mostrarToast('Sugerencia descartada.');
+      await cargarSugerenciasPendientes();
+    } catch (_) {
+      mostrarToast('No pudimos descartar la sugerencia.');
+    }
+  }
+
+  function cambiarTabDiccionario(tab) {
+    const esPendientes = tab === 'pending';
+    els.tabDictAll.classList.toggle('active', !esPendientes);
+    els.tabDictAll.setAttribute('aria-selected', String(!esPendientes));
+    els.tabDictPending.classList.toggle('active', esPendientes);
+    els.tabDictPending.setAttribute('aria-selected', String(esPendientes));
+    els.dictAllPanel.classList.toggle('hidden', esPendientes);
+    els.dictPendingPanel.classList.toggle('hidden', !esPendientes);
   }
 
   function registrarEventos() {
@@ -512,6 +653,17 @@
     });
     els.glossarySearch.addEventListener('input', cargarGlosario);
     els.glossaryCategory.addEventListener('change', cargarGlosario);
+    els.btnToggleSuggest.addEventListener('click', () => els.formSuggestTerm.classList.toggle('hidden'));
+    els.btnCancelSuggest.addEventListener('click', () => els.formSuggestTerm.classList.add('hidden'));
+    els.formSuggestTerm.addEventListener('submit', enviarSugerencia);
+    els.tabDictAll.addEventListener('click', () => {
+      cambiarTabDiccionario('all');
+      cargarGlosario();
+    });
+    els.tabDictPending.addEventListener('click', () => {
+      cambiarTabDiccionario('pending');
+      cargarSugerenciasPendientes();
+    });
 
     els.btnNextQuestion.addEventListener('click', avanzarOSalirResultado);
     els.btnExitQuiz.addEventListener('click', () => {
@@ -538,6 +690,7 @@
         } else if (target === 'glossary') {
           cambiarVista('glossary', 'glossary');
           cargarGlosario();
+          cargarSugerenciasPendientes();
         } else if (target === 'repaso') {
           iniciarSesion('REPASO_ERRORES');
         } else if (target === 'history') {

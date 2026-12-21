@@ -1,9 +1,11 @@
 package com.portafolio.web.quiz.controller;
 
+import com.portafolio.web.quiz.dto.QuizDtos.CrearSugerenciaGlosarioRequest;
 import com.portafolio.web.quiz.dto.QuizDtos.IntentoResumenDto;
 import com.portafolio.web.quiz.dto.QuizDtos.PreguntaPublicaDto;
 import com.portafolio.web.quiz.dto.QuizDtos.RegistrarIntentoRequest;
 import com.portafolio.web.quiz.dto.QuizDtos.ResumenQuizDto;
+import com.portafolio.web.quiz.dto.QuizDtos.SugerenciaGlosarioDto;
 import com.portafolio.web.quiz.dto.QuizDtos.TerminoGlosarioDto;
 import com.portafolio.web.quiz.dto.QuizDtos.ValidarRespuestaRequest;
 import com.portafolio.web.quiz.dto.QuizDtos.ValidarRespuestaResponse;
@@ -17,7 +19,10 @@ import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -88,5 +93,27 @@ public class QuizController {
             @RequestParam(required = false) List<CategoriaQuiz> categorias,
             @RequestParam(defaultValue = "6") int limite) {
         return ResponseEntity.ok(glosarioService.obtenerRepasoLigero(categorias, limite));
+    }
+
+    @GetMapping("/glosario/sugerencias")
+    public ResponseEntity<List<SugerenciaGlosarioDto>> listarSugerenciasPendientes() {
+        return ResponseEntity.ok(glosarioService.listarSugerenciasPendientes());
+    }
+
+    @PostMapping("/glosario/sugerencias")
+    public ResponseEntity<SugerenciaGlosarioDto> crearSugerencia(
+            @Valid @RequestBody CrearSugerenciaGlosarioRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(glosarioService.crearSugerencia(request));
+    }
+
+    @PatchMapping("/glosario/sugerencias/{id}/aprobar")
+    public ResponseEntity<SugerenciaGlosarioDto> aprobarSugerencia(@PathVariable Long id) {
+        return ResponseEntity.ok(glosarioService.aprobarSugerencia(id));
+    }
+
+    @DeleteMapping("/glosario/sugerencias/{id}")
+    public ResponseEntity<Void> descartarSugerencia(@PathVariable Long id) {
+        glosarioService.descartarSugerencia(id);
+        return ResponseEntity.noContent().build();
     }
 }

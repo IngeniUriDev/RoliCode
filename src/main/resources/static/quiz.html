@@ -195,20 +195,74 @@
         </div>
       </section>
 
-      <!-- VISTA 5: GLOSARIO COMPLETO -->
-      <section id="view-glossary" class="view" aria-label="Glosario técnico">
+      <!-- VISTA 5: DICCIONARIO / GLOSARIO CON SUGERENCIAS -->
+      <section id="view-glossary" class="view" aria-label="Diccionario técnico">
         <div class="section-header">
-          <h3>Glosario técnico sencillo</h3>
-          <span id="glossary-count" class="hud-pill">0</span>
+          <h3>Diccionario técnico</h3>
+          <button id="btn-toggle-suggest" class="btn-primary btn-sm" type="button">+ Sugerir</button>
         </div>
-        <div class="glossary-controls">
-          <input id="glossary-search" class="search-input" type="search" placeholder="Buscar concepto (ej. BCrypt, JOIN, Strategy, JWT)..." />
-          <select id="glossary-category" class="search-select" aria-label="Filtrar glosario por categoría">
-            <option value="">Todas las categorías</option>
-          </select>
+
+        <div class="segmented-tabs" role="tablist">
+          <button id="tab-dict-all" class="seg-btn active" type="button" role="tab" aria-selected="true">
+            Diccionario <span id="glossary-count" class="badge-mini">0</span>
+          </button>
+          <button id="tab-dict-pending" class="seg-btn" type="button" role="tab" aria-selected="false">
+            Sugerencias <span id="pending-count" class="badge-mini warn">0</span>
+          </button>
         </div>
-        <div id="glossary-list" class="glossary-list">
-          <div class="skeleton">Cargando glosario...</div>
+
+        <!-- Formulario colapsable para sugerir término -->
+        <form id="form-suggest-term" class="suggest-card hidden">
+          <h4>Proponer nuevo término al diccionario</h4>
+          <p class="form-hint">Se guardará como sugerencia para que puedas revisarla y aceptarla.</p>
+          <div class="form-grid">
+            <label class="select-wrap">
+              <span>Categoría *</span>
+              <select id="sug-categoria" required></select>
+            </label>
+            <label class="select-wrap">
+              <span>Término *</span>
+              <input id="sug-termino" class="field-input" type="text" maxlength="120" required placeholder="Ej. Spring Actuator, ACID, DTO..." />
+            </label>
+            <label class="select-wrap">
+              <span>Explicación sencilla *</span>
+              <textarea id="sug-resumen" class="field-textarea" rows="3" maxlength="1000" required placeholder="Explícalo en palabras simples..."></textarea>
+            </label>
+            <label class="select-wrap">
+              <span>Analogía / ejemplo cotidiano (opcional)</span>
+              <input id="sug-analogia" class="field-input" type="text" maxlength="600" placeholder="Ej. Como el tablero de alertas de un auto..." />
+            </label>
+            <label class="select-wrap">
+              <span>Ejemplo corto de código (opcional)</span>
+              <textarea id="sug-codigo" class="field-textarea code-input" rows="2" maxlength="1000" placeholder="// Ejemplo breve opcional"></textarea>
+            </label>
+            <label class="select-wrap">
+              <span>Frase para entrevista (opcional)</span>
+              <input id="sug-frase" class="field-input" type="text" maxlength="600" placeholder="Cómo lo responderías en 1 frase..." />
+            </label>
+          </div>
+          <div class="warmup-nav-row">
+            <button id="btn-cancel-suggest" class="btn-secondary" type="button">Cancelar</button>
+            <button class="btn-primary" type="submit">Guardar sugerencia</button>
+          </div>
+        </form>
+
+        <div id="dict-all-panel">
+          <div class="glossary-controls">
+            <input id="glossary-search" class="search-input" type="search" placeholder="Buscar concepto (ej. BCrypt, JOIN, REST, 4 pilares)..." />
+            <select id="glossary-category" class="search-select" aria-label="Filtrar diccionario por categoría">
+              <option value="">Todas las categorías</option>
+            </select>
+          </div>
+          <div id="glossary-list" class="glossary-list">
+            <div class="skeleton">Cargando diccionario...</div>
+          </div>
+        </div>
+
+        <div id="dict-pending-panel" class="hidden">
+          <div id="pending-list" class="glossary-list">
+            <div class="empty-state">No hay sugerencias pendientes por revisar.</div>
+          </div>
         </div>
       </section>
     </main>
@@ -225,7 +279,7 @@
       </button>
       <button class="nav-item" data-nav="glossary" type="button">
         <span class="nav-icon">📖</span>
-        <span>Glosario</span>
+        <span>Diccionario</span>
       </button>
       <button class="nav-item" data-nav="repaso" type="button">
         <span class="nav-icon">🔁</span>

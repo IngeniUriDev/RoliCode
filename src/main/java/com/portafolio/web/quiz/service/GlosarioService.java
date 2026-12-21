@@ -1,32 +1,45 @@
 package com.portafolio.web.quiz.service;
 
+import com.portafolio.web.quiz.dto.QuizDtos.CrearSugerenciaGlosarioRequest;
+import com.portafolio.web.quiz.dto.QuizDtos.SugerenciaGlosarioDto;
 import com.portafolio.web.quiz.dto.QuizDtos.TerminoGlosarioDto;
 import com.portafolio.web.quiz.model.CategoriaQuiz;
+import com.portafolio.web.quiz.model.TriviaGlosarioItem;
+import com.portafolio.web.quiz.repository.TriviaGlosarioRepository;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Servicio del Glosario Técnico y modo "Repaso ligero antes de entrevista".
- * Ofrece definiciones claras, analogías cotidianas, ejemplos breves y una frase lista para entrevista.
+ * Servicio del Glosario Técnico, Diccionario colaborativo (sugerencias aprobables)
+ * y modo "Repaso ligero antes de entrevista".
  */
 @Service
 public class GlosarioService {
 
-    private final List<TerminoGlosarioDto> catalogo = construirCatalogo();
+    private final List<TerminoGlosarioDto> catalogoBase = construirCatalogo();
+    private final TriviaGlosarioRepository glosarioRepository;
 
+    public GlosarioService(TriviaGlosarioRepository glosarioRepository) {
+        this.glosarioRepository = glosarioRepository;
+    }
+
+    @Transactional(readOnly = true)
     public List<TerminoGlosarioDto> listarGlosario(CategoriaQuiz categoria, String busqueda) {
         String filtro = (busqueda == null) ? "" : busqueda.trim().toLowerCase(Locale.ROOT);
-        return catalogo.stream()
+        return obtenerCatalogoCompleto().stream()
                 .filter(t -> categoria == null || t.categoria() == categoria)
                 .filter(t -> filtro.isEmpty()
                         || t.termino().toLowerCase(Locale.ROOT).contains(filtro)
                         || t.resumenSencillo().toLowerCase(Locale.ROOT).contains(filtro)
-                        || t.analogia().toLowerCase(Locale.ROOT).contains(filtro)
+                        || (t.analogia() != null && t.analogia().toLowerCase(Locale.ROOT).contains(filtro))
                         || t.categoriaTitulo().toLowerCase(Locale.ROOT).contains(filtro))
                 .toList();
     }
@@ -34,11 +47,13 @@ public class GlosarioService {
     /**
      * Selecciona conceptos del glosario balanceados por las categorías que saldrán en el simulacro.
      */
+    @Transactional(readOnly = true)
     public List<TerminoGlosarioDto> obtenerRepasoLigero(List<CategoriaQuiz> categorias, int limite) {
         int max = Math.max(1, Math.min(limite, 15));
+        List<TerminoGlosarioDto> todos = obtenerCatalogoCompleto();
         List<TerminoGlosarioDto> candidatos = (categorias == null || categorias.isEmpty())
-                ? catalogo
-                : catalogo.stream().filter(t -> categorias.contains(t.categoria())).toList();
+                ? todos
+                : todos.stream().filter(t -> categorias.contains(t.categoria())).toList();
 
         Map<CategoriaQuiz, List<TerminoGlosarioDto>> porCategoria = new LinkedHashMap<>();
         for (TerminoGlosarioDto item : candidatos) {
@@ -63,6 +78,74 @@ public class GlosarioService {
         } while (agrego && seleccion.size() < max);
 
         return seleccion;
+    }
+
+    @Transactional(readOnly = true)
+    public List<SugerenciaGlosarioDto> listarSugerenciasPendientes() {
+        return glosarioRepository.findByAprobadoFalseOrderByFechaCreacionDesc()
+                .stream()
+                .map(SugerenciaGlosarioDto::desdeEntidad)
+                .toList();
+    }
+
+    @Transactional
+    public SugerenciaGlosarioDto crearSugerencia(CrearSugerenciaGlosarioRequest request) {
+        TriviaGlosarioItem entidad = new TriviaGlosarioItem(
+                request.categoria(),
+                request.termino().trim(),
+                request.resumenSencillo().trim(),
+                normalizarOpcional(request.analogia()),
+                normalizarOpcional(request.ejemploCodigo()),
+                normalizarOpcional(request.fraseEntrevista())
+        );
+        return SugerenciaGlosarioDto.desdeEntidad(glosarioRepository.save(entidad));
+    }
+
+    @Transactional
+    public SugerenciaGlosarioDto aprobarSugerencia(Long id) {
+        TriviaGlosarioItem item = glosarioRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Sugerencia no encontrada"));
+        item.aprobar();
+        return SugerenciaGlosarioDto.desdeEntidad(glosarioRepository.save(item));
+    }
+
+    @Transactional
+    public void descartarSugerencia(Long id) {
+        if (!glosarioRepository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Sugerencia no encontrada");
+        }
+        glosarioRepository.deleteById(id);
+    }
+
+    private List<TerminoGlosarioDto> obtenerCatalogoCompleto() {
+        List<TerminoGlosarioDto> aprobados = glosarioRepository.findByAprobadoTrueOrderByFechaCreacionDesc()
+                .stream()
+                .map(db -> new TerminoGlosarioDto(
+                        "USR-" + db.getId(),
+                        db.getCategoria(),
+                        db.getCategoria().getTitulo(),
+                        db.getTermino(),
+                        db.getResumenSencillo(),
+                        db.getAnalogia() != null ? db.getAnalogia() : "Término agregado a tu diccionario personal.",
+                        db.getEjemploCodigo() != null ? db.getEjemploCodigo() : "// Sin ejemplo de código",
+                        db.getFraseEntrevista() != null ? db.getFraseEntrevista() : db.getResumenSencillo()
+                ))
+                .toList();
+
+        if (aprobados.isEmpty()) {
+            return catalogoBase;
+        }
+        List<TerminoGlosarioDto> combinado = new ArrayList<>(aprobados.size() + catalogoBase.size());
+        combinado.addAll(aprobados);
+        combinado.addAll(catalogoBase);
+        return combinado;
+    }
+
+    private String normalizarOpcional(String valor) {
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        return valor.trim();
     }
 
     private TerminoGlosarioDto item(

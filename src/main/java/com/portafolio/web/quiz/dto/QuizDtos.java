@@ -3,12 +3,14 @@ package com.portafolio.web.quiz.dto;
 import com.portafolio.web.quiz.model.CategoriaQuiz;
 import com.portafolio.web.quiz.model.DificultadQuiz;
 import com.portafolio.web.quiz.model.ModoQuiz;
+import com.portafolio.web.quiz.model.TriviaGlosarioItem;
 import com.portafolio.web.quiz.model.TriviaIntento;
 import com.portafolio.web.quiz.model.TriviaPregunta;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -117,5 +119,44 @@ public final class QuizDtos {
             String analogia,
             String ejemploCodigo,
             String fraseEntrevista) {
+    }
+
+    public record CrearSugerenciaGlosarioRequest(
+            @NotNull(message = "La categoría es obligatoria") CategoriaQuiz categoria,
+            @NotBlank(message = "El término es obligatorio")
+            @Size(max = 120, message = "El término no debe superar 120 caracteres") String termino,
+            @NotBlank(message = "La explicación sencilla es obligatoria")
+            @Size(max = 1000, message = "La explicación no debe superar 1000 caracteres") String resumenSencillo,
+            @Size(max = 600) String analogia,
+            @Size(max = 1000) String ejemploCodigo,
+            @Size(max = 600) String fraseEntrevista) {
+    }
+
+    public record SugerenciaGlosarioDto(
+            Long id,
+            CategoriaQuiz categoria,
+            String categoriaTitulo,
+            String termino,
+            String resumenSencillo,
+            String analogia,
+            String ejemploCodigo,
+            String fraseEntrevista,
+            boolean aprobado,
+            LocalDateTime fechaCreacion) {
+
+        public static SugerenciaGlosarioDto desdeEntidad(TriviaGlosarioItem item) {
+            return new SugerenciaGlosarioDto(
+                    item.getId(),
+                    item.getCategoria(),
+                    item.getCategoria().getTitulo(),
+                    item.getTermino(),
+                    item.getResumenSencillo(),
+                    item.getAnalogia(),
+                    item.getEjemploCodigo(),
+                    item.getFraseEntrevista(),
+                    item.isAprobado(),
+                    item.getFechaCreacion()
+            );
+        }
     }
 }
