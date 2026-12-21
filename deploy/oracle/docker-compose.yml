@@ -1,0 +1,32 @@
+services:
+  rolicode-api:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    container_name: rolicode-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - PORT=8080
+      - JAVA_OPTS=-XX:MaxRAMPercentage=75.0 -XX:+UseSerialGC
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: rolicode-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - rolicode-api
+
+volumes:
+  caddy_data:
+  caddy_config:

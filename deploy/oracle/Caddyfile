@@ -1,0 +1,8 @@
+# Reemplaza {$API_DOMAIN} en tu archivo .env de Oracle por tu dominio HTTPS gratuito
+# (por ejemplo: 129-146-xx-xx.sslip.io o api.tudominio.com).
+# Caddy generará y renovará automáticamente el certificado TLS (Let's Encrypt).
+
+{$API_DOMAIN} {
+    encode gzip zstd
+    reverse_proxy rolicode-api:8080
+}
