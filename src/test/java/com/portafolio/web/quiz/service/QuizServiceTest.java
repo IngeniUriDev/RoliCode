@@ -156,10 +156,11 @@ class QuizServiceTest {
         TriviaPregunta pregunta = crearPreguntaEjemplo();
         when(preguntaRepository.findAll()).thenReturn(List.of(pregunta));
 
-        var paquete = quizService.exportarPaqueteOffline(List.of());
+        var paquete = quizService.exportarPaqueteOffline(List.of(), List.of());
 
         assertEquals(1, paquete.totalPreguntas());
         assertEquals(0, paquete.totalDiccionario());
+        assertEquals(0, paquete.totalBloquesLectura());
         assertEquals("POO-TEST", paquete.preguntas().getFirst().codigo());
         assertEquals(1, paquete.preguntas().getFirst().indiceCorrecto());
     }

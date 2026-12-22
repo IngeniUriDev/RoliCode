@@ -1,5 +1,6 @@
 package com.portafolio.web.quiz.controller;
 
+import com.portafolio.web.quiz.dto.QuizDtos.BloqueLecturaDto;
 import com.portafolio.web.quiz.dto.QuizDtos.CrearSugerenciaGlosarioRequest;
 import com.portafolio.web.quiz.dto.QuizDtos.IntentoResumenDto;
 import com.portafolio.web.quiz.dto.QuizDtos.PreguntaPublicaDto;
@@ -14,6 +15,7 @@ import com.portafolio.web.quiz.model.CategoriaQuiz;
 import com.portafolio.web.quiz.model.DificultadQuiz;
 import com.portafolio.web.quiz.model.ModoQuiz;
 import com.portafolio.web.quiz.service.GlosarioService;
+import com.portafolio.web.quiz.service.LecturaService;
 import com.portafolio.web.quiz.service.QuizService;
 import com.portafolio.web.quiz.strategy.SolicitudSesion;
 import jakarta.validation.Valid;
@@ -40,10 +42,15 @@ public class QuizController {
 
     private final QuizService quizService;
     private final GlosarioService glosarioService;
+    private final LecturaService lecturaService;
 
-    public QuizController(QuizService quizService, GlosarioService glosarioService) {
+    public QuizController(
+            QuizService quizService,
+            GlosarioService glosarioService,
+            LecturaService lecturaService) {
         this.quizService = quizService;
         this.glosarioService = glosarioService;
+        this.lecturaService = lecturaService;
     }
 
     @GetMapping("/resumen")
@@ -118,13 +125,19 @@ public class QuizController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/lecturas")
+    public ResponseEntity<List<BloqueLecturaDto>> listarLecturas() {
+        return ResponseEntity.ok(lecturaService.listarBloques());
+    }
+
     /**
      * Endpoint de sincronización Offline-First para la app nativa Android (RoliCodeQuizAndroid).
-     * Entrega en una sola llamada todas las preguntas y el diccionario actualizado.
+     * Entrega en una sola llamada todas las preguntas, el diccionario y la documentación de lectura guiada.
      */
     @GetMapping("/sync")
     public ResponseEntity<SyncPaqueteDto> sincronizarPaqueteOffline() {
         var diccionario = glosarioService.listarGlosario(null, null);
-        return ResponseEntity.ok(quizService.exportarPaqueteOffline(diccionario));
+        var lecturas = lecturaService.listarBloques();
+        return ResponseEntity.ok(quizService.exportarPaqueteOffline(diccionario, lecturas));
     }
 }

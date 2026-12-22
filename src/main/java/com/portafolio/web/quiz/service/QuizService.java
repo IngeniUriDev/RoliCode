@@ -1,5 +1,6 @@
 package com.portafolio.web.quiz.service;
 
+import com.portafolio.web.quiz.dto.QuizDtos.BloqueLecturaDto;
 import com.portafolio.web.quiz.dto.QuizDtos.CategoriaResumenDto;
 import com.portafolio.web.quiz.dto.QuizDtos.IntentoResumenDto;
 import com.portafolio.web.quiz.dto.QuizDtos.PreguntaPublicaDto;
@@ -146,7 +147,9 @@ public class QuizService {
     }
 
     @Transactional(readOnly = true)
-    public SyncPaqueteDto exportarPaqueteOffline(List<TerminoGlosarioDto> diccionario) {
+    public SyncPaqueteDto exportarPaqueteOffline(
+            List<TerminoGlosarioDto> diccionario,
+            List<BloqueLecturaDto> bloquesLectura) {
         List<PreguntaSyncDto> preguntas = preguntaRepository.findAll()
                 .stream()
                 .sorted(Comparator.comparing(TriviaPregunta::getCodigo))
@@ -156,8 +159,10 @@ public class QuizService {
                 LocalDateTime.now(),
                 preguntas.size(),
                 diccionario.size(),
+                bloquesLectura.size(),
                 preguntas,
-                diccionario
+                diccionario,
+                bloquesLectura
         );
     }
 }

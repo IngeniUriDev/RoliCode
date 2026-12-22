@@ -190,11 +190,34 @@ public final class QuizDtos {
         }
     }
 
+    public record PreguntaBloqueDto(
+            String enunciado,
+            List<String> opciones,
+            int indiceCorrecto,
+            String retroalimentacion) {
+    }
+
+    public record BloqueLecturaDto(
+            String id,
+            String moduloId,
+            String moduloTitulo,
+            String categoria,
+            int orden,
+            String tituloBloque,
+            String contenido,
+            String paraQueSirve,
+            String ejemploCodigo,
+            PreguntaBloqueDto preguntaPrincipal,
+            PreguntaBloqueDto preguntaAlterna) {
+    }
+
     public record SyncPaqueteDto(
             LocalDateTime generadoEn,
             int totalPreguntas,
             int totalDiccionario,
+            int totalBloquesLectura,
             List<PreguntaSyncDto> preguntas,
-            List<TerminoGlosarioDto> diccionario) {
+            List<TerminoGlosarioDto> diccionario,
+            List<BloqueLecturaDto> bloquesLectura) {
     }
 }

@@ -1373,7 +1373,13 @@ async function iniciarSesionStudio(evento) {
     evento.preventDefault();
     const clave = document.getElementById('studio-clave').value;
     const errorEl = document.getElementById('studio-auth-error');
+    const submitBtn = evento.target?.querySelector('button[type="submit"]');
+    const textoOriginal = submitBtn ? submitBtn.textContent : '';
     errorEl.textContent = '';
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Verificando acceso...';
+    }
 
     try {
         let res = await fetch('/api/portafolio/studio/auth', {
@@ -1382,7 +1388,7 @@ async function iniciarSesionStudio(evento) {
             body: JSON.stringify({ clave })
         });
 
-        // Fallback automático si Railway aún tiene un despliegue anterior sin /studio/auth
+        // Fallback automático si el servidor aún tiene un despliegue anterior sin /studio/auth
         if (res.status === 404) {
             res = await fetch(`/api/portafolio/contacto?clave=${encodeURIComponent(clave)}`);
         }
@@ -1390,12 +1396,19 @@ async function iniciarSesionStudio(evento) {
         if (res.ok) {
             sessionStorage.setItem('rolicode_studio_ok', '1');
             mostrarWorkspace();
+        } else if (res.status >= 500) {
+            errorEl.textContent = 'El servidor está despertando (código ' + res.status + '). Intenta de nuevo en unos segundos.';
         } else {
             const data = await res.json().catch(() => ({}));
             errorEl.textContent = data.error || 'Clave incorrecta.';
         }
     } catch (_) {
-        errorEl.textContent = 'No se pudo conectar con el servidor Spring Boot.';
+        errorEl.textContent = 'No se pudo conectar con el servidor. Verifica tu conexión e intenta de nuevo.';
+    } finally {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = textoOriginal || 'Entrar a RoliCode Studio';
+        }
     }
 }
 
