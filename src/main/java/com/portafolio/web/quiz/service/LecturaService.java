@@ -37,7 +37,7 @@ public class LecturaService {
                                         "Para evitar escribir constructores en las entidades JPA"
                                 ),
                                 0,
-                                "Exacto: desacoplar mediante interfaces (composición) evita jerarquías rígidas y facilita el testing."
+                                "Desacoplar mediante interfaces y composición evita jerarquías rígidas y facilita cambiar piezas o probar con mocks."
                         ),
                         new PreguntaBloqueDto(
                                 "Repaso: Si una variable de tipo 'Notificador' ejecuta el código de 'EmailNotificador' en tiempo de ejecución, ¿qué pilar estás aplicando?",
@@ -48,7 +48,7 @@ public class LecturaService {
                                         "Sobrecarga estática"
                                 ),
                                 1,
-                                "¡Bien! El polimorfismo permite tratar distintas implementaciones bajo un mismo contrato."
+                                "El polimorfismo permite tratar distintas implementaciones bajo un mismo contrato y que cada una ejecute su propia lógica."
                         )
                 ),
                 new BloqueLecturaDto(
@@ -66,7 +66,7 @@ public class LecturaService {
                                         "Convierte la lista en un record inmutable"
                                 ),
                                 1,
-                                "Correcto: sin una operación terminal (.toList, .count, .forEach), el Stream nunca procesa elementos."
+                                "Sin una operación terminal (.toList, .count, .forEach), el Stream solo arma la receta y nunca procesa elementos."
                         ),
                         new PreguntaBloqueDto(
                                 "Repaso: ¿Para qué caso práctico fue pensado un Java 'record' según el bloque?",
@@ -77,7 +77,7 @@ public class LecturaService {
                                         "Para abrir conexiones directas a PostgreSQL"
                                 ),
                                 2,
-                                "¡Exacto! Un record es final e inmutable, perfecto para DTOs y Value Objects."
+                                "Un record es final e inmutable, perfecto para DTOs y Value Objects, aunque no sirve como @Entity JPA."
                         )
                 ),
 
@@ -97,7 +97,7 @@ public class LecturaService {
                                         "Porque el compilador prohíbe usar variables dentro de un @Service"
                                 ),
                                 1,
-                                "Correcto: al haber una sola instancia compartida, guardar estado por usuario mezclaría datos entre clientes."
+                                "Al haber una sola instancia compartida de @Service, guardar datos de un usuario en un campo mezclaría información entre clientes."
                         ),
                         new PreguntaBloqueDto(
                                 "Repaso: ¿Cuál es la forma recomendada de recibir dependencias en un @Service de Spring?",
@@ -108,7 +108,7 @@ public class LecturaService {
                                         "Leyéndolas desde un archivo XML en cada petición"
                                 ),
                                 2,
-                                "¡Muy bien! La inyección por constructor garantiza inmutabilidad y facilita pruebas unitarias."
+                                "La inyección por constructor con campos final garantiza inmutabilidad, hace explícitas las dependencias y facilita pruebas unitarias."
                         )
                 ),
                 new BloqueLecturaDto(
@@ -126,7 +126,7 @@ public class LecturaService {
                                         "Se ejecuta automáticamente en otro hilo"
                                 ),
                                 2,
-                                "Exacto: las auto-invocaciones (self-invocation) no pasan por el Proxy de Spring."
+                                "Las auto-invocaciones (this.metodo()) dentro de la misma clase saltan el Proxy AOP de Spring, por lo que @Transactional no se dispara."
                         ),
                         new PreguntaBloqueDto(
                                 "Repaso: Por defecto, ¿qué hace @Transactional si ocurre una RuntimeException a mitad de un guardado SQL?",
@@ -137,7 +137,7 @@ public class LecturaService {
                                         "Ignora la excepción y devuelve HTTP 200"
                                 ),
                                 0,
-                                "¡Correcto! Garantiza atomicidad 'todo o nada' ante RuntimeException y Error."
+                                "Por defecto @Transactional hace ROLLBACK automático ante RuntimeException y Error, garantizando atomicidad 'todo o nada'."
                         )
                 ),
 
@@ -157,7 +157,7 @@ public class LecturaService {
                                         "Porque ORDINAL solo funciona en bases de datos H2"
                                 ),
                                 0,
-                                "Correcto: guardar el nombre del enum evita bugs silenciosos si cambia el orden en Java."
+                                "Guardar el nombre del enum como texto (EnumType.STRING) evita corrupción de datos si mañana cambias el orden de los valores en Java."
                         ),
                         new PreguntaBloqueDto(
                                 "Repaso: ¿Por qué Hibernate exige un constructor sin argumentos en toda clase @Entity?",
@@ -168,13 +168,13 @@ public class LecturaService {
                                         "Para desactivar las claves foráneas automáticamente"
                                 ),
                                 1,
-                                "¡Bien! Hibernate crea la instancia vía reflexión y luego llena sus campos."
+                                "Hibernate crea la instancia de la entidad mediante reflexión usando el constructor sin argumentos antes de llenar sus campos."
                         )
                 ),
                 new BloqueLecturaDto(
                         "LEC-JPA-2", "MOD-JPA", "3. JPA & Hibernate", "JPA", 2,
                         "FetchType LAZY vs EAGER y el problema N+1",
-                        "Cuando una entidad tiene relación con otra (ej. @ManyToOne), FetchType.EAGER la carga siempre, mientras FetchType.LAZY la carga solo cuando la necesitas (buena práctica). Si cargas N registros padres y recorres su relación LAZY en un bucle, Hibernate lanza 1 query inicial + N queries extra (problema N+1), volviendo lenta la app. Se resuelve trayendo todo en 1 sola consulta con JOIN FETCH en @Query o @EntityGraph.",
+                        "Cuando una entidad tiene relación con otra (ej. @ManyToOne), FetchType.EAGER trae todos los datos relacionados de inmediato, mientras FetchType.LAZY los carga solo si tu código realmente los pide. En un ejemplo cotidiano: EAGER es un mesero que te trae entrada, plato fuerte, postre y café de golpe aunque solo pediste agua; LAZY solo te trae el postre si luego lo pides (ahorra memoria y consultas SQL). Nota: LAZY sirve para rendimiento de datos, NO para frenar bots (para bots se usa Rate Limiting 429 o WAF). Si recorres relaciones LAZY en un ciclo ocurre el problema N+1 (1 query + N extras), que se resuelve con JOIN FETCH.",
                         "Es una de las optimizaciones más preguntadas en entrevistas Java Mid/Senior y evita cuellos de botella en PostgreSQL.",
                         "@Query(\"SELECT f FROM TriviaFallo f JOIN FETCH f.pregunta WHERE f.dominada = false\")\nList<TriviaFallo> findPendientesConPregunta();",
                         new PreguntaBloqueDto(
@@ -186,7 +186,7 @@ public class LecturaService {
                                         "Activando ddl-auto=create-drop en producción"
                                 ),
                                 1,
-                                "Exacto: JOIN FETCH trae los datos relacionados en 1 sola consulta SQL."
+                                "JOIN FETCH (o @EntityGraph) trae los padres y sus datos relacionados en 1 sola consulta SQL, eliminando las N consultas extra."
                         ),
                         new PreguntaBloqueDto(
                                 "Repaso: ¿Qué es el problema N+1 en Hibernate?",
@@ -197,7 +197,7 @@ public class LecturaService {
                                         "Usar más de un @Repository en el mismo proyecto"
                                 ),
                                 2,
-                                "¡Correcto! Detectarlo y resolverlo con JOIN FETCH ahorra decenas de viajes a la BD."
+                                "El problema N+1 ocurre cuando Hibernate lanza 1 query para traer N padres y luego N queries separadas para cada relación hija."
                         )
                 ),
 
@@ -217,7 +217,7 @@ public class LecturaService {
                                         "@InjectMocks solo sirve para interfaces sin implementación"
                                 ),
                                 1,
-                                "Exacto: @InjectMocks es el objeto real que estás probando y @Mock son sus colaboradores falsos."
+                                "@Mock crea un colaborador falso y @InjectMocks instancia la clase real bajo prueba inyectándole esos mocks."
                         ),
                         new PreguntaBloqueDto(
                                 "Repaso: ¿Qué significan las siglas del patrón AAA al escribir un test unitario?",
@@ -228,7 +228,7 @@ public class LecturaService {
                                         "Array, Abstract, Annotation"
                                 ),
                                 2,
-                                "¡Bien! Estructurar tus tests en Arrange-Act-Assert los hace súper fáciles de leer."
+                                "El patrón AAA divide cada prueba en Arrange (preparar), Act (ejecutar la acción) y Assert (verificar el resultado)."
                         )
                 ),
 
@@ -248,7 +248,7 @@ public class LecturaService {
                                         "WHERE solo funciona con números y HAVING solo con texto"
                                 ),
                                 0,
-                                "Correcto: filtra primero con WHERE para reducir trabajo y usa HAVING sobre COUNT/SUM/AVG."
+                                "WHERE filtra filas individuales antes de agrupar; HAVING filtra grupos completos después de aplicar COUNT, SUM o AVG."
                         ),
                         new PreguntaBloqueDto(
                                 "Repaso: ¿Por qué NO conviene crear índices en todas las columnas de una tabla SQL?",
@@ -259,7 +259,7 @@ public class LecturaService {
                                         "Porque cada tabla solo admite 1 índice en SQL estándar"
                                 ),
                                 1,
-                                "¡Excelente! Los índices son un balance entre velocidad de lectura y costo de escritura."
+                                "Los índices aceleran las lecturas (SELECT), pero cada INSERT/UPDATE/DELETE debe actualizar el árbol B-Tree y consume disco/RAM."
                         )
                 ),
 
@@ -279,7 +279,7 @@ public class LecturaService {
                                         "El Consumer Group falla y se apaga"
                                 ),
                                 2,
-                                "Correcto: el número de particiones marca el paralelismo máximo dentro de un mismo Consumer Group."
+                                "En un mismo Consumer Group cada partición se asigna máximo a 1 consumidor, así que con 4 particiones y 6 consumidores sobran 2 en espera."
                         ),
                         new PreguntaBloqueDto(
                                 "Repaso: ¿Para qué sirve una Dead Letter Topic (DLT) en Spring Kafka?",
@@ -290,7 +290,7 @@ public class LecturaService {
                                         "Para reemplazar la base de datos relacional"
                                 ),
                                 0,
-                                "¡Exacto! Evita que un mensaje envenenado ('poison pill') trabe toda la fila."
+                                "La Dead Letter Topic (DLT) aparta mensajes que fallaron tras reintentos ('poison pills') para no bloquear la lectura de los demás eventos."
                         )
                 ),
 
@@ -310,7 +310,7 @@ public class LecturaService {
                                         "El payload nunca viaja dentro del token"
                                 ),
                                 1,
-                                "Exacto: nunca guardes contraseñas ni datos confidenciales en el payload de un JWT."
+                                "El payload de un JWT solo está codificado en Base64URL (cualquiera puede leerlo); la firma únicamente garantiza que nadie lo alteró."
                         ),
                         new PreguntaBloqueDto(
                                 "Repaso: Si un usuario tiene sesión válida con rol USER e intenta acceder a un endpoint de ADMIN, ¿qué código HTTP corresponde?",
@@ -321,7 +321,96 @@ public class LecturaService {
                                         "502 Bad Gateway"
                                 ),
                                 2,
-                                "¡Muy bien! 401 = no autenticado; 403 = autenticado pero sin permisos."
+                                "401 significa que no estás autenticado (falta identidad); 403 significa que sí estás autenticado pero tu rol no tiene permiso para ese recurso."
+                        )
+                ),
+
+                // ===================== MÓDULO 8: LOS 23 PATRONES DE DISEÑO (GoF) =====================
+                new BloqueLecturaDto(
+                        "LEC-PAT-1", "MOD-PATRONES", "8. Los 23 Patrones GoF", "PATRONES", 1,
+                        "Los 5 Patrones Creacionales (Cómo crear objetos)",
+                        "Los 5 patrones creacionales resuelven cómo instanciar objetos de forma limpia y flexible:\n1) Singleton: 1 única instancia compartida (ej. el presidente de un país / beans de Spring).\n2) Factory Method: un método decide qué subclase crear (ej. pizzería que según tu orden hornea Pepperoni o Vegetariana).\n3) Abstract Factory: crea familias completas compatibles (ej. tienda que vende Silla + Mesa + Sofá todos estilo Moderno).\n4) Builder: construye paso a paso objetos con muchos campos (ej. armar tu hamburguesa por ingredientes).\n5) Prototype: clona un objeto existente en vez de crearlo de cero (ej. fotocopiar un contrato prellenado y solo cambiar el nombre).",
+                        "Se usan diario en Java y Spring: Beans Singleton, QuizStrategyFactory (Factory Method), TriviaPregunta.builder() (Builder) y clonación de plantillas (Prototype).",
+                        "// Builder en RoliCodeQuiz:\nTriviaPregunta p = TriviaPregunta.builder().codigo(\"POO-001\").build();\n// Factory Method:\nModoQuizStrategy s = strategyFactory.obtener(ModoQuiz.ENTREVISTA);",
+                        new PreguntaBloqueDto(
+                                "¿Qué patrón creacional usarías para crear una FAMILIA completa de componentes compatibles (ej. Botón + Menú + Modal todos en tema Oscuro)?",
+                                List.of(
+                                        "Singleton",
+                                        "Abstract Factory",
+                                        "Prototype",
+                                        "Builder"
+                                ),
+                                1,
+                                "Abstract Factory crea familias de productos relacionados que deben combinar entre sí, a diferencia de Factory Method que crea un solo tipo de producto."
+                        ),
+                        new PreguntaBloqueDto(
+                                "Repaso: Si tienes un objeto costoso ya configurado y prefieres clonarlo para solo cambiar 1 dato (como fotocopiar un formulario), ¿qué patrón creacional es?",
+                                List.of(
+                                        "Prototype",
+                                        "Singleton",
+                                        "Factory Method",
+                                        "Abstract Factory"
+                                ),
+                                0,
+                                "Prototype crea nuevos objetos copiando una instancia prototipo existente en lugar de construirlos desde cero."
+                        )
+                ),
+                new BloqueLecturaDto(
+                        "LEC-PAT-2", "MOD-PATRONES", "8. Los 23 Patrones GoF", "PATRONES", 2,
+                        "Los 7 Patrones Estructurales (Cómo conectar piezas)",
+                        "Los 7 patrones estructurales organizan clases y objetos en estructuras mayores:\n1) Adapter: traduce una interfaz incompatible a otra (ej. adaptador de enchufe europeo a americano).\n2) Bridge: separa abstracción de implementación para que crezcan independientes (ej. control remoto separado de la marca de TV).\n3) Composite: trata igual a un elemento individual y a un grupo en árbol (ej. archivos y carpetas).\n4) Decorator: añade capacidades envolviendo el objeto (ej. chamarra encima de tu playera / BufferedInputStream).\n5) Facade: fachada simple frente a un sistema complejo (ej. botón 'Modo Cine' que prende TV, audio y baja luces).\n6) Flyweight: comparte datos repetidos para ahorrar RAM (ej. 10,000 árboles compartiendo 1 textura en un videojuego).\n7) Proxy: intermediario que controla acceso o añade lógica (ej. tarjeta de débito / @Transactional de Spring).",
+                        "Están por todo el ecosistema Java: java.io usa Decorator, Spring AOP usa Proxy, los servicios orquestadores actúan como Facade y las integraciones con APIs externas usan Adapter.",
+                        "// Decorator en java.io:\nInputStream in = new BufferedInputStream(new FileInputStream(\"a.txt\"));\n// Proxy en Spring: @Transactional intercepta la llamada al servicio",
+                        new PreguntaBloqueDto(
+                                "¿Qué patrón estructural explica mejor un 'adaptador de enchufe europeo a americano' para conectar una librería externa incompatible con tu sistema?",
+                                List.of(
+                                        "Flyweight",
+                                        "Composite",
+                                        "Adapter",
+                                        "Bridge"
+                                ),
+                                2,
+                                "Adapter convierte la interfaz de una clase externa en otra que tu sistema espera, sin modificar la librería original."
+                        ),
+                        new PreguntaBloqueDto(
+                                "Repaso: ¿Qué patrón estructural oculta la complejidad de 5 microservicios o subsistemas detrás de una sola interfaz simple (como el botón 'Modo Cine')?",
+                                List.of(
+                                        "Decorator",
+                                        "Facade",
+                                        "Flyweight",
+                                        "Composite"
+                                ),
+                                1,
+                                "Facade proporciona una puerta de entrada unificada y sencilla a un conjunto complejo de subsistemas."
+                        )
+                ),
+                new BloqueLecturaDto(
+                        "LEC-PAT-3", "MOD-PATRONES", "8. Los 23 Patrones GoF", "PATRONES", 3,
+                        "Los 11 Patrones de Comportamiento (Cómo colaboran)",
+                        "Los 11 patrones de comportamiento coordinan comunicación y responsabilidades:\n1) Chain of Responsibility: cadena de filtros que pasan una solicitud (ej. filtros de Spring Security / soporte Nivel 1->2->3).\n2) Command: encapsula una acción como objeto para encolar o deshacer (ej. comanda de restaurante / Undo-Redo).\n3) Iterator: recorre colecciones sin exponer su estructura interna (ej. 'Siguiente canción').\n4) Mediator: centraliza comunicación entre muchos objetos (ej. torre de control de aeropuerto).\n5) Memento: guarda/restaura instantáneas de estado (ej. 'Save Game' o Ctrl+Z).\n6) Observer: notifica automáticamente a suscriptores (ej. campanita de YouTube / eventos Kafka).\n7) State: cambia el comportamiento según el estado interno (ej. pedido PENDIENTE vs ENVIADO).\n8) Strategy: intercambia algoritmos en runtime (ej. Google Maps Auto/A pie).\n9) Template Method: receta fija con pasos variables en subclases (ej. JdbcTemplate).\n10) Visitor: añade operaciones nuevas a objetos sin tocar sus clases (ej. inspector fiscal).\n11) Interpreter: evalúa una gramática o expresiones (ej. calculadora '5+3*2' o Spring SpEL).",
+                        "Spring los usa por todas partes: SecurityFilterChain (Chain of Responsibility), ApplicationEvent/Kafka (Observer), JdbcTemplate (Template Method), SpEL (Interpreter) y tu ModoQuizStrategy (Strategy).",
+                        "// Chain of Responsibility: SecurityFilterChain (JWT -> Roles -> Controller)\n// Observer: eventPublisher.publishEvent(new PedidoCreadoEvent(id));",
+                        new PreguntaBloqueDto(
+                                "¿Qué patrón de comportamiento describe la cadena de filtros de Spring Security (donde cada filtro valida algo y pasa la petición al siguiente)?",
+                                List.of(
+                                        "Memento",
+                                        "Flyweight",
+                                        "Chain of Responsibility",
+                                        "Visitor"
+                                ),
+                                2,
+                                "Chain of Responsibility encadena manejadores para que cada uno procese o delegue la petición al siguiente."
+                        ),
+                        new PreguntaBloqueDto(
+                                "Repaso: Si necesitas guardar un punto de restauración para hacer Ctrl+Z (como un 'Save Game') sin romper el encapsulamiento, ¿qué patrón de comportamiento aplicas?",
+                                List.of(
+                                        "Mediator",
+                                        "Iterator",
+                                        "Observer",
+                                        "Memento"
+                                ),
+                                3,
+                                "Memento captura y restaura instantáneas del estado interno de un objeto sin exponer sus detalles privados."
                         )
                 )
         );

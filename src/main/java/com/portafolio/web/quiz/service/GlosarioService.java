@@ -232,10 +232,10 @@ public class GlosarioService {
 
                 // --- JPA & HIBERNATE ---
                 item("G-JPA-1", CategoriaQuiz.JPA, "FetchType.LAZY vs EAGER y Problema N+1",
-                        "LAZY carga relaciones solo cuando las pides; EAGER las trae siempre. N+1 ocurre cuando haces 1 query para traer N padres y luego N queries extra para sus hijos.",
-                        "Ir al súper 1 vez con la lista completa (JOIN FETCH) vs hacer 1 viaje por la lista y 50 viajes separados por cada producto (N+1).",
+                        "LAZY carga datos relacionados solo si tu código los pide (ahorra memoria y consultas SQL); EAGER los trae siempre aunque no los uses. Nota: LAZY es para rendimiento de datos, NO para frenar bots (para bots se usa Rate Limiting 429 o WAF). El problema N+1 ocurre al cargar relaciones LAZY dentro de un bucle.",
+                        "EAGER es un mesero que te trae entrada, plato fuerte, postre y café de golpe aunque solo pediste agua. LAZY solo te trae el postre si después lo pides.",
                         "@Query(\"SELECT f FROM TriviaFallo f JOIN FETCH f.pregunta WHERE f.dominada = false\")\nList<TriviaFallo> findPendientes();",
-                        "Configuro @ManyToOne como FetchType.LAZY por buena práctica y resuelvo el N+1 con JOIN FETCH o @EntityGraph."),
+                        "Configuro @ManyToOne como FetchType.LAZY para no traer tablas enteras sin necesidad y resuelvo el N+1 con JOIN FETCH o @EntityGraph."),
 
                 item("G-JPA-2", CategoriaQuiz.JPA, "@Enumerated(EnumType.STRING) y Constructor JPA",
                         "EnumType.STRING guarda el nombre legible del enum en SQL en lugar de un número (ORDINAL). JPA exige un constructor sin argumentos (puede ser protected) para instanciar entidades.",
@@ -302,9 +302,45 @@ public class GlosarioService {
 
                 item("G-PAT-3", CategoriaQuiz.PATRONES, "Proxy y Decorator (Estructurales)",
                         "Proxy intercepta llamadas a un objeto para añadir control transversal (Spring usa Proxy para @Transactional y seguridad). Decorator envuelve un objeto para sumarle capacidades dinámicamente.",
-                        "Decorator es ponerte una chamarra encima de la playera (sigues siendo tú, pero ahora abrigado); Proxy es tu asistente filtrando tus llamadas.",
+                        "Decorator es ponerte una chamarra encima de la playera (sigues siendo tú, pero ahora abrigado); Proxy es tu asistente o tarjeta de débito filtrando tus accesos.",
                         "InputStream in = new BufferedInputStream(new FileInputStream(\"a.txt\")); // Decorator",
                         "Conozco cómo Spring usa Proxy dinámicos (JDK/CGLIB) para AOP y cómo java.io aplica Decorator en sus streams."),
+
+                item("G-PAT-4", CategoriaQuiz.PATRONES, "Abstract Factory y Prototype (Creacionales)",
+                        "Abstract Factory crea familias completas de objetos compatibles entre sí. Prototype crea nuevos objetos clonando una instancia ya configurada en vez de construirla desde cero.",
+                        "Abstract Factory es una tienda donde eliges 'Estilo Moderno' y te da Silla + Mesa + Sofá que combinan. Prototype es fotocopiar un contrato prellenado para solo cambiar el nombre.",
+                        "// Prototype: plantillaBase.clonarConNombre(\"Cliente B\");\n// Abstract Factory: themeFactory.crearBoton() + themeFactory.crearModal();",
+                        "Uso Abstract Factory para garantizar coherencia entre familias de objetos y Prototype cuando clonar una configuración pesada es más limpio que reconstruirla."),
+
+                item("G-PAT-5", CategoriaQuiz.PATRONES, "Adapter, Bridge y Facade (Estructurales)",
+                        "Adapter traduce una interfaz externa incompatible a la tuya. Bridge separa abstracción de implementación para que evolucionen independientes. Facade ofrece una puerta simple que oculta un subsistema complejo.",
+                        "Adapter = adaptador de enchufe europeo a americano. Bridge = control remoto separado de la marca de TV. Facade = botón 'Modo Cine' que enciende TV, bocinas y baja luces de una vez.",
+                        "// Adapter: class StripeAdapter implements PasarelaPago { ... }\n// Facade: checkoutFacade.completarCompra(pedido); // coordina pago+stock+envío",
+                        "Uso Adapter para aislar librerías o APIs de terceros y Facade para simplificar flujos que coordinan varios servicios internos."),
+
+                item("G-PAT-6", CategoriaQuiz.PATRONES, "Composite y Flyweight (Estructurales)",
+                        "Composite permite tratar igual a un elemento individual y a una colección en árbol. Flyweight comparte datos repetidos inmutables entre miles de objetos para ahorrar memoria RAM.",
+                        "Composite = carpetas y archivos en tu PC (a ambos les pides su tamaño igual). Flyweight = en un videojuego con 10,000 árboles, todos comparten la misma textura pesada y solo cambia su posición.",
+                        "// Java usa Flyweight en Integer.valueOf(-128..127) y en el String Pool.",
+                        "Composite brilla en menús/categorías jerárquicas y Flyweight optimiza memoria cuando existen miles de objetos con estado intrínseco repetido."),
+
+                item("G-PAT-7", CategoriaQuiz.PATRONES, "Chain of Responsibility, Command y Mediator (Comportamiento)",
+                        "Chain of Responsibility pasa una solicitud por una cadena de manejadores. Command encapsula una acción como objeto (cola/Undo). Mediator centraliza la comunicación entre muchos componentes.",
+                        "Chain = soporte técnico Nivel 1->2->3 (o Spring SecurityFilterChain). Command = comanda escrita en cocina (permite deshacer). Mediator = torre de control coordinando aviones.",
+                        "// Spring Security encadena filtros (JWT -> Auth -> Roles -> Controller).",
+                        "Entiendo cómo Spring Security aplica Chain of Responsibility y uso Command cuando necesito historial de acciones o Undo/Redo."),
+
+                item("G-PAT-8", CategoriaQuiz.PATRONES, "Observer, State y Memento (Comportamiento)",
+                        "Observer notifica automáticamente a múltiples suscriptores cuando ocurre un evento. State cambia el comportamiento de un objeto según su estado actual. Memento guarda y restaura instantáneas de estado.",
+                        "Observer = campanita de YouTube (o eventos Kafka). State = un pedido PENDIENTE se cancela, pero ENVIADO ya no. Memento = punto de guardado 'Save Game' o Ctrl+Z.",
+                        "applicationEventPublisher.publishEvent(new VentaCreadaEvent(ventaId)); // Observer",
+                        "Aplico Observer/eventos para desacoplar reacciones, State para máquinas de estados sin if/else gigantes y Memento para checkpoints o Undo."),
+
+                item("G-PAT-9", CategoriaQuiz.PATRONES, "Template Method, Iterator, Visitor e Interpreter (Comportamiento)",
+                        "Template Method fija el esqueleto de un algoritmo dejando pasos variables a subclases. Iterator recorre colecciones sin exponer su estructura. Visitor añade operaciones sin tocar las clases. Interpreter evalúa una gramática.",
+                        "Template Method = receta fija de bebida caliente (hervir agua -> [té o café] -> servir). Iterator = 'Siguiente canción'. Visitor = inspector fiscal visitando negocios. Interpreter = calculadora '5+3*2'.",
+                        "// Spring usa Template Method en JdbcTemplate / RestTemplate\n// e Interpreter en Spring Expression Language (SpEL).",
+                        "Reconozco cómo Spring usa Template Method (JdbcTemplate), Iterator (Java Collections) e Interpreter (SpEL) en el día a día."),
 
                 // --- SQL & CONSULTAS ---
                 item("G-SQL-1", CategoriaQuiz.SQL, "INNER vs LEFT JOIN y WHERE vs HAVING",

@@ -312,16 +312,21 @@
         botonSeleccionado.classList.add('correct');
         els.feedbackBadge.textContent = '✓ ¡Respuesta correcta!';
         els.feedbackBadge.className = 'feedback-badge ok';
+        els.feedbackExplicacion.textContent = data.explicacion;
       } else {
         botonSeleccionado.classList.add('wrong');
         if (botones[data.indiceCorrecto]) {
           botones[data.indiceCorrecto].classList.add('correct');
         }
-        els.feedbackBadge.textContent = `✕ Incorrecta — Correcta: ${LETTERS[data.indiceCorrecto]}`;
+        const textoElegida = p.opciones[indiceSeleccionado] || '';
+        const textoCorrecta = p.opciones[data.indiceCorrecto] || '';
+        els.feedbackBadge.textContent = '✕ Respuesta incorrecta';
         els.feedbackBadge.className = 'feedback-badge err';
+        els.feedbackExplicacion.textContent =
+          `Elegiste ${LETTERS[indiceSeleccionado]} ("${textoElegida}"), pero no es la adecuada aquí. ` +
+          `La correcta es ${LETTERS[data.indiceCorrecto]} ("${textoCorrecta}") porque: ${data.explicacion}`;
       }
 
-      els.feedbackExplicacion.textContent = data.explicacion;
       els.feedbackTip.textContent = data.tipEntrevista;
       els.statFallos.textContent = data.fallosPendientes;
       els.qFeedback.classList.remove('hidden');
