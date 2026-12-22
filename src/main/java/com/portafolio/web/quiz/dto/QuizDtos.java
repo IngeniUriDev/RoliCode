@@ -206,6 +206,7 @@ public final class QuizDtos {
             String tituloBloque,
             String contenido,
             String paraQueSirve,
+            String noConfundirCon,
             String ejemploCodigo,
             PreguntaBloqueDto preguntaPrincipal,
             PreguntaBloqueDto preguntaAlterna) {
